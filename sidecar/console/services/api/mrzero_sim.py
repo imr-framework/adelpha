@@ -1,32 +1,31 @@
 """Run the Engineering Studio acquisition with MRZero.
 
 2D spin echo and 3D turbo spin echo are Bloch-simulated with MRzeroCore.
-The studio still receives one reconstructed slice, a noisy copy, and a
-field-error copy. Torch stays in a subprocess so the API process does not
-import it.
+The studio receives reconstructed slices, a noisy copy, and a field-error
+copy. Torch stays in a subprocess so the API process does not import it.
 """
 
 from __future__ import annotations
 
-import gc
+import contextlib
 import json
 import math
 import os
 import subprocess
 import sys
 import tempfile
-from contextlib import suppress
 from pathlib import Path
 
 SEQUENCES = ("se_2D", "tse_3D")
 NAMES = {"se_2D": "2D Spin-Echo", "tse_3D": "3D Turbo Spin-Echo"}
 PHANTOM_URL = "https://github.com/MRsources/MRzero-Core/raw/main/documentation/playground_mr0/numerical_brain_cropped.mat"
+VOLUME_PHANTOM_URL = "https://raw.githubusercontent.com/MRsources/MRzero-Core/main/documentation/playground_mr0/subject05.npz"
 DEFAULT_FOV_MM = 220.0
 DEFAULT_MATRIX = 32
 
 DEFAULTS = {
     "sequence": "se_2D",
-    "b0_t": 0.2,
+    "b0_t": 0.5,
     "inhomogeneity_ppm": 20.0,
     "gmax_mt_m": 15.0,
     "tr_ms": 100.0,
@@ -38,7 +37,7 @@ DEFAULTS = {
 }
 
 LIMITS = {
-    "b0_t": (0.047, 3.00001),
+    "b0_t": (0.05, 1.0),
     "inhomogeneity_ppm": (0.0, 80.0),
     "gmax_mt_m": (5.0, 40.0),
     "tr_ms": (4.0, 4000.0),
@@ -106,7 +105,16 @@ def low_field_request(body: dict | None) -> dict:
     request["te_ms"] = min(request["te_ms"], request["tr_ms"])
     request["averages"] = round(request["averages"])
     request["etl"] = _extra_int(payload, "etl", 8 if sequence == "tse_3D" else 1, 1, 16)
-    if sequence != "tse_3D":
+    request["slices"] = 1
+    if sequence == "tse_3D":
+        try:
+            slices = float(payload.get("slices", 1))
+        except (TypeError, ValueError, OverflowError) as exc:
+            raise ValueError("Slices must be a positive whole number.") from exc
+        if not slices.is_integer() or slices < 1:
+            raise ValueError("Slices must be a positive whole number.")
+        request["slices"] = int(slices)
+    else:
         request["etl"] = 1
     return request
 
@@ -186,13 +194,13 @@ def _run_mr0_worker(request: dict) -> dict:
         env["MPLCONFIGDIR"] = str(Path(tmp) / "mpl")
         proc = subprocess.run(
             _worker_command(params, result),
+            check=False,
             stdout=subprocess.DEVNULL,
             stderr=subprocess.PIPE,
             text=True,
             env=env,
             timeout=600,
             cwd=tmp,
-            check=False,
         )
         if not result.exists():
             detail = (proc.stderr or "MRZero simulation failed.").strip()
@@ -213,14 +221,18 @@ def _shim_typing() -> None:
     typing.Self = Self
 
 
-def _phantom_file() -> Path:
+def _phantom_file(volume: bool) -> Path:
     from urllib.request import urlretrieve
 
     cache = Path.home() / ".cache" / "adelpha" / "mr0"
     cache.mkdir(parents=True, exist_ok=True)
-    dest = cache / "numerical_brain_cropped.mat"
+    dest = cache / ("subject05.npz" if volume else "numerical_brain_cropped.mat")
     if not dest.exists():
-        urlretrieve(PHANTOM_URL, dest)
+        url = VOLUME_PHANTOM_URL if volume else PHANTOM_URL
+        with tempfile.TemporaryDirectory(dir=cache) as temp_dir:
+            downloaded = Path(temp_dir) / dest.name
+            urlretrieve(url, downloaded)
+            downloaded.replace(dest)
     return dest
 
 
@@ -274,6 +286,8 @@ def _build_sequence(request: dict):
 
     samples = request["matrix"]
     fov = request["fov_mm"] * 1e-3
+    slices = request["slices"]
+    slab_fov = fov / 2  # Match the console 3D TSE encoding geometry.
     te = float(request["te_ms"]) * 1e-3
     tr = float(request["tr_ms"]) * 1e-3
     etl = int(request["etl"])
@@ -313,7 +327,7 @@ def _build_sequence(request: dict):
             raise ValueError(
                 "Readout exceeds the gradient limits. Lower bandwidth or increase FOV."
             ) from exc
-        pre_area = max(gx.area / 2, math.floor(samples / 2) / fov)
+        pre_area = max(gx.area / 2, (samples // 2) / fov, (slices // 2) / slab_fov)
         shortest_pre = pp.make_trapezoid(channel="x", area=pre_area, system=system)
         tpre = max(tpre, pp.calc_duration(shortest_pre))
         center = gx.rise_time + gx.flat_time / 2
@@ -323,6 +337,11 @@ def _build_sequence(request: dict):
             )
     else:
         gx = _readout(pp, system, samples, fov, request["bandwidth_hz"], te, t180, tpre)
+    if slices > 1 and "total_bandwidth_hz" not in request:
+        shortest_z = pp.make_trapezoid(
+            channel="z", area=(slices // 2) / slab_fov, system=system
+        )
+        tpre = max(tpre, pp.calc_duration(shortest_z))
     adc = pp.make_adc(
         num_samples=samples, duration=gx.flat_time, delay=gx.rise_time, system=system
     )
@@ -332,15 +351,16 @@ def _build_sequence(request: dict):
     spoil = pp.make_trapezoid(channel="z", area=16 * samples / fov, system=system)
     seq = pp.Sequence(system)
     pe_order: list[int] = []
+    profile_count = samples * slices
     groups = [
-        list(range(start, min(samples, start + etl)))
-        for start in range(0, samples, etl)
+        range(start, min(profile_count, start + etl))
+        for start in range(0, profile_count, etl)
     ]
     excite = float(rf90.delay) + float(getattr(rf90, "shape_dur", rf90.t[-1])) / 2
     refocus = float(rf180.delay) + float(getattr(rf180, "shape_dur", rf180.t[-1])) / 2
     read_center = float(gx.rise_time) + float(gx.flat_time) / 2
 
-    def play(lines: list[int], record: bool) -> None:
+    def play(lines: range, record: bool) -> None:
         clock = 0.0
 
         def add(*events):
@@ -359,16 +379,30 @@ def _build_sequence(request: dict):
         for index, line in enumerate(lines):
             wait_until(excite + te / 2 + index * te - refocus)
             add(rf180)
-            ky = (line - samples // 2) / fov
+            iz, iy = divmod(line, samples)
+            ky = (iy - samples // 2) / fov
             gy = pp.make_trapezoid(channel="y", area=ky, duration=tpre, system=system)
             gy_rew = pp.make_trapezoid(
                 channel="y", area=-ky, duration=tpre, system=system
             )
             wait_until(excite + (index + 1) * te - read_center - tpre)
-            add(gx_pre, gy)
+            if slices > 1:
+                kz = (iz - slices // 2) / slab_fov
+                gz = pp.make_trapezoid(
+                    channel="z", area=kz, duration=tpre, system=system
+                )
+                gz_rew = pp.make_trapezoid(
+                    channel="z", area=-kz, duration=tpre, system=system
+                )
+                add(gx_pre, gy, gz)
+            else:
+                add(gx_pre, gy)
             wait_until(excite + (index + 1) * te - read_center)
             add(gx, adc)
-            add(gx_pre, gy_rew)
+            if slices > 1:
+                add(gx_pre, gy_rew, gz_rew)
+            else:
+                add(gx_pre, gy_rew)
             if record:
                 pe_order.append(line)
         add(spoil)
@@ -381,7 +415,7 @@ def _build_sequence(request: dict):
             add(tail)
 
     for _steady in range(2):
-        play([], False)
+        play(range(0), False)
     for lines in groups:
         play(lines, True)
 
@@ -405,11 +439,20 @@ def _simulate_once(mr0, seq, phantom):
 
 def _prepare_phantom(mr0, torch, request: dict, scale: float):
     samples = request["matrix"]
-    phantom = mr0.VoxelGridPhantom.load_mat(str(_phantom_file()))
-    phantom = phantom.interpolate(samples, samples, 1)
+    slices = request["slices"]
+    volume = slices > 1
+    path = str(_phantom_file(volume))
+    phantom = (
+        mr0.VoxelGridPhantom.load(path)
+        if volume
+        else mr0.VoxelGridPhantom.load_mat(path)
+    )
+    if slices > 1 and (phantom.PD.ndim != 3 or phantom.PD.shape[2] < 2):
+        raise ValueError("The numerical phantom must contain a volume for 3D TSE.")
+    phantom = phantom.interpolate(samples, samples, slices)
     phantom.D = phantom.D * 0
     fov = request["fov_mm"] * 1e-3
-    phantom.size = torch.tensor([fov, fov, 5e-3])
+    phantom.size = torch.tensor([fov, fov, fov / 2 if slices > 1 else 5e-3])
     coords = torch.linspace(-0.5, 0.5, samples).view(samples, 1, 1)
     span = (
         42.57747892e6
@@ -423,22 +466,25 @@ def _prepare_phantom(mr0, torch, request: dict, scale: float):
 
 def _image(values, samples: int) -> dict:
     flat = [round(float(value), 5) for value in values.reshape(-1)]
-    return {"width": samples, "height": samples, "values": flat}
+    image = {"width": samples, "height": samples, "values": flat}
+    if values.shape[0] > 1:
+        image["depth"] = values.shape[0]
+    return image
 
 
-def _reconstruct(np, samples, pe_order: list[int], samples_n: int):
+def _reconstruct(np, samples, pe_order: list[int], samples_n: int, slices: int):
+    if samples.size != len(pe_order) * samples_n:
+        raise RuntimeError(
+            f"MRZero returned {samples.size} samples for {len(pe_order)} profiles."
+        )
     raw = samples.reshape(len(pe_order), samples_n)
-    kspace = np.zeros((samples_n, samples_n), dtype=np.complex64)
-    for line, index in zip(raw, pe_order):
-        kspace[index] = line
-    image = np.fft.fftshift(np.fft.ifft2(np.fft.ifftshift(kspace)))
+    kspace = np.zeros((slices * samples_n, samples_n), dtype=np.complex64)
+    kspace[pe_order] = raw
+    kspace = kspace.reshape(slices, samples_n, samples_n)
+    image = np.fft.fftshift(np.fft.ifftn(np.fft.ifftshift(kspace)))
     magnitude = np.abs(image).astype(np.float64)
-    center_index = (
-        pe_order.index(samples_n // 2)
-        if samples_n // 2 in pe_order
-        else len(pe_order) // 2
-    )
-    echo = np.abs(raw[center_index])
+    center_profile = (slices // 2) * samples_n + samples_n // 2
+    echo = np.abs(raw[pe_order.index(center_profile)])
     peak = float(echo.max()) or 1.0
     return magnitude, [round(float(value) / peak, 4) for value in echo]
 
@@ -453,6 +499,7 @@ def simulate(request: dict) -> dict:
     torch.set_grad_enabled(False)
     started = time.perf_counter()
     samples = request["matrix"]
+    slices = request["slices"]
     seq, pe_order, effective_bandwidth = _build_sequence(request)
     with tempfile.TemporaryDirectory(prefix="adelpha-mr0-seq-") as tmp:
         path = str(Path(tmp) / "sequence.seq")
@@ -461,30 +508,28 @@ def simulate(request: dict) -> dict:
     uniform_phantom = _prepare_phantom(mr0, torch, request, 0.0)
     spins = int(torch.count_nonzero(uniform_phantom.PD > 1e-6))
     uniform = _simulate_once(mr0, seq0, uniform_phantom)
-    if uniform.size != len(pe_order) * samples:
-        raise RuntimeError(
-            f"MRZero returned {uniform.size} samples for {len(pe_order)} profiles."
-        )
-    magnitude, echo = _reconstruct(np, uniform, pe_order, samples)
+    magnitude, echo = _reconstruct(np, uniform, pe_order, samples, slices)
     rng = np.random.default_rng(1)
     sigma = 0.045 * float(magnitude.max() or 1.0) / math.sqrt(request["averages"])
     noise = rng.normal(0.0, sigma, magnitude.shape)
     noisy = np.clip(magnitude + noise, 0.0, None)
     if float(request["inhomogeneity_ppm"]) > 0:
         shifted = _simulate_once(mr0, seq0, _prepare_phantom(mr0, torch, request, 1.0))
-        inhomogeneous, _echo = _reconstruct(np, shifted, pe_order, samples)
+        inhomogeneous, _echo = _reconstruct(np, shifted, pe_order, samples, slices)
     else:
         inhomogeneous = magnitude
-    center = magnitude[samples // 4 : 3 * samples // 4, samples // 4 : 3 * samples // 4]
+    center = magnitude[
+        slices // 2, samples // 4 : 3 * samples // 4, samples // 4 : 3 * samples // 4
+    ]
     snr = float(np.mean(center) / (sigma or 1e-6))
-    shots = math.ceil(samples / int(request["etl"]))
+    shots = math.ceil(len(pe_order) / request["etl"])
     elapsed = time.perf_counter() - started
     payload = {
         "ok": True,
         "suite": "low-field",
         "title": NAMES[request["sequence"]],
-        "summary": "MRZero phase-distribution graph, one brain slice.",
-        "phantom": "numerical brain",
+        "summary": f"MRZero phase-distribution graph, {slices} reconstructed partition(s).",
+        "phantom": "numerical brain (subject05)" if slices > 1 else "numerical brain",
         "spins": spins,
         "profiles": len(pe_order),
         "samples_per_profile": samples,
@@ -513,9 +558,12 @@ def simulate(request: dict) -> dict:
         "inhomogeneous_image": _image(inhomogeneous, samples),
         "reconstruction_error": "",
     }
+    if slices > 1:
+        payload["slab_fov_mm"] = request["fov_mm"] / 2
     del seq, seq0, uniform_phantom, uniform, magnitude, noisy, inhomogeneous
-    with suppress(Exception):
+    with contextlib.suppress(Exception):
         torch.cuda.empty_cache()
+    import gc
 
     gc.collect()
     return payload
@@ -529,12 +577,12 @@ def main() -> None:
         _shim_typing()
         request = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
         payload = simulate(request)
-    except Exception as exc:  # noqa: BLE001 - Serialize worker failures as JSON.
+    except Exception as exc:  # noqa: BLE001 - Return failures across the worker JSON boundary.
         payload = {"ok": False, "error": str(exc)}
     finally:
         import gc
 
-        with suppress(Exception):
+        with contextlib.suppress(Exception):
             import torch
 
             torch.cuda.empty_cache()

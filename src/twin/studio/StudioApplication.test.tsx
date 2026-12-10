@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -93,6 +93,32 @@ describe("AcquisitionStudio MRZero suite", () => {
     expect(screen.getByLabelText("ETL")).toHaveValue(8);
     expect(screen.getByLabelText("Slices")).toHaveValue(8);
     expect(screen.queryByLabelText("PE Ordering")).not.toBeInTheDocument();
+  });
+
+  it("requests a TSE volume and keeps the selected slice across diagnostic views", async () => {
+    const stack = { width: 2, height: 2, depth: 8, values: Array.from({ length: 32 }, (_, index) => index) };
+    simulateMr0.mockResolvedValue({
+      matrix: 2, sequence_id: "tse_3D", inhomogeneity_ppm: 20,
+      snr: 10, scan_time_s: 64, echo: [], image: stack, noise_image: stack, field_error_image: stack,
+    });
+
+    render(<AcquisitionStudio projectName="Volume" />);
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Sequence" }), "tse_3D");
+    await userEvent.click(screen.getByRole("button", { name: "Run simulation" }));
+    expect(simulateMr0).toHaveBeenCalledWith(expect.objectContaining({ sequence: "tse_3D", slices: 8 }));
+    const slider = await screen.findByRole("slider", { name: "Slice" });
+    expect(slider).toHaveAttribute("aria-valuetext", "Slice 4 of 8");
+
+    const stage = screen.getByLabelText("Uniform").closest("figure")!;
+    fireEvent.wheel(stage, { deltaY: 100 });
+    expect(slider).toHaveAttribute("aria-valuetext", "Slice 5 of 8");
+
+    await userEvent.click(screen.getByRole("button", { name: "Noise" }));
+    expect(screen.getByLabelText("Noise")).toBeInTheDocument();
+    expect(slider).toHaveAttribute("aria-valuetext", "Slice 5 of 8");
+    fireEvent.change(slider, { target: { value: "8" } });
+    fireEvent.wheel(stage, { deltaY: 100 });
+    expect(slider).toHaveAttribute("aria-valuetext", "Slice 8 of 8");
   });
 
   it("places numpy row 0 at the bottom of the slice canvas", () => {

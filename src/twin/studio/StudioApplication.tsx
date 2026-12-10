@@ -1,6 +1,6 @@
 import { ProjectPanel } from "./workspace";
 import { useProjectState, useProjectRun, useProjectBusy } from "./ProjectPersistence";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { requestUseAcquisitionParameters } from "../acquisitionHandoff";
 import { fetchSequences, simulateMr0, type Mr0Request, type Mr0Simulation } from "../mri/api";
 import type { ParameterProperty, SequenceInfo, SeqTab } from "../mri/types";
@@ -171,6 +171,7 @@ export function AcquisitionStudio({ projectName, onClose }: { projectName: strin
     fov_mm: fov,
     total_bandwidth_hz: bandwidthHz,
     etl: sequence.id === "tse_3D" ? asNumber(draft.ETL, 8) : 1,
+    slices: sequence.id === "tse_3D" ? asNumber(draft.Slices, 8) : 1,
   };
 
   const captureRun = useProjectRun("acquisition");
@@ -211,14 +212,18 @@ export function AcquisitionStudio({ projectName, onClose }: { projectName: strin
               <h3>{running ? "Simulating your slice" : "A Bloch simulator"}</h3>
               <p>{running ? "Running the Bloch simulation. Results will appear when it finishes." : "Choose a sequence, adjust its parameters, and run the simulation."}</p>
             </div>}
-            {result ? <div className="mrzero-image-metrics"><span>SNR {Math.round(result.snr)}</span><span>Matrix {result.matrix} × {result.matrix}</span><span>Scan time {result.scan_time_s.toFixed(1)} s</span></div> : null}
+            {result ? <div className="mrzero-image-metrics"><span>SNR {Math.round(result.snr)}</span><span>Matrix {result.matrix} × {result.matrix}{result.image?.depth ? ` × ${result.image.depth}` : ""}</span><span>Scan time {result.scan_time_s.toFixed(1)} s</span></div> : null}
           </div>
         </section>
         <form className="mrzero-inspector" onSubmit={(event) => { event.preventDefault(); void run(); }}>
           <ProjectPanel projectName={projectName} title="Acquisition · MRZero" status={<span className="mrzero-status" role="status"><i className={result ? "is-complete" : ""} />{running ? "Simulating…" : error ? "Simulation failed" : result ? "Complete" : "Ready to configure"}</span>} onClose={onClose} />
           <div className="mrzero-inspector-content">
             <h2>Simulation parameters</h2>
-            <p className="mrzero-description">Design a low-field pulse sequence and simulate one brain slice with MRZero.</p>
+            <p className="mrzero-description">
+              {sequence.id === "tse_3D"
+                ? "Simulate a brain volume with MRZero. The slab FOV is half the in-plane FOV."
+                : "Design a low-field pulse sequence and simulate one brain slice with MRZero."}
+            </p>
             <fieldset disabled={running} className="mrzero-fields">
               <legend className="mrzero-sr-only">Simulation parameters</legend>
               <label className="studio-param mrzero-sequence"><span>Sequence</span><select value={sequenceId} onChange={(event) => chooseSequence(event.target.value as SequenceId)}>{catalog.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
@@ -289,37 +294,71 @@ function signalSamples(image: Mr0Simulation["image"]) {
 
 function SliceViewer({ result }: { result: Mr0Simulation }) {
   const [viewId, setViewId] = useState<SliceViewId>("uniform");
+  const depth = result.image?.depth ?? 1;
+  const [slice, setSlice] = useState(() => Math.floor((depth - 1) / 2));
+  const stage = useRef<HTMLElement>(null);
   const views = sliceViews(result);
   const view = views.find((item) => item.id === viewId) ?? views[0];
   const signal = isSignalResult(result);
-  let range = { lo: 0, hi: 1 };
-  let zeroEffect = false;
-  if (view.image) {
-    if (view.id === "uniform") {
-      range = displayWindow(view.image.values);
-    } else {
-      const peak = view.image.values.reduce((max, value) => Math.max(max, Math.abs(value)), 0);
-      zeroEffect = peak === 0;
-      if (!zeroEffect) range = { lo: -peak, hi: peak };
+  const stack = view.image;
+  const range = useMemo(() => {
+    if (!stack) return { lo: 0, hi: 1 };
+    if (viewId === "uniform") return displayWindow(stack.values);
+    const peak = stack.values.reduce((max, value) => Math.max(max, Math.abs(value)), 0);
+    return { lo: -peak, hi: peak };
+  }, [stack, viewId]);
+  const count = stack ? stack.width * stack.height : 0;
+  const image = useMemo(() => stack && (stack.depth ?? 1) > 1
+    ? { width: stack.width, height: stack.height, values: stack.values.slice(slice * count, (slice + 1) * count) }
+    : stack, [stack, slice, count]);
+  const zeroEffect = viewId !== "uniform" && range.hi === 0;
+
+  useEffect(() => {
+    setSlice(Math.floor((depth - 1) / 2));
+  }, [result, depth]);
+
+  useEffect(() => {
+    const node = stage.current;
+    if (depth < 2 || !node) return;
+    function scrollSlices(event: WheelEvent) {
+      if (event.deltaY === 0 || event.ctrlKey) return;
+      event.preventDefault();
+      setSlice(current => Math.max(0, Math.min(depth - 1, current + Math.sign(event.deltaY))));
     }
-  }
+    node.addEventListener("wheel", scrollSlices, { passive: false });
+    return () => node.removeEventListener("wheel", scrollSlices);
+  }, [depth]);
 
   return (
     <div className="mr0-viewer">
-      <figure className="mr0-stage">
-        {signal && view.image ? (
-          <SignalPlot samples={signalSamples(view.image)} label={view.title} fill />
-        ) : view.image && !zeroEffect ? (
-          <Mr0Image image={view.image} range={range} label={view.title} />
+      <figure className="mr0-stage" ref={stage}>
+        {signal && image ? (
+          <SignalPlot samples={signalSamples(image)} label={view.title} fill />
+        ) : image && !zeroEffect ? (
+          <Mr0Image image={image} range={range} label={view.title} />
         ) : null}
         <div className="mr0-anno mr0-anno-tl">
-          {zeroEffect || !view.image ? (
+          {zeroEffect || !image ? (
             <span role="status">
               {zeroEffect ? "No simulated effect." : "Diagnostic unavailable. Run the simulation again."}
             </span>
           ) : <span>{view.detail}</span>}
         </div>
       </figure>
+      {depth > 1 && (
+        <label className="mrzero-slice-control">
+          <span>Slice {slice + 1} of {depth}</span>
+          <input
+            aria-label="Slice"
+            aria-valuetext={`Slice ${slice + 1} of ${depth}`}
+            type="range"
+            min={1}
+            max={depth}
+            value={slice + 1}
+            onChange={event => setSlice(Number(event.target.value) - 1)}
+          />
+        </label>
+      )}
       <div className="mr0-switch" role="group" aria-label={signal ? "Signal" : "Slice"}>
         {views.map((item) => (
           <button key={item.id} type="button" aria-pressed={item.id === view.id} onClick={() => setViewId(item.id)}>

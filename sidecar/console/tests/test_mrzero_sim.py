@@ -1,5 +1,4 @@
 import json
-import stat
 from pathlib import Path
 
 import pytest
@@ -183,3 +182,51 @@ def test_studio_cartesian_matrix_reaches_pulseq(matrix):
     if matrix == 128:
         with pytest.raises(ValueError, match="TE is too short"):
             _build_sequence(low_field_request({**params, "te_ms": 5}))
+
+
+def test_tse_volume_encodes_each_partition_and_reconstructs_a_stack():
+    import sys
+
+    import numpy as np
+
+    sys.path.insert(0, str(console))
+    from services.api.mrzero_sim import (
+        _build_sequence,
+        _image,
+        _import_pypulseq,
+        _reconstruct,
+        low_field_request,
+    )
+
+    try:
+        _import_pypulseq()
+    except ImportError:
+        pytest.skip("PyPI pypulseq is not installed")
+
+    params = low_field_request(
+        {
+            "sequence": "tse_3D",
+            "matrix": 64,
+            "slices": 8,
+            "fov_mm": 200,
+            "te_ms": 15,
+            "tr_ms": 1000,
+            "etl": 8,
+            "total_bandwidth_hz": 32000,
+        }
+    )
+    seq, profile_order, _ = _build_sequence(params)
+    k_adc, *_ = seq.calculate_kspace()
+    assert seq.check_timing()[0]
+    assert k_adc.shape == (3, 64 * 64 * 8)
+    expected_ky = np.tile(np.arange(-32, 32) / 0.2, 8)
+    expected_kz = np.repeat(np.arange(-4, 4) / 0.1, 64)
+    np.testing.assert_allclose(k_adc[1:, ::64], [expected_ky, expected_kz], atol=1e-5)
+
+    volume = np.zeros((8, 64, 64))
+    volume[2, 12, 15] = 1
+    volume[5, 33, 41] = 2
+    raw = np.fft.fftshift(np.fft.fftn(np.fft.ifftshift(volume))).ravel()
+    reconstructed, _ = _reconstruct(np, raw, profile_order, 64, 8)
+    np.testing.assert_allclose(reconstructed, volume, atol=1e-6)
+    assert _image(reconstructed, 64)["depth"] == 8

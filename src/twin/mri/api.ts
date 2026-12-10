@@ -99,6 +99,8 @@ export async function fetchSequences(adjustments = false): Promise<SequenceInfo[
 export type Mr0Image = {
   width: number;
   height: number;
+  // When present, values are flattened as [slice][row][column].
+  depth?: number;
   values: number[];
 };
 
@@ -122,6 +124,7 @@ export type Mr0Simulation = {
   averages: number;
   voxel_mm: number;
   fov_mm: number;
+  slab_fov_mm?: number;
   matrix: number;
   bandwidth_hz: number;
   effective_total_bandwidth_hz?: number;
@@ -150,6 +153,7 @@ export type Mr0Request = {
   fov_mm: number;
   total_bandwidth_hz: number;
   etl: number;
+  slices?: number;
 };
 
 export type CoilWire = {
