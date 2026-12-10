@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -50,6 +50,8 @@ describe("AcquisitionStudio MRZero suite", () => {
       elapsed_s: 4.2,
       echo: [0, 0.4, 1, 0.2],
       image: { width: 2, height: 2, values: [0, 0.5, 1, 0.25] },
+      noise_image: { width: 2, height: 2, values: [-0.1, 0.1, 0.05, -0.05] },
+      field_error_image: { width: 2, height: 2, values: [0, -0.3, -0.3, -0.15] },
       noisy_image: { width: 2, height: 2, values: [0.1, 0.4, 0.9, 0.3] },
       inhomogeneous_image: { width: 2, height: 2, values: [0, 0.2, 0.7, 0.1] },
       reconstruction_error: "",
@@ -61,13 +63,19 @@ describe("AcquisitionStudio MRZero suite", () => {
     expect(screen.getByRole("option", { name: "3D Turbo Spin-Echo" })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "On this scanner" })).not.toBeInTheDocument();
     expect(screen.getByText(/simulate one brain slice with MRZero/)).toBeInTheDocument();
-    expect(screen.getByLabelText("TE (ms)")).toHaveValue(5);
+    expect(screen.getByLabelText("TE (ms)")).toHaveValue(16);
     expect(screen.getByLabelText("FOV (mm)")).toHaveValue(64);
     expect(screen.queryByLabelText("ETL")).not.toBeInTheDocument();
+    const resolution = screen.getByLabelText("Base Resolution");
+    await userEvent.clear(resolution);
+    await userEvent.type(resolution, "128");
     await userEvent.click(screen.getByRole("button", { name: "Run simulation" }));
 
     expect(simulateMr0).toHaveBeenCalledWith(
-      expect.objectContaining({ sequence: "se_2D", tr_ms: 100, te_ms: 5, averages: 1 }),
+      expect.objectContaining({
+        sequence: "se_2D", tr_ms: 100, te_ms: 16, averages: 1,
+        matrix: 128, fov_mm: 64, total_bandwidth_hz: 16000,
+      }),
     );
     expect(await screen.findByLabelText("Uniform")).toBeInTheDocument();
     expect(screen.queryByRole("img", { name: "Center echo magnitude" })).not.toBeInTheDocument();
@@ -87,6 +95,32 @@ describe("AcquisitionStudio MRZero suite", () => {
     expect(screen.queryByLabelText("PE Ordering")).not.toBeInTheDocument();
   });
 
+  it("requests a TSE volume and keeps the selected slice across diagnostic views", async () => {
+    const stack = { width: 2, height: 2, depth: 8, values: Array.from({ length: 32 }, (_, index) => index) };
+    simulateMr0.mockResolvedValue({
+      matrix: 2, sequence_id: "tse_3D", inhomogeneity_ppm: 20,
+      snr: 10, scan_time_s: 64, echo: [], image: stack, noise_image: stack, field_error_image: stack,
+    });
+
+    render(<AcquisitionStudio projectName="Volume" />);
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Sequence" }), "tse_3D");
+    await userEvent.click(screen.getByRole("button", { name: "Run simulation" }));
+    expect(simulateMr0).toHaveBeenCalledWith(expect.objectContaining({ sequence: "tse_3D", slices: 8 }));
+    const slider = await screen.findByRole("slider", { name: "Slice" });
+    expect(slider).toHaveAttribute("aria-valuetext", "Slice 4 of 8");
+
+    const stage = screen.getByLabelText("Uniform").closest("figure")!;
+    fireEvent.wheel(stage, { deltaY: 100 });
+    expect(slider).toHaveAttribute("aria-valuetext", "Slice 5 of 8");
+
+    await userEvent.click(screen.getByRole("button", { name: "Noise" }));
+    expect(screen.getByLabelText("Noise")).toBeInTheDocument();
+    expect(slider).toHaveAttribute("aria-valuetext", "Slice 5 of 8");
+    fireEvent.change(slider, { target: { value: "8" } });
+    fireEvent.wheel(stage, { deltaY: 100 });
+    expect(slider).toHaveAttribute("aria-valuetext", "Slice 8 of 8");
+  });
+
   it("places numpy row 0 at the bottom of the slice canvas", () => {
     expect(sliceSourceIndex(0, 0, 2, 2)).toBe(2);
     expect(sliceSourceIndex(1, 0, 2, 2)).toBe(3);
@@ -100,7 +134,7 @@ describe("AcquisitionStudio MRZero suite", () => {
     expect(requestUseAcquisitionParameters).toHaveBeenCalledWith({
       sequence: "se_2D",
       protocol_name: "Ace_demo",
-      parameters: expect.objectContaining({ TE: 5, TR: 100, FOV: 64, Orientation: "Axial" }),
+      parameters: expect.objectContaining({ TE: 16, TR: 100, FOV: 64, Orientation: "Axial" }),
     });
   });
 

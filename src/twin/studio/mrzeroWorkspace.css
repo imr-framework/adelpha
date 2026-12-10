@@ -54,3 +54,22 @@
 .mrzero-sr-only {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
 .mrzero-workspace .mr0-error {font-size:12px;line-height:1.5;margin:0 0 12px;}
 @media(max-width:800px) { .mrzero-workspace {overflow:auto;} .mrzero-body {display:flex;flex-direction:column;overflow:visible;flex:none;} .mrzero-imaging {min-height:500px;grid-template-rows: minmax(500px,1fr);} .mrzero-inspector {overflow:visible;} .mrzero-inspector-content {overflow:visible;} .mrzero-header {padding:14px;gap:12px;} }
+
+.mrzero-slice-control {
+  position:absolute;
+  bottom:8px;
+  left:50%;
+  transform:translateX(-50%);
+  display:flex;
+  align-items:center;
+  gap:10px;
+  max-width:calc(100% - 16px);
+  padding:6px 10px;
+  border:1px solid var(--theme-border, #292930);
+  border-radius:6px;
+  background:var(--theme-surface, #111114);
+  color:var(--theme-text, #eeeef2);
+  font-size:12px;
+  white-space:nowrap;
+}
+.mrzero-slice-control input {width:clamp(65px, 15vw, 160px);min-width:0;accent-color:var(--theme-accent, #d5c4fa);}
