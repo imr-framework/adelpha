@@ -8,23 +8,25 @@ import it.
 
 from __future__ import annotations
 
+import gc
 import json
 import math
 import os
 import subprocess
 import sys
 import tempfile
+from contextlib import suppress
 from pathlib import Path
 
 SEQUENCES = ("se_2D", "tse_3D")
 NAMES = {"se_2D": "2D Spin-Echo", "tse_3D": "3D Turbo Spin-Echo"}
 PHANTOM_URL = "https://github.com/MRsources/MRzero-Core/raw/main/documentation/playground_mr0/numerical_brain_cropped.mat"
-FOV_M = 0.22
-MATRIX = 32
+DEFAULT_FOV_MM = 220.0
+DEFAULT_MATRIX = 32
 
 DEFAULTS = {
     "sequence": "se_2D",
-    "b0_t": 0.5,
+    "b0_t": 0.2,
     "inhomogeneity_ppm": 20.0,
     "gmax_mt_m": 15.0,
     "tr_ms": 100.0,
@@ -36,7 +38,7 @@ DEFAULTS = {
 }
 
 LIMITS = {
-    "b0_t": (0.05, 1.0),
+    "b0_t": (0.047, 3.00001),
     "inhomogeneity_ppm": (0.0, 80.0),
     "gmax_mt_m": (5.0, 40.0),
     "tr_ms": (4.0, 4000.0),
@@ -63,7 +65,7 @@ def _clamp(body: dict, key: str) -> float:
 def _extra_int(body: dict, key: str, default: int, lo: int, hi: int) -> int:
     raw = body.get(key, default)
     try:
-        value = int(round(float(raw)))
+        value = round(float(raw))
     except (TypeError, ValueError) as exc:
         raise ValueError(f"{key} must be a number.") from exc
     return min(hi, max(lo, value))
@@ -73,12 +75,36 @@ def low_field_request(body: dict | None) -> dict:
     payload = body or {}
     sequence = str(payload.get("sequence") or DEFAULTS["sequence"])
     if sequence not in SEQUENCES:
-        raise ValueError("MRZero simulates the 2D spin echo and the 3D turbo spin echo.")
+        raise ValueError(
+            "MRZero simulates the 2D spin echo and the 3D turbo spin echo."
+        )
     request = {"sequence": sequence}
     for key in LIMITS:
         request[key] = _clamp(payload, key)
+    try:
+        matrix = float(payload.get("matrix", DEFAULT_MATRIX))
+        fov_mm = float(payload.get("fov_mm", DEFAULT_FOV_MM))
+        total_bandwidth = (
+            float(payload["total_bandwidth_hz"])
+            if "total_bandwidth_hz" in payload
+            else None
+        )
+    except (TypeError, ValueError, OverflowError) as exc:
+        raise ValueError(
+            "Base Resolution, FOV, and total receiver bandwidth must be numbers."
+        ) from exc
+    if not matrix.is_integer() or matrix < 8:
+        raise ValueError("Base Resolution must be a whole number of at least 8.")
+    if not math.isfinite(fov_mm) or fov_mm <= 0:
+        raise ValueError("FOV must be positive and finite.")
+    request["matrix"] = int(matrix)
+    request["fov_mm"] = fov_mm
+    if total_bandwidth is not None:
+        if not math.isfinite(total_bandwidth) or total_bandwidth <= 0:
+            raise ValueError("Total receiver bandwidth must be positive and finite.")
+        request["total_bandwidth_hz"] = total_bandwidth
     request["te_ms"] = min(request["te_ms"], request["tr_ms"])
-    request["averages"] = int(round(request["averages"]))
+    request["averages"] = round(request["averages"])
     request["etl"] = _extra_int(payload, "etl", 8 if sequence == "tse_3D" else 1, 1, 16)
     if sequence != "tse_3D":
         request["etl"] = 1
@@ -102,9 +128,12 @@ def _worker_command(params: Path, result: Path) -> list[str]:
     python = sys.executable
     try:
         from adelpha_runtime.workers import worker_argv
+
         return worker_argv(python, script, str(params), str(result))
     except ImportError:
-        if Path(python.replace("\\", "/")).name.lower().removesuffix(".exe") == "adelpha-python-runtime" or getattr(sys, "frozen", False):
+        if Path(python.replace("\\", "/")).name.lower().removesuffix(
+            ".exe"
+        ) == "adelpha-python-runtime" or getattr(sys, "frozen", False):
             return [python, "run-script", str(script), str(params), str(result)]
         return [python, str(script), str(params), str(result)]
 
@@ -133,7 +162,11 @@ def _import_pypulseq():
         filtered.append(entry)
     sys.path[:] = filtered
     try:
-        for name in [key for key in sys.modules if key == "pypulseq" or key.startswith("pypulseq.")]:
+        for name in [
+            key
+            for key in sys.modules
+            if key == "pypulseq" or key.startswith("pypulseq.")
+        ]:
             del sys.modules[name]
         return importlib.import_module("pypulseq")
     finally:
@@ -159,6 +192,7 @@ def _run_mr0_worker(request: dict) -> dict:
             env=env,
             timeout=600,
             cwd=tmp,
+            check=False,
         )
         if not result.exists():
             detail = (proc.stderr or "MRZero simulation failed.").strip()
@@ -211,11 +245,22 @@ def _snap_flat(system, samples: int, flat: float) -> float:
     return flat
 
 
-def _readout(pp, system, samples: int, fov: float, bandwidth: float, te: float, t180: float, tpre: float):
+def _readout(
+    pp,
+    system,
+    samples: int,
+    fov: float,
+    bandwidth: float,
+    te: float,
+    t180: float,
+    tpre: float,
+):
     requested = _snap_flat(system, samples, max(4e-4, samples / bandwidth))
     flat = requested
     for _ in range(6):
-        gx = pp.make_trapezoid(channel="x", flat_area=samples / fov, flat_time=flat, system=system)
+        gx = pp.make_trapezoid(
+            channel="x", flat_area=samples / fov, flat_time=flat, system=system
+        )
         center = float(gx.rise_time) + float(gx.flat_time) / 2
         room = te / 2 - t180 / 2 - tpre - center
         if room >= -1e-5:
@@ -225,12 +270,10 @@ def _readout(pp, system, samples: int, fov: float, bandwidth: float, te: float, 
 
 
 def _build_sequence(request: dict):
-    import numpy as np
-
     pp = _import_pypulseq()
 
-    samples = MATRIX
-    fov = FOV_M
+    samples = request["matrix"]
+    fov = request["fov_mm"] * 1e-3
     te = float(request["te_ms"]) * 1e-3
     tr = float(request["tr_ms"]) * 1e-3
     etl = int(request["etl"])
@@ -260,13 +303,39 @@ def _build_sequence(request: dict):
     )
     t180 = float(pp.calc_duration(rf180))
     tpre = 8e-4
-    gx = _readout(pp, system, samples, fov, float(request["bandwidth_hz"]), te, t180, tpre)
-    adc = pp.make_adc(num_samples=samples, duration=gx.flat_time, delay=gx.rise_time, system=system)
-    gx_pre = pp.make_trapezoid(channel="x", area=-gx.area / 2, duration=tpre, system=system)
+    if "total_bandwidth_hz" in request:
+        flat = _snap_flat(system, samples, samples / request["total_bandwidth_hz"])
+        try:
+            gx = pp.make_trapezoid(
+                channel="x", flat_area=samples / fov, flat_time=flat, system=system
+            )
+        except (AssertionError, ValueError) as exc:
+            raise ValueError(
+                "Readout exceeds the gradient limits. Lower bandwidth or increase FOV."
+            ) from exc
+        pre_area = max(gx.area / 2, math.floor(samples / 2) / fov)
+        shortest_pre = pp.make_trapezoid(channel="x", area=pre_area, system=system)
+        tpre = max(tpre, pp.calc_duration(shortest_pre))
+        center = gx.rise_time + gx.flat_time / 2
+        if te / 2 - t180 / 2 < tpre + center:
+            raise ValueError(
+                "TE is too short for the requested matrix, FOV, and bandwidth. Raise TE."
+            )
+    else:
+        gx = _readout(pp, system, samples, fov, request["bandwidth_hz"], te, t180, tpre)
+    adc = pp.make_adc(
+        num_samples=samples, duration=gx.flat_time, delay=gx.rise_time, system=system
+    )
+    gx_pre = pp.make_trapezoid(
+        channel="x", area=-gx.area / 2, duration=tpre, system=system
+    )
     spoil = pp.make_trapezoid(channel="z", area=16 * samples / fov, system=system)
     seq = pp.Sequence(system)
     pe_order: list[int] = []
-    groups = [list(range(start, min(samples, start + etl))) for start in range(0, samples, etl)]
+    groups = [
+        list(range(start, min(samples, start + etl)))
+        for start in range(0, samples, etl)
+    ]
     excite = float(rf90.delay) + float(getattr(rf90, "shape_dur", rf90.t[-1])) / 2
     refocus = float(rf180.delay) + float(getattr(rf180, "shape_dur", rf180.t[-1])) / 2
     read_center = float(gx.rise_time) + float(gx.flat_time) / 2
@@ -290,9 +359,11 @@ def _build_sequence(request: dict):
         for index, line in enumerate(lines):
             wait_until(excite + te / 2 + index * te - refocus)
             add(rf180)
-            ky = (line - samples / 2) / fov
+            ky = (line - samples // 2) / fov
             gy = pp.make_trapezoid(channel="y", area=ky, duration=tpre, system=system)
-            gy_rew = pp.make_trapezoid(channel="y", area=-ky, duration=tpre, system=system)
+            gy_rew = pp.make_trapezoid(
+                channel="y", area=-ky, duration=tpre, system=system
+            )
             wait_until(excite + (index + 1) * te - read_center - tpre)
             add(gx_pre, gy)
             wait_until(excite + (index + 1) * te - read_center)
@@ -302,7 +373,9 @@ def _build_sequence(request: dict):
                 pe_order.append(line)
         add(spoil)
         if clock - tr > 1e-4:
-            raise ValueError("TR is shorter than this echo train. Raise TR or lower the echo train.")
+            raise ValueError(
+                "TR is shorter than this echo train. Raise TR or lower the echo train."
+            )
         tail = _delay(pp, system, tr - clock)
         if tail is not None:
             add(tail)
@@ -314,9 +387,13 @@ def _build_sequence(request: dict):
 
     ok, report = seq.check_timing()
     if not ok:
-        detail = report if isinstance(report, str) else "; ".join(str(item) for item in report)
+        detail = (
+            report
+            if isinstance(report, str)
+            else "; ".join(str(item) for item in report)
+        )
         raise ValueError(detail or "The pulse sequence timing is not playable.")
-    return seq, pe_order, np
+    return seq, pe_order, samples / gx.flat_time
 
 
 def _simulate_once(mr0, seq, phantom):
@@ -327,13 +404,19 @@ def _simulate_once(mr0, seq, phantom):
 
 
 def _prepare_phantom(mr0, torch, request: dict, scale: float):
-    samples = MATRIX
+    samples = request["matrix"]
     phantom = mr0.VoxelGridPhantom.load_mat(str(_phantom_file()))
     phantom = phantom.interpolate(samples, samples, 1)
     phantom.D = phantom.D * 0
-    phantom.size = torch.tensor([FOV_M, FOV_M, 5e-3])
+    fov = request["fov_mm"] * 1e-3
+    phantom.size = torch.tensor([fov, fov, 5e-3])
     coords = torch.linspace(-0.5, 0.5, samples).view(samples, 1, 1)
-    span = 42.57747892e6 * float(request["b0_t"]) * float(request["inhomogeneity_ppm"]) * 1e-6
+    span = (
+        42.57747892e6
+        * float(request["b0_t"])
+        * float(request["inhomogeneity_ppm"])
+        * 1e-6
+    )
     phantom.B0 = coords.expand_as(phantom.B0) * span * scale
     return phantom
 
@@ -343,14 +426,18 @@ def _image(values, samples: int) -> dict:
     return {"width": samples, "height": samples, "values": flat}
 
 
-def _reconstruct(np, samples: np.ndarray, pe_order: list[int], samples_n: int):
+def _reconstruct(np, samples, pe_order: list[int], samples_n: int):
     raw = samples.reshape(len(pe_order), samples_n)
     kspace = np.zeros((samples_n, samples_n), dtype=np.complex64)
     for line, index in zip(raw, pe_order):
         kspace[index] = line
     image = np.fft.fftshift(np.fft.ifft2(np.fft.ifftshift(kspace)))
     magnitude = np.abs(image).astype(np.float64)
-    center_index = pe_order.index(samples_n // 2) if samples_n // 2 in pe_order else len(pe_order) // 2
+    center_index = (
+        pe_order.index(samples_n // 2)
+        if samples_n // 2 in pe_order
+        else len(pe_order) // 2
+    )
     echo = np.abs(raw[center_index])
     peak = float(echo.max()) or 1.0
     return magnitude, [round(float(value) / peak, 4) for value in echo]
@@ -359,14 +446,14 @@ def _reconstruct(np, samples: np.ndarray, pe_order: list[int], samples_n: int):
 def simulate(request: dict) -> dict:
     import time
 
+    import MRzeroCore as mr0
     import numpy as np
     import torch
-    import MRzeroCore as mr0
 
     torch.set_grad_enabled(False)
     started = time.perf_counter()
-    samples = MATRIX
-    seq, pe_order, _np = _build_sequence(request)
+    samples = request["matrix"]
+    seq, pe_order, effective_bandwidth = _build_sequence(request)
     with tempfile.TemporaryDirectory(prefix="adelpha-mr0-seq-") as tmp:
         path = str(Path(tmp) / "sequence.seq")
         seq.write(path)
@@ -375,11 +462,14 @@ def simulate(request: dict) -> dict:
     spins = int(torch.count_nonzero(uniform_phantom.PD > 1e-6))
     uniform = _simulate_once(mr0, seq0, uniform_phantom)
     if uniform.size != len(pe_order) * samples:
-        raise RuntimeError(f"MRZero returned {uniform.size} samples for {len(pe_order)} profiles.")
+        raise RuntimeError(
+            f"MRZero returned {uniform.size} samples for {len(pe_order)} profiles."
+        )
     magnitude, echo = _reconstruct(np, uniform, pe_order, samples)
     rng = np.random.default_rng(1)
     sigma = 0.045 * float(magnitude.max() or 1.0) / math.sqrt(request["averages"])
-    noisy = np.clip(magnitude + rng.normal(0.0, sigma, magnitude.shape), 0.0, None)
+    noise = rng.normal(0.0, sigma, magnitude.shape)
+    noisy = np.clip(magnitude + noise, 0.0, None)
     if float(request["inhomogeneity_ppm"]) > 0:
         shifted = _simulate_once(mr0, seq0, _prepare_phantom(mr0, torch, request, 1.0))
         inhomogeneous, _echo = _reconstruct(np, shifted, pe_order, samples)
@@ -407,25 +497,25 @@ def simulate(request: dict) -> dict:
         "te_ms": request["te_ms"],
         "flip_deg": request["flip_deg"],
         "averages": request["averages"],
-        "voxel_mm": round(FOV_M * 1000 / samples, 3),
-        "fov_mm": round(FOV_M * 1000, 1),
+        "voxel_mm": request["fov_mm"] / samples,
+        "fov_mm": request["fov_mm"],
         "matrix": samples,
-        "bandwidth_hz": request["bandwidth_hz"],
+        "bandwidth_hz": request.get("total_bandwidth_hz", request["bandwidth_hz"]),
+        "effective_total_bandwidth_hz": round(effective_bandwidth, 3),
         "scan_time_s": round(shots * request["tr_ms"] * request["averages"] / 1000, 3),
         "snr": round(snr, 2),
         "elapsed_s": round(elapsed, 3),
         "echo": echo,
         "image": _image(magnitude, samples),
+        "noise_image": _image(noise, samples),
+        "field_error_image": _image(inhomogeneous - magnitude, samples),
         "noisy_image": _image(noisy, samples),
         "inhomogeneous_image": _image(inhomogeneous, samples),
         "reconstruction_error": "",
     }
     del seq, seq0, uniform_phantom, uniform, magnitude, noisy, inhomogeneous
-    try:
+    with suppress(Exception):
         torch.cuda.empty_cache()
-    except Exception:
-        pass
-    import gc
 
     gc.collect()
     return payload
@@ -439,17 +529,15 @@ def main() -> None:
         _shim_typing()
         request = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
         payload = simulate(request)
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 - Serialize worker failures as JSON.
         payload = {"ok": False, "error": str(exc)}
     finally:
         import gc
 
-        try:
+        with suppress(Exception):
             import torch
 
             torch.cuda.empty_cache()
-        except Exception:
-            pass
         gc.collect()
     destination.write_text(json.dumps(payload), encoding="utf-8")
     raise SystemExit(0 if payload.get("ok") else 1)

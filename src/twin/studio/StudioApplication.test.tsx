@@ -50,6 +50,8 @@ describe("AcquisitionStudio MRZero suite", () => {
       elapsed_s: 4.2,
       echo: [0, 0.4, 1, 0.2],
       image: { width: 2, height: 2, values: [0, 0.5, 1, 0.25] },
+      noise_image: { width: 2, height: 2, values: [-0.1, 0.1, 0.05, -0.05] },
+      field_error_image: { width: 2, height: 2, values: [0, -0.3, -0.3, -0.15] },
       noisy_image: { width: 2, height: 2, values: [0.1, 0.4, 0.9, 0.3] },
       inhomogeneous_image: { width: 2, height: 2, values: [0, 0.2, 0.7, 0.1] },
       reconstruction_error: "",
@@ -61,13 +63,19 @@ describe("AcquisitionStudio MRZero suite", () => {
     expect(screen.getByRole("option", { name: "3D Turbo Spin-Echo" })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "On this scanner" })).not.toBeInTheDocument();
     expect(screen.getByText(/simulate one brain slice with MRZero/)).toBeInTheDocument();
-    expect(screen.getByLabelText("TE (ms)")).toHaveValue(5);
+    expect(screen.getByLabelText("TE (ms)")).toHaveValue(16);
     expect(screen.getByLabelText("FOV (mm)")).toHaveValue(64);
     expect(screen.queryByLabelText("ETL")).not.toBeInTheDocument();
+    const resolution = screen.getByLabelText("Base Resolution");
+    await userEvent.clear(resolution);
+    await userEvent.type(resolution, "128");
     await userEvent.click(screen.getByRole("button", { name: "Run simulation" }));
 
     expect(simulateMr0).toHaveBeenCalledWith(
-      expect.objectContaining({ sequence: "se_2D", tr_ms: 100, te_ms: 5, averages: 1 }),
+      expect.objectContaining({
+        sequence: "se_2D", tr_ms: 100, te_ms: 16, averages: 1,
+        matrix: 128, fov_mm: 64, total_bandwidth_hz: 16000,
+      }),
     );
     expect(await screen.findByLabelText("Uniform")).toBeInTheDocument();
     expect(screen.queryByRole("img", { name: "Center echo magnitude" })).not.toBeInTheDocument();
@@ -100,7 +108,7 @@ describe("AcquisitionStudio MRZero suite", () => {
     expect(requestUseAcquisitionParameters).toHaveBeenCalledWith({
       sequence: "se_2D",
       protocol_name: "Ace_demo",
-      parameters: expect.objectContaining({ TE: 5, TR: 100, FOV: 64, Orientation: "Axial" }),
+      parameters: expect.objectContaining({ TE: 16, TR: 100, FOV: 64, Orientation: "Axial" }),
     });
   });
 

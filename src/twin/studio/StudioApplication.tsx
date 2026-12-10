@@ -30,7 +30,7 @@ const FALLBACK_SEQUENCES: SequenceInfo[] = [
     description: "",
     adjustment: false,
     defaults: {
-      TE: 5,
+      TE: 16,
       TR: 100,
       NSA: 1,
       FOV: 64,
@@ -45,7 +45,7 @@ const FALLBACK_SEQUENCES: SequenceInfo[] = [
     parameter_schema: {
       type: "object",
       properties: {
-        TE: field("TE", 5, { unit: "ms", minimum: 0 }),
+        TE: field("TE", 16, { unit: "ms", minimum: 0 }),
         TR: field("TR", 100, { unit: "ms", minimum: 0 }),
         NSA: field("Averages", 1, { minimum: 1 }),
         FOV: field("FOV", 64, { unit: "mm", minimum: 1 }),
@@ -70,7 +70,7 @@ const FALLBACK_SEQUENCES: SequenceInfo[] = [
       ETL: 8,
       NSA: 1,
       Orientation: "Axial",
-      FOV: 15,
+      FOV: 200,
       Base_Resolution: 32,
       Slices: 8,
       BW: 32000,
@@ -86,7 +86,7 @@ const FALLBACK_SEQUENCES: SequenceInfo[] = [
         ETL: field("ETL", 8, { minimum: 1 }),
         NSA: field("Averages", 1, { minimum: 1 }),
         Orientation: field("Orientation", "Axial", { enum: ["Axial", "Sagittal", "Coronal"] }),
-        FOV: field("FOV", 15, { unit: "mm", minimum: 1 }),
+        FOV: field("FOV", 200, { unit: "mm", minimum: 1 }),
         Base_Resolution: field("Base Resolution", 32, { minimum: 8 }),
         Slices: field("Slices", 8, { minimum: 1 }),
         BW: field("BW", 32000, { unit: "Hz" }),
@@ -167,15 +167,20 @@ export function AcquisitionStudio({ projectName, onClose }: { projectName: strin
     te_ms: asNumber(draft.TE, 16),
     flip_deg: 90,
     averages: asNumber(draft.NSA, 1),
-    voxel_mm: fov > 0 && base > 0 ? fov / base : 8,
-    bandwidth_hz: bandwidthHz > 0 && base > 0 ? bandwidthHz / base : 160,
+    matrix: base,
+    fov_mm: fov,
+    total_bandwidth_hz: bandwidthHz,
     etl: sequence.id === "tse_3D" ? asNumber(draft.ETL, 8) : 1,
   };
 
   const captureRun = useProjectRun("acquisition");
   async function run() {
-    if (request.te_ms <= 0 || request.tr_ms <= request.te_ms || fov <= 0 || base <= 0 || bandwidthHz <= 0) {
+    if (request.te_ms <= 0 || request.tr_ms <= request.te_ms || fov <= 0 || bandwidthHz <= 0) {
       setError("Use positive timing and sampling values, with TR greater than TE.");
+      return;
+    }
+    if (!Number.isInteger(base) || base < 8) {
+      setError("Base Resolution must be a whole number of at least 8.");
       return;
     }
     const archive = captureRun();
@@ -257,12 +262,12 @@ function sliceViews(result: Mr0Simulation) {
       detail: signal ? signalDetail(result) : `${result.matrix} × ${result.matrix}`,
       image: result.image,
     },
-    { id: "noise" as const, title: "Noise", detail: `SNR ${Math.round(result.snr)}`, image: result.noisy_image },
+    { id: "noise" as const, title: "Noise", detail: "Added noise · signed image intensity", image: result.noise_image },
     {
       id: "field" as const,
       title: "Field error",
-      detail: `${result.inhomogeneity_ppm} ppm`,
-      image: result.inhomogeneous_image,
+      detail: `Off-resonant minus uniform magnitude · ${result.inhomogeneity_ppm} ppm`,
+      image: result.field_error_image,
     },
   ];
 }
@@ -284,21 +289,35 @@ function signalSamples(image: Mr0Simulation["image"]) {
 
 function SliceViewer({ result }: { result: Mr0Simulation }) {
   const [viewId, setViewId] = useState<SliceViewId>("uniform");
-  const range = result.image ? displayWindow(result.image.values) : { lo: 0, hi: 1 };
   const views = sliceViews(result);
   const view = views.find((item) => item.id === viewId) ?? views[0];
   const signal = isSignalResult(result);
+  let range = { lo: 0, hi: 1 };
+  let zeroEffect = false;
+  if (view.image) {
+    if (view.id === "uniform") {
+      range = displayWindow(view.image.values);
+    } else {
+      const peak = view.image.values.reduce((max, value) => Math.max(max, Math.abs(value)), 0);
+      zeroEffect = peak === 0;
+      if (!zeroEffect) range = { lo: -peak, hi: peak };
+    }
+  }
 
   return (
     <div className="mr0-viewer">
       <figure className="mr0-stage">
-        {signal ? (
+        {signal && view.image ? (
           <SignalPlot samples={signalSamples(view.image)} label={view.title} fill />
-        ) : view.image ? (
+        ) : view.image && !zeroEffect ? (
           <Mr0Image image={view.image} range={range} label={view.title} />
         ) : null}
         <div className="mr0-anno mr0-anno-tl">
-          <span>{view.detail}</span>
+          {zeroEffect || !view.image ? (
+            <span role="status">
+              {zeroEffect ? "No simulated effect." : "Diagnostic unavailable. Run the simulation again."}
+            </span>
+          ) : <span>{view.detail}</span>}
         </div>
       </figure>
       <div className="mr0-switch" role="group" aria-label={signal ? "Signal" : "Slice"}>

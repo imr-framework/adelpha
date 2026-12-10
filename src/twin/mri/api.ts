@@ -124,11 +124,14 @@ export type Mr0Simulation = {
   fov_mm: number;
   matrix: number;
   bandwidth_hz: number;
+  effective_total_bandwidth_hz?: number;
   scan_time_s: number;
   snr: number;
   elapsed_s: number;
   echo: number[];
   image: Mr0Image | null;
+  noise_image?: Mr0Image;
+  field_error_image?: Mr0Image;
   noisy_image: Mr0Image | null;
   inhomogeneous_image: Mr0Image | null;
   reconstruction_error: string;
@@ -143,8 +146,9 @@ export type Mr0Request = {
   te_ms: number;
   flip_deg: number;
   averages: number;
-  voxel_mm: number;
-  bandwidth_hz: number;
+  matrix: number;
+  fov_mm: number;
+  total_bandwidth_hz: number;
   etl: number;
 };
 
