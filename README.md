@@ -31,73 +31,16 @@
 
 ```bash
 git clone https://github.com/imr-framework/adelpha.git
+cd adelpha
 ```
 
-Clone a specific branch with `-b`.
+To use a specific branch, pass `-b`:
 
 ```bash
-git clone -b [branch_name] https://github.com/imr-framework/adelpha.git
-```
-Example:
-
-```bash
-git clone -b workshop/delta-2026 https://github.com/imr-framework/adelpha.git
+git clone -b <branch-name> https://github.com/imr-framework/adelpha.git
 ```
 
-To fetch only that branch:
-
-```bash
-git clone -b [branch_name] --single-branch https://github.com/imr-framework/adelpha.git
-```
-
-If you already have a clone, switch with `git checkout [branch_name]`
-
-## Contribute workshop notebooks
-
-DELTA DIY MRI workshop notebooks live in [`sidecar/console/notebooks/`](sidecar/console/notebooks/) on the **`workshop/delta-2026`** branch. Open pull requests **into that branch**, not `main`.
-
-1. Fork the repo with all its branches
-Fork the adelpha repo. While forking, be sure to uncheck `copy the main branch only` so that you get all the branches on your fork.
-![Forking page](assets/README/forking_all_branches.png)
-
-2. Clone the workshop branch from your fork.
-
-   ```bash
-   git clone -b workshop/delta-2026 [your repo url]
-   cd adelpha
-   ```
-
-   Or, in an existing clone:
-
-   ```bash
-   git fetch origin
-   git checkout workshop/delta-2026
-   git pull --rebase origin workshop/delta-2026
-   ```
-
-3. Start a short-lived branch from `workshop/delta-2026` (do not commit on the shared workshop branch).
-
-   ```bash
-   git checkout -b workshop/notebooks-your-topic
-   ```
-
-4. Add or edit notebooks only under `sidecar/console/notebooks/`. Name files `NN_short_name.ipynb` so they sort in teaching order (`01_setup_environment.ipynb` is the setup notebook). Use a title cell that states the session goal. Also you can group them in subfolders such as sidecar/console/notebooks/acq for acquisition notebooks.
-
-5. Do not commit the workshop virtualenv, checkpoints, or bulky execution output. `sidecar/console/notebooks/.diy-mri-workshop/` and `.ipynb_checkpoints/` stay local. Clear cell outputs before you commit if a notebook grew large.
-
-6. Commit, push, and open a PR **against `workshop/delta-2026`**.
-
-   ```bash
-   git add sidecar/console/notebooks/
-   git commit -m "Add workshop notebook: short description"
-   git push -u origin HEAD
-   ```
-
-   On GitHub, set the PR base to `workshop/delta-2026`. With `gh`:
-
-   ```bash
-   gh pr create --base workshop/delta-2026 --title "Add workshop notebook: short description" --body "Mentor notebook for the DELTA DIY MRI workshop."
-   ```
+Add `--single-branch` to fetch only that branch. In an existing clone, switch with `git checkout <branch-name>`.
 
 ## Python library
 
