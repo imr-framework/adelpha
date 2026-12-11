@@ -1,3 +1,4 @@
+import type { ScannerHardware } from "../../desktop/dtamRuntime";
 import { saveBlob } from "../../desktop/saveFile";
 import { apiRoot, runtimeFetch, withToken } from "../../desktop/runtime";
 import type {
@@ -115,6 +116,7 @@ export type Mr0Simulation = {
   samples_per_profile: number;
   scanner_b0_t: number;
   gmax_mt_m: number;
+  scanner_hardware?: ScannerHardware;
   inhomogeneity_ppm: number;
   sequence: string;
   sequence_id: string;
@@ -145,6 +147,7 @@ export type Mr0Request = {
   b0_t: number;
   inhomogeneity_ppm: number;
   gmax_mt_m: number;
+  scanner_hardware?: ScannerHardware;
   tr_ms: number;
   te_ms: number;
   flip_deg: number;

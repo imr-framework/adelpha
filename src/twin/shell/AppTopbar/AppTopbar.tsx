@@ -1,5 +1,6 @@
 import { Settings } from "lucide-react";
 
+import { useDtamScannerProfile } from "../../../desktop/dtamRuntime";
 import type { HealthResponse, SystemState } from "../../dtamTypes";
 import { TopbarAppMenu, TopbarControls, type WorkspaceId } from "../../TopbarControls";
 
@@ -18,6 +19,8 @@ export function AppTopbar({
   showSettings: boolean;
   onToggleSettings: () => void;
 }) {
+  const scannerId = health?.scanner_id ?? systemState?.scanner_id;
+  const { profile } = useDtamScannerProfile(scannerId);
   return (
 <header className="topbar">
   <div className="brand">
@@ -36,7 +39,7 @@ export function AppTopbar({
   </div>
   <div className="topbar-right">
     <TopbarControls
-      scannerId={health?.scanner_id ?? systemState?.scanner_id ?? "—"}
+      scannerId={scannerId ? profile?.label ?? scannerId : "—"}
       mode={health?.mode ?? systemState?.mode ?? "—"}
       twinVersion={systemState?.twin_version ?? "—"}
       workspace={workspace}

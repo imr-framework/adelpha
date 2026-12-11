@@ -51,7 +51,7 @@ import { ScannerHardwareSection } from "./settings/ScannerHardwareSection";
 import { DeviceLinkSection } from "./settings/DeviceLinkSection";
 import { MriDataDirectorySection } from "./settings/MriDataDirectorySection";
 import { UpdatesSection } from "./settings/UpdatesSection";
-import { INITIAL_DRAFT, type Draft, type PatchDraft } from "./settings/draft";
+import { loadSettingsDraft, persistOperatorSetting, type Draft, type PatchDraft } from "./settings/draft";
 
 export type SettingsSectionId =
   | "profile"
@@ -170,10 +170,19 @@ export function SettingsCard({ onClose, launch = null }: SettingsCardProps) {
   const searchRef = useRef<HTMLInputElement | null>(null);
   const [section, setSection] = useState<SettingsSectionId>(launch?.section ?? "3d-model");
   const [query, setQuery] = useState("");
-  const [draft, setDraft] = useState<Draft>(INITIAL_DRAFT);
+  const [draft, setDraft] = useState<Draft>(loadSettingsDraft);
+  const [profileSaveError, setProfileSaveError] = useState(false);
 
   const patch: PatchDraft = (key, value) => {
     setDraft((prev) => ({ ...prev, [key]: value }));
+    if (key === "displayName" || key === "role" || key === "lab") {
+      try {
+        persistOperatorSetting(key, value);
+        setProfileSaveError(false);
+      } catch {
+        setProfileSaveError(true);
+      }
+    }
   };
 
   const groups = useMemo(() => {
@@ -291,7 +300,10 @@ export function SettingsCard({ onClose, launch = null }: SettingsCardProps) {
               {section === "ai-agents" ? (
                 <AgentsPanel draft={draft} patch={patch} />
               ) : (
-                <GenericPanel section={section} draft={draft} patch={patch} />
+                <>
+                  <GenericPanel section={section} draft={draft} patch={patch} />
+                  {section === "profile" && profileSaveError && <p role="alert">Could not save the operator profile.</p>}
+                </>
               )}
             </SettingsPage>
           )}

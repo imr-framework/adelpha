@@ -6,6 +6,9 @@ import {
   DTAM_ENVIRONMENTS,
   DTAM_SCANNERS,
   DEFAULT_DTAM_PREFS,
+  DEFAULT_SCANNER_HARDWARE,
+  GRADIENT_AXES,
+  type ScannerHardware,
   readDtamRuntimePrefs,
   revealDtamConfigDir,
   restartDtamRuntime,
@@ -96,10 +99,39 @@ export function DtamRuntimeStatus() {
   );
 }
 
+function ScannerHardwareFields({ hardware }: { hardware: ScannerHardware }) {
+  const input = (name: string, label: string, value: number, min = 0.000001, step: number | "any" = "any") => (
+    <SettingsRow key={name} title={label} layout="stack">
+      <input name={name} aria-label={label} className="settings-input" type="number"
+        min={min} step={step} defaultValue={value} />
+    </SettingsRow>
+  );
+  return (
+    <>
+      <p className="settings-about">These values configure MRZero. Leave a field blank to use a simulation default.</p>
+      {input("inhomogeneity", "B₀ inhomogeneity · ppm peak to peak", hardware.inhomogeneity_ppm, 0)}
+      {GRADIENT_AXES.map(axis => (
+        <div key={axis}>
+          {input(`${axis}_max`, `${axis.toUpperCase()} gradient amplitude · mT/m`, hardware.gradients[axis].max_mt_m)}
+          {input(`${axis}_slew`, `${axis.toUpperCase()} gradient slew · T/m/s`, hardware.gradients[axis].slew_t_m_s)}
+        </div>
+      ))}
+      {input("tx", "Transmit channels", hardware.rf.tx_channels, 1, 1)}
+      {input("rx", "Receive channels", hardware.rf.rx_channels, 1, 1)}
+      {input("b1", "Maximum B₁⁺ · µT", hardware.rf.max_b1_ut)}
+      <p className="settings-about">MRZero uses one transmit and one receive channel. Channel counts describe the scanner.</p>
+    </>
+  );
+}
+
 export function DtamTwinSetupSection() {
   const desktop = isTauri();
   const [prefs, setPrefs] = useState<DtamRuntimePrefs>(DEFAULT_DTAM_PREFS);
+  const [ready, setReady] = useState(false);
   const [creating, setCreating] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const edited = prefs.custom_systems?.find(system => system.id === editingId);
+  const selected = prefs.custom_systems?.find(system => system.id === prefs.scanner_id);
   const [systemName, setSystemName] = useState("");
   const [architecture, setArchitecture] = useState("Permanent magnet");
   const [field, setField] = useState("0.048");
@@ -108,9 +140,17 @@ export function DtamTwinSetupSection() {
 
   useEffect(() => {
     if (!desktop) return;
+    let active = true;
     void readDtamRuntimePrefs()
-      .then(setPrefs)
-      .catch((err: unknown) => setMessage(err instanceof Error ? err.message : String(err)));
+      .then(saved => {
+        if (!active) return;
+        setPrefs(saved);
+        setReady(true);
+      })
+      .catch((err: unknown) => {
+        if (active) setMessage(err instanceof Error ? err.message : String(err));
+      });
+    return () => { active = false; };
   }, [desktop]);
 
   async function apply(next: DtamRuntimePrefs) {
@@ -118,6 +158,7 @@ export function DtamTwinSetupSection() {
       setMessage("These settings apply in the Adelpha desktop app.");
       return;
     }
+    if (!ready) return;
     setBusy(true);
     setMessage(null);
     try {
@@ -141,28 +182,62 @@ export function DtamTwinSetupSection() {
         <>
           <SettingsRow
             title="Scanner profile"
-            description="Which DTAM adapter the twin uses for telemetry and assessment."
+            description="Select the scanner for Twin telemetry and the field strength used by MRZero."
             layout="stack"
           >
             <Select
               label="Scanner profile"
               value={prefs.scanner_id}
-              disabled={busy}
+              disabled={busy || !ready}
               onChange={(value) => void apply({ ...prefs, scanner_id: value })}
               options={[...DTAM_SCANNERS, ...(prefs.custom_systems ?? []).map((system) => ({ value: system.id, label: system.display_name }))]}
             />
           </SettingsRow>
           <div className="settings-key-actions">
-            <button className="settings-btn" disabled={busy} onClick={() => setCreating(!creating)}>
+            <button className="settings-btn" disabled={busy || !ready} onClick={() => {
+              setMessage(null);
+              setCreating(!creating);
+              setEditingId(null);
+              setSystemName("");
+              setArchitecture("Permanent magnet");
+              setField("0.048");
+            }}>
               {creating ? "Cancel" : "Define new system"}
             </button>
+            {!creating && selected && <button className="settings-btn" disabled={busy || !ready} onClick={() => {
+              setMessage(null);
+              setEditingId(selected.id);
+              setSystemName(selected.display_name);
+              setArchitecture(selected.architecture);
+              setField(String(selected.field_strength_t));
+              setCreating(true);
+            }}>Edit selected system</button>}
           </div>
-          {creating && <form onSubmit={(event) => {
+          {creating && <form key={editingId ?? "new-system"} onSubmit={(event) => {
             event.preventDefault();
             const strength = Number(field);
             if (!systemName.trim() || !architecture.trim() || !Number.isFinite(strength) || strength <= 0) return;
-            const system = { id: `custom_${crypto.randomUUID().replaceAll("-", "_")}`, display_name: systemName.trim(), architecture: architecture.trim(), field_strength_t: strength };
-            void apply({ ...prefs, scanner_id: system.id, custom_systems: [...(prefs.custom_systems ?? []), system] });
+            const values = new FormData(event.currentTarget);
+            const number = (key: string, fallback: number) => {
+              const value = values.get(key);
+              return value ? Number(value) : fallback;
+            };
+            const gradient = (axis: string) => ({
+              max_mt_m: number(`${axis}_max`, 15),
+              slew_t_m_s: number(`${axis}_slew`, 40),
+            });
+            const hardware: ScannerHardware = {
+              inhomogeneity_ppm: number("inhomogeneity", 20),
+              gradients: { x: gradient("x"), y: gradient("y"), z: gradient("z") },
+              rf: { tx_channels: number("tx", 1), rx_channels: number("rx", 1), max_b1_ut: number("b1", 120) },
+            };
+            const system = {
+              id: editingId ?? `custom_${crypto.randomUUID().replaceAll("-", "_")}`,
+              display_name: systemName.trim(), architecture: architecture.trim(), field_strength_t: strength, hardware,
+            };
+            const systems = prefs.custom_systems ?? [];
+            const next = editingId ? systems.map(item => item.id === editingId ? system : item) : [...systems, system];
+            void apply({ ...prefs, scanner_id: system.id, custom_systems: next });
           }}>
             <SettingsRow title="System name" layout="stack">
               <input aria-label="System name" className="settings-input" required maxLength={100} value={systemName} onChange={(e) => setSystemName(e.target.value)} />
@@ -173,8 +248,9 @@ export function DtamTwinSetupSection() {
             <SettingsRow title="Nominal field strength · T" layout="stack">
               <input aria-label="Nominal field strength in tesla" className="settings-input" type="number" min="0.000001" step="any" required value={field} onChange={(e) => setField(e.target.value)} />
             </SettingsRow>
+            <ScannerHardwareFields hardware={edited?.hardware ?? DEFAULT_SCANNER_HARDWARE} />
             <p className="settings-about">Hardware profiles open in read-only mode. Sensor readings appear once a compatible acquisition driver is configured; creating a profile does not connect devices.</p>
-            <button className="settings-btn" type="submit" disabled={busy}>Save and use system</button>
+            <button className="settings-btn" type="submit" disabled={busy || !ready}>Save and use system</button>
           </form>}
           <SettingsRow
             title="Environment"
@@ -184,7 +260,7 @@ export function DtamTwinSetupSection() {
             <Select
               label="Environment"
               value={prefs.environment}
-              disabled={busy}
+              disabled={busy || !ready}
               onChange={(value) => void apply({ ...prefs, environment: value })}
               options={[...DTAM_ENVIRONMENTS]}
             />

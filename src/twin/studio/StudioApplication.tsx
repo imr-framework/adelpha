@@ -1,6 +1,8 @@
+import { DEFAULT_SCANNER_HARDWARE, GRADIENT_AXES, useDtamScannerProfile } from "../../desktop/dtamRuntime";
 import { ProjectPanel } from "./workspace";
 import { useProjectState, useProjectRun, useProjectBusy } from "./ProjectPersistence";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { requestOpenSettings } from "../settingsOpen";
 import { requestUseAcquisitionParameters } from "../acquisitionHandoff";
 import { fetchSequences, simulateMr0, type Mr0Request, type Mr0Simulation } from "../mri/api";
 import type { ParameterProperty, SequenceInfo, SeqTab } from "../mri/types";
@@ -155,14 +157,20 @@ export function AcquisitionStudio({ projectName, onClose }: { projectName: strin
     }));
   }
 
+  const scanner = useDtamScannerProfile();
+  const scannerError = scanner.desktop && !scanner.loading && !scanner.profile
+    ? scanner.error ?? "Choose a saved scanner in Settings → Digital Twin."
+    : null;
   const fov = asNumber(draft.FOV, 0);
   const base = asNumber(draft.Base_Resolution, 0);
   const bandwidthHz = asNumber(draft.BW, 0);
+  const hardware = scanner.profile?.hardware ?? DEFAULT_SCANNER_HARDWARE;
   const request: Mr0Request = {
     sequence: sequence.id as Mr0Request["sequence"],
-    b0_t: 0.5,
-    inhomogeneity_ppm: 20,
-    gmax_mt_m: 15,
+    b0_t: scanner.profile?.fieldStrengthT ?? 0.5,
+    inhomogeneity_ppm: hardware.inhomogeneity_ppm,
+    gmax_mt_m: hardware.gradients.x.max_mt_m,
+    scanner_hardware: hardware,
     tr_ms: asNumber(draft.TR, 80),
     te_ms: asNumber(draft.TE, 16),
     flip_deg: 90,
@@ -176,6 +184,7 @@ export function AcquisitionStudio({ projectName, onClose }: { projectName: strin
 
   const captureRun = useProjectRun("acquisition");
   async function run() {
+    if (scanner.loading || scannerError) return;
     if (request.te_ms <= 0 || request.tr_ms <= request.te_ms || fov <= 0 || bandwidthHz <= 0) {
       setError("Use positive timing and sampling values, with TR greater than TE.");
       return;
@@ -235,10 +244,29 @@ export function AcquisitionStudio({ projectName, onClose }: { projectName: strin
                 })}
               </details> : null}
             </fieldset>
-            <section className="mrzero-context"><h3>Simulation context <span>(read-only)</span></h3><dl><div><dt>Main field strength</dt><dd>{request.b0_t} T</dd></div><div><dt>Field error</dt><dd>{request.inhomogeneity_ppm} ppm</dd></div><div><dt>Gradient amplitude limit</dt><dd>{request.gmax_mt_m} mT/m</dd></div></dl></section>
+            <section className="mrzero-context">
+              <h3>Simulation context <span>(read-only)</span></h3>
+              <dl>
+                {scanner.profile && <div><dt>Scanner profile</dt><dd>{scanner.profile.label}</dd></div>}
+                <div><dt>Main field strength</dt><dd>{scanner.loading ? "Loading…" : scannerError ? "Unavailable" : `${request.b0_t} T`}</dd></div>
+                <div><dt>Field error</dt><dd>{request.inhomogeneity_ppm} ppm</dd></div>
+                {GRADIENT_AXES.map(axis => <div key={axis}>
+                  <dt>{axis.toUpperCase()} gradient</dt>
+                  <dd>{hardware.gradients[axis].max_mt_m} mT/m · {hardware.gradients[axis].slew_t_m_s} T/m/s</dd>
+                </div>)}
+                <div><dt>RF hardware</dt><dd>{hardware.rf.tx_channels} TX · {hardware.rf.rx_channels} RX</dd></div>
+                <div><dt>Maximum B₁⁺</dt><dd>{hardware.rf.max_b1_ut} µT</dd></div>
+              </dl>
+              {scanner.desktop && <div className="settings-key-actions">
+                <button type="button" className="settings-btn" disabled={running}
+                  onClick={() => requestOpenSettings({ section: "digital-twin" })}>
+                  Change scanner profile
+                </button>
+              </div>}
+            </section>
           </div>
           <div className="mrzero-actions">
-            {error ? <p className="mr0-error" role="alert">{error}</p> : null}
+            {error || scannerError ? <p className="mr0-error" role="alert">{error || scannerError}</p> : null}
             <button
               type="button"
               className="mrzero-secondary"
@@ -247,7 +275,7 @@ export function AcquisitionStudio({ projectName, onClose }: { projectName: strin
             >
               Use parameters
             </button>
-            <button type="submit" className="mr0-run" disabled={running}>{running ? "Simulating…" : "Run simulation"}</button>
+            <button type="submit" className="mr0-run" disabled={running || scanner.loading || Boolean(scannerError)}>{running ? "Simulating…" : "Run simulation"}</button>
           </div>
         </form>
       </div>
