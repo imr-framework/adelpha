@@ -37,7 +37,6 @@ DEFAULTS = {
 }
 
 LIMITS = {
-    "b0_t": (0.05, 1.0),
     "inhomogeneity_ppm": (0.0, 80.0),
     "gmax_mt_m": (5.0, 40.0),
     "tr_ms": (4.0, 4000.0),
@@ -70,6 +69,51 @@ def _extra_int(body: dict, key: str, default: int, lo: int, hi: int) -> int:
     return min(hi, max(lo, value))
 
 
+def _scanner_hardware(raw: object, request: dict) -> dict:
+    if raw is None:
+        return {
+            "inhomogeneity_ppm": request["inhomogeneity_ppm"],
+            "gradients": {
+                axis: {"max_mt_m": request["gmax_mt_m"], "slew_t_m_s": 40.0}
+                for axis in "xyz"
+            },
+            "rf": {"tx_channels": 1, "rx_channels": 1, "max_b1_ut": 120.0},
+        }
+
+    def number(value, minimum):
+        result = float(value)
+        if not math.isfinite(result) or result < minimum:
+            raise ValueError
+        return result
+
+    try:
+        gradients = {
+            axis: {
+                key: number(raw["gradients"][axis][key], 1e-6)
+                for key in ("max_mt_m", "slew_t_m_s")
+            }
+            for axis in "xyz"
+        }
+        rf = raw["rf"]
+        tx = number(rf["tx_channels"], 1)
+        rx = number(rf["rx_channels"], 1)
+        if not tx.is_integer() or not rx.is_integer():
+            raise ValueError
+        return {
+            "inhomogeneity_ppm": number(raw["inhomogeneity_ppm"], 0),
+            "gradients": gradients,
+            "rf": {
+                "tx_channels": int(tx),
+                "rx_channels": int(rx),
+                "max_b1_ut": number(rf["max_b1_ut"], 1e-6),
+            },
+        }
+    except (KeyError, TypeError, ValueError, OverflowError) as exc:
+        raise ValueError(
+            "Invalid scanner homogeneity, gradient limits or RF values."
+        ) from exc
+
+
 def low_field_request(body: dict | None) -> dict:
     payload = body or {}
     sequence = str(payload.get("sequence") or DEFAULTS["sequence"])
@@ -80,6 +124,21 @@ def low_field_request(body: dict | None) -> dict:
     request = {"sequence": sequence}
     for key in LIMITS:
         request[key] = _clamp(payload, key)
+    try:
+        field_strength = float(payload.get("b0_t", DEFAULTS["b0_t"]))
+    except (TypeError, ValueError, OverflowError) as exc:
+        raise ValueError(
+            "Main field strength must be a positive finite number in tesla."
+        ) from exc
+    if not math.isfinite(field_strength) or field_strength <= 0:
+        raise ValueError(
+            "Main field strength must be a positive finite number in tesla."
+        )
+    request["b0_t"] = field_strength
+    hardware = _scanner_hardware(payload.get("scanner_hardware"), request)
+    request["scanner_hardware"] = hardware
+    request["inhomogeneity_ppm"] = hardware["inhomogeneity_ppm"]
+    request["gmax_mt_m"] = hardware["gradients"]["x"]["max_mt_m"]
     try:
         matrix = float(payload.get("matrix", DEFAULT_MATRIX))
         fov_mm = float(payload.get("fov_mm", DEFAULT_FOV_MM))
@@ -291,25 +350,38 @@ def _build_sequence(request: dict):
     te = float(request["te_ms"]) * 1e-3
     tr = float(request["tr_ms"]) * 1e-3
     etl = int(request["etl"])
-    system = pp.Opts(
-        max_grad=float(request["gmax_mt_m"]),
-        grad_unit="mT/m",
-        max_slew=40,
-        slew_unit="T/m/s",
-        rf_ringdown_time=20e-6,
-        rf_dead_time=100e-6,
-        adc_dead_time=10e-6,
-    )
+    hardware = request["scanner_hardware"]
+    systems = {
+        axis: pp.Opts(
+            max_grad=limits["max_mt_m"],
+            grad_unit="mT/m",
+            max_slew=limits["slew_t_m_s"],
+            slew_unit="T/m/s",
+            B0=request["b0_t"],
+            rf_ringdown_time=20e-6,
+            rf_dead_time=100e-6,
+            adc_dead_time=10e-6,
+        )
+        for axis, limits in hardware["gradients"].items()
+    }
+    system = systems["x"]
+    max_b1 = hardware["rf"]["max_b1_ut"] * 1e-6
+    rf_step = system.block_duration_raster
+
+    def rf_duration(turns):
+        duration = max(100e-6, turns / (system.gamma * max_b1))
+        return math.ceil(duration / rf_step - 1e-9) * rf_step
+
     rf90 = pp.make_block_pulse(
         flip_angle=math.pi / 2,
-        duration=100e-6,
+        duration=rf_duration(0.25),
         delay=system.rf_dead_time,
         system=system,
         use="excitation",
     )
     rf180 = pp.make_block_pulse(
         flip_angle=math.pi,
-        duration=100e-6,
+        duration=rf_duration(0.5),
         delay=system.rf_dead_time,
         phase_offset=math.pi / 2,
         system=system,
@@ -327,28 +399,26 @@ def _build_sequence(request: dict):
             raise ValueError(
                 "Readout exceeds the gradient limits. Lower bandwidth or increase FOV."
             ) from exc
-        pre_area = max(gx.area / 2, (samples // 2) / fov, (slices // 2) / slab_fov)
-        shortest_pre = pp.make_trapezoid(channel="x", area=pre_area, system=system)
-        tpre = max(tpre, pp.calc_duration(shortest_pre))
-        center = gx.rise_time + gx.flat_time / 2
-        if te / 2 - t180 / 2 < tpre + center:
-            raise ValueError(
-                "TE is too short for the requested matrix, FOV, and bandwidth. Raise TE."
-            )
     else:
         gx = _readout(pp, system, samples, fov, request["bandwidth_hz"], te, t180, tpre)
-    if slices > 1 and "total_bandwidth_hz" not in request:
-        shortest_z = pp.make_trapezoid(
-            channel="z", area=(slices // 2) / slab_fov, system=system
+    encoding_areas = {"x": gx.area / 2, "y": (samples // 2) / fov}
+    if slices > 1:
+        encoding_areas["z"] = (slices // 2) / slab_fov
+    for axis, area in encoding_areas.items():
+        shortest = pp.make_trapezoid(channel=axis, area=area, system=systems[axis])
+        tpre = max(tpre, pp.calc_duration(shortest))
+    center = gx.rise_time + gx.flat_time / 2
+    if te / 2 - t180 / 2 < tpre + center:
+        raise ValueError(
+            "TE is too short for the requested matrix, FOV, and bandwidth under the gradient and B1+ limits. Raise TE."
         )
-        tpre = max(tpre, pp.calc_duration(shortest_z))
     adc = pp.make_adc(
         num_samples=samples, duration=gx.flat_time, delay=gx.rise_time, system=system
     )
     gx_pre = pp.make_trapezoid(
         channel="x", area=-gx.area / 2, duration=tpre, system=system
     )
-    spoil = pp.make_trapezoid(channel="z", area=16 * samples / fov, system=system)
+    spoil = pp.make_trapezoid(channel="z", area=16 * samples / fov, system=systems["z"])
     seq = pp.Sequence(system)
     pe_order: list[int] = []
     profile_count = samples * slices
@@ -381,18 +451,20 @@ def _build_sequence(request: dict):
             add(rf180)
             iz, iy = divmod(line, samples)
             ky = (iy - samples // 2) / fov
-            gy = pp.make_trapezoid(channel="y", area=ky, duration=tpre, system=system)
+            gy = pp.make_trapezoid(
+                channel="y", area=ky, duration=tpre, system=systems["y"]
+            )
             gy_rew = pp.make_trapezoid(
-                channel="y", area=-ky, duration=tpre, system=system
+                channel="y", area=-ky, duration=tpre, system=systems["y"]
             )
             wait_until(excite + (index + 1) * te - read_center - tpre)
             if slices > 1:
                 kz = (iz - slices // 2) / slab_fov
                 gz = pp.make_trapezoid(
-                    channel="z", area=kz, duration=tpre, system=system
+                    channel="z", area=kz, duration=tpre, system=systems["z"]
                 )
                 gz_rew = pp.make_trapezoid(
-                    channel="z", area=-kz, duration=tpre, system=system
+                    channel="z", area=-kz, duration=tpre, system=systems["z"]
                 )
                 add(gx_pre, gy, gz)
             else:
@@ -535,6 +607,7 @@ def simulate(request: dict) -> dict:
         "samples_per_profile": samples,
         "scanner_b0_t": request["b0_t"],
         "gmax_mt_m": request["gmax_mt_m"],
+        "scanner_hardware": request["scanner_hardware"],
         "inhomogeneity_ppm": request["inhomogeneity_ppm"],
         "sequence": NAMES[request["sequence"]],
         "sequence_id": request["sequence"],

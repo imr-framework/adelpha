@@ -4,8 +4,7 @@
  * Console theme, scanner model, viewport background, model colors, camera
  * rotation, render mode, temperature map, part bindings, and workspace prefs all
  * persist through their own stores and apply immediately. Everything left in
- * this draft is session-local preference state and is deliberately not wired to
- * the twin.
+ * this draft is session-local, except for the persisted operator profile.
  */
 export type Draft = {
   displayName: string;
@@ -96,3 +95,30 @@ export const INITIAL_DRAFT: Draft = {
   usageAnalytics: false,
   autoUpdate: false,
 };
+
+const OPERATOR_PROFILE_KEY = "adelpha.operator-profile";
+const PROFILE_FIELDS = ["displayName", "role", "lab"] as const;
+type ProfileField = typeof PROFILE_FIELDS[number];
+
+function readOperatorProfile(): Pick<Draft, ProfileField> {
+  const defaults = { displayName: INITIAL_DRAFT.displayName, role: INITIAL_DRAFT.role, lab: INITIAL_DRAFT.lab };
+  try {
+    const saved = JSON.parse(localStorage.getItem(OPERATOR_PROFILE_KEY) ?? "null");
+    for (const key of PROFILE_FIELDS) {
+      if (typeof saved?.[key] === "string") defaults[key] = saved[key];
+    }
+  } catch {
+    // Start with the defaults when storage is unavailable or invalid.
+  }
+  return defaults;
+}
+
+export function loadSettingsDraft(): Draft {
+  return { ...INITIAL_DRAFT, ...readOperatorProfile() };
+}
+
+export function persistOperatorSetting(key: keyof Draft, value: Draft[keyof Draft]) {
+  if ((key === "displayName" || key === "role" || key === "lab") && typeof value === "string") {
+    localStorage.setItem(OPERATOR_PROFILE_KEY, JSON.stringify({ ...readOperatorProfile(), [key]: value }));
+  }
+}
