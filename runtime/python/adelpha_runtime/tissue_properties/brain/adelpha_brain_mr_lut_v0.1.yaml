@@ -1,0 +1,5365 @@
+schema_version: 0.1.0
+title: Adelpha human brain MRI tissue property research LUT
+date: '2026-12-11'
+scope: Healthy adult in vivo reference candidates; no pediatric, disease, stroke or phantom claims. Draft
+  for review and simulation sensitivity analysis.
+field_axis_unit: mT
+fields_mT:
+- 47
+- 48
+- 50
+- 64
+- 200
+- 300
+- 500
+- 550
+- 1500
+- 3000
+properties:
+  T1: ms
+  T2: ms
+  T2star: ms
+  PD: relative_to_CSF
+  ADC: mm2/s
+  susceptibility: ppm_relative_to_reference
+  FA: dimensionless
+policy:
+  direct_values: Measured at source field; anatomy and method limitations remain. Derived measurement
+    is a unit transform or normalization. Evidence stores source variability without inventing uncertainty.
+  assumptions: field_proxy, anatomical_proxy, interpolated, secondary_proxy, published_model and published_pooled_model
+    require explicit opt-in and provenance in simulation.
+  missing: null means unavailable, never zero or inferred silently. Reject unknown labels and missing
+    sequence-critical values.
+  T2star: Do not combine T2star and independently modeled off-resonance dephasing without checking double
+    counting. Reject T2star > T2 for a single-compartment model; retain incompatible observations for
+    review.
+  PD: Dimensionless CSF-normalized relative mobile proton density. Do not encode magnetization B0 scaling
+    or coil sensitivity here.
+  ADC: Scalar apparent diffusivity proxy; not directional tensor or guaranteed molecular diffusion coefficient.
+    MRzero D units must be checked at integration.
+  uncertainty: reported_plus_minus is the source-reported spread; no uncertainty invented for interpolated
+    or proxy entries. Source variability does not include inter-study bias.
+  review: Do not use as clinical normative ranges. Validate against matched qMRI before publication or
+    use in quantitative claims.
+synthseg_group_map:
+  0: background
+  1: cerebral_white_matter
+  2: cortical_gray_matter
+  3: csf
+  4: deep_gray_matter
+  5: cerebellar_white_matter
+  6: cerebellar_gray_matter
+  7: brainstem
+  8: hippocampus_amygdala
+  9: unmapped
+sources:
+  oreilly_webb_2022:
+    title: In vivo T1 and T2 relaxation time maps of brain tissue, skeletal muscle, and lipid measured
+      in healthy volunteers at 50 mT
+    authors: O'Reilly T; Webb AG
+    year: 2022
+    url: https://pmc.ncbi.nlm.nih.gov/articles/PMC9292835/
+    doi: 10.1002/mrm.29009
+    locator: Abstract, Table 1, methods 2.3
+    methods: 3 healthy volunteers; IR and multi-echo 3D TSE; separate long-TR CSF scans; pooled parenchymal
+      T2 cannot distinguish WM and GM.
+  jordanova_2023:
+    title: 'In vivo quantitative MRI: T1 and T2 measurements of the human brain at 0.064 T'
+    authors: Jordanova KV; Martin MN; Ogier SE; Poorman ME; Keenan KE
+    year: 2023
+    url: https://www.nist.gov/publications/vivo-quantitative-mri-t1-and-t2-measurements-human-brain-0064-t
+    doi: 10.1007/s10334-023-01095-x
+    locator: 'NIST abstract: manual ROI values; full text discussion https://pmc.ncbi.nlm.nih.gov/articles/PMC10386946/'
+    methods: 10 adult volunteers; inversion recovery and multi-echo FSE, manual ROI means; CSF partial
+      volume and long-T2 underestimation.
+  rooney_2007:
+    title: Magnetic field and tissue dependencies of human brain longitudinal 1H2O relaxation in vivo
+    authors: Rooney WD et al.
+    year: 2007
+    url: https://www.mriquestions.com/uploads/3/4/5/7/34572113/field_dependence_relaxation.pdf
+    doi: 10.1002/mrm.21122
+    locator: Table 1 p313 and Fig 6; PMID 17260370
+    methods: 3 healthy men; modified Look-Locker; field strengths 0.2, 1, 1.5, 4, 7 T; putamen fit is
+      internal GM, not cortex.
+  campbell_2021:
+    title: Feasibility of MR fingerprinting using a high-performance 0.55 T MRI system
+    authors: Campbell-Washburn AE; Jiang Y; Körzdörfer G; Nittka M; Griswold MA
+    year: 2021
+    url: https://pmc.ncbi.nlm.nih.gov/articles/PMC8749356/
+    doi: 10.1016/j.mri.2021.06.002
+    locator: Table 1; PMID 34116134
+    methods: 19 healthy adults; 3D FISP MRF; 5 mm slices; dictionary T2 limit 1200 ms; phantom T2 bias
+      about 5 ms; no spatial B1 correction.
+  campbell_2019:
+    title: Opportunities in Interventional and Diagnostic Imaging by Using High-Performance Low-Field-Strength
+      MRI
+    authors: Campbell-Washburn AE et al.
+    year: 2019
+    url: https://pmc.ncbi.nlm.nih.gov/articles/PMC6823617/
+    doi: 10.1148/radiol.2019190452
+    locator: Table 1 p389; checked full article table text at https://www.researchgate.net/publication/336201989_Opportunities_in_Interventional_and_Diagnostic_Imaging_by_Using_High-Performance_Low-Field-Strength_MRI
+    methods: 9 healthy participants for brain ROI, mean and SD; 0.55 T T1/T2/T2star measured. 1.5 T ranges
+      quoted from prior literature, not own measurements.
+  west_2013:
+    title: Application of Quantitative MRI for Brain Tissue Segmentation at 1.5 T and 3.0 T Field Strengths
+    authors: West J et al.
+    year: 2013
+    url: https://pmc.ncbi.nlm.nih.gov/articles/PMC3774721/
+    doi: 10.1371/journal.pone.0074795
+    locator: Table 1, PMID 24066153
+    methods: 10 healthy subjects; QRAPMASTER; average WM, frontal cortex, CSF; reported R1/R2 and PD (%).
+  warntjes_2008:
+    title: 'Rapid magnetic resonance quantification on the brain: Optimization for clinical usage'
+    authors: Warntjes JBM; Dahlqvist Leinhard O; West J; Lundberg P
+    year: 2008
+    url: https://mriquestions.com/uploads/3/4/5/7/34572113/warntjes_et_al-2008-magnetic_resonance_in_medicine.pdf
+    doi: 10.1002/mrm.21635
+    locator: Table 1, p325; PMID 18666127
+    methods: 10 healthy adults at 1.5 T; PD pure water at 37 C = 1000; putamen regional representative
+      only.
+  helenius_2002:
+    title: Diffusion-weighted MR imaging in normal human brains in various age groups
+    authors: Helenius J et al.
+    year: 2002
+    url: https://pmc.ncbi.nlm.nih.gov/articles/PMC7975251/
+    doi: null
+    locator: Abstract and Table 2; PMID 11847041
+    methods: 80 healthy adults; 1.5 T, three orthogonal directions, b=0 and 1000 s/mm2; scalar averaged
+      ADC.
+  pfirrmann_2025:
+    title: Multimodal Quantitative MRI Atlas of the Human Brain in Healthy Young Adults
+    authors: Pfirrmann J et al.
+    year: 2025
+    url: https://pubmed.ncbi.nlm.nih.gov/40714992/
+    doi: 10.1111/jon.70074
+    locator: Abstract results
+    methods: 40 healthy young adults; 3 T mean ADC, T1 and T2*.
+  tofts_2008:
+    title: 'Imaging cadavers: cold FLAIR and noninvasive brain thermometry using CSF diffusion'
+    authors: Tofts PS et al.
+    year: 2008
+    url: https://pmc.ncbi.nlm.nih.gov/articles/PMC2478723/
+    doi: 10.1002/mrm.21456
+    locator: Discussion, in-vivo observations cited as reference 14 (Annet et al.)
+    methods: 'Secondary extraction only: earlier in-vivo CSF diffusion mean 3.18e-3 mm2/s, range 2.98–3.37e-3;
+      field strength not confirmed. Cadaver values not used.'
+  halder_2024:
+    title: T2* Relaxation Time Measurements of Various Brain Regions at 0.5 T
+    authors: Halder A; Harris CT; Wiens CN; Soddu A; Chronik BA
+    year: 2024
+    url: https://archive.ismrm.org/2024/2683.html
+    doi: 10.58530/2024/2683
+    locator: ISMRM abstract 2683, synopsis results
+    methods: Conference abstract; 5 healthy volunteers, 2 mm isotropic 3D multi-echo GRE. Independent
+      of T2 data, so not a jointly fitted model.
+observations:
+  oreilly_webb_2022:50:cerebral_white_matter:T1:
+    source: oreilly_webb_2022
+    field_mT: 50
+    tissue: cerebral_white_matter
+    property: T1
+    reported_value: 275
+    reported_unit: ms
+    reported_plus_minus: 5
+    note: null
+  oreilly_webb_2022:50:cerebral_white_matter:T2:
+    source: oreilly_webb_2022
+    field_mT: 50
+    tissue: cerebral_white_matter
+    property: T2
+    reported_value: 102
+    reported_unit: ms
+    reported_plus_minus: 6
+    note: Pooled WM/GM measurement, same value for both.
+  oreilly_webb_2022:50:cortical_gray_matter:T1:
+    source: oreilly_webb_2022
+    field_mT: 50
+    tissue: cortical_gray_matter
+    property: T1
+    reported_value: 327
+    reported_unit: ms
+    reported_plus_minus: 10
+    note: Gray matter measurement is broadly GM, not isolated cortical ROI.
+  oreilly_webb_2022:50:cortical_gray_matter:T2:
+    source: oreilly_webb_2022
+    field_mT: 50
+    tissue: cortical_gray_matter
+    property: T2
+    reported_value: 102
+    reported_unit: ms
+    reported_plus_minus: 6
+    note: Pooled WM/GM measurement, same value for both.
+  oreilly_webb_2022:50:csf:T1:
+    source: oreilly_webb_2022
+    field_mT: 50
+    tissue: csf
+    property: T1
+    reported_value: 3695
+    reported_unit: ms
+    reported_plus_minus: 287
+    note: null
+  oreilly_webb_2022:50:csf:T2:
+    source: oreilly_webb_2022
+    field_mT: 50
+    tissue: csf
+    property: T2
+    reported_value: 1584
+    reported_unit: ms
+    reported_plus_minus: 124
+    note: null
+  jordanova_2023:64:cerebral_white_matter:T1:
+    source: jordanova_2023
+    field_mT: 64
+    tissue: cerebral_white_matter
+    property: T1
+    reported_value: 259
+    reported_unit: ms
+    reported_plus_minus: 31.5
+    note: Source in seconds converted to ms; manual ROI, GM is broad GM.
+  jordanova_2023:64:cerebral_white_matter:T2:
+    source: jordanova_2023
+    field_mT: 64
+    tissue: cerebral_white_matter
+    property: T2
+    reported_value: 81.3
+    reported_unit: ms
+    reported_plus_minus: 3.5
+    note: Source in seconds converted to ms; manual ROI, GM is broad GM.
+  jordanova_2023:64:cortical_gray_matter:T1:
+    source: jordanova_2023
+    field_mT: 64
+    tissue: cortical_gray_matter
+    property: T1
+    reported_value: 393
+    reported_unit: ms
+    reported_plus_minus: 21.7
+    note: Source in seconds converted to ms; manual ROI, GM is broad GM.
+  jordanova_2023:64:cortical_gray_matter:T2:
+    source: jordanova_2023
+    field_mT: 64
+    tissue: cortical_gray_matter
+    property: T2
+    reported_value: 108
+    reported_unit: ms
+    reported_plus_minus: 22.3
+    note: Source in seconds converted to ms; manual ROI, GM is broad GM.
+  jordanova_2023:64:csf:T1:
+    source: jordanova_2023
+    field_mT: 64
+    tissue: csf
+    property: T1
+    reported_value: 1723
+    reported_unit: ms
+    reported_plus_minus: 584
+    note: Source in seconds converted to ms; GM is broad GM. CSF likely underestimated.
+  jordanova_2023:64:csf:T2:
+    source: jordanova_2023
+    field_mT: 64
+    tissue: csf
+    property: T2
+    reported_value: 1166
+    reported_unit: ms
+    reported_plus_minus: 338
+    note: Source in seconds converted to ms; GM is broad GM. CSF likely underestimated.
+  rooney_2007:200:cerebral_white_matter:T1:
+    source: rooney_2007
+    field_mT: 200
+    tissue: cerebral_white_matter
+    property: T1
+    reported_value: 361
+    reported_unit: ms
+    reported_plus_minus: 17
+    note: null
+  rooney_2007:200:cortical_gray_matter:T1:
+    source: rooney_2007
+    field_mT: 200
+    tissue: cortical_gray_matter
+    property: T1
+    reported_value: 635
+    reported_unit: ms
+    reported_plus_minus: 54
+    note: null
+  rooney_2007:200:putamen:T1:
+    source: rooney_2007
+    field_mT: 200
+    tissue: putamen
+    property: T1
+    reported_value: 524
+    reported_unit: ms
+    reported_plus_minus: 19
+    note: null
+  rooney_2007:200:csf:T1:
+    source: rooney_2007
+    field_mT: 200
+    tissue: csf
+    property: T1
+    reported_value: 4408
+    reported_unit: ms
+    reported_plus_minus: 187
+    note: null
+  rooney_2007:200:blood:T1:
+    source: rooney_2007
+    field_mT: 200
+    tissue: blood
+    property: T1
+    reported_value: 776
+    reported_unit: ms
+    reported_plus_minus: 22
+    note: null
+  rooney_2007:1500:cerebral_white_matter:T1:
+    source: rooney_2007
+    field_mT: 1500
+    tissue: cerebral_white_matter
+    property: T1
+    reported_value: 656
+    reported_unit: ms
+    reported_plus_minus: 16
+    note: null
+  rooney_2007:1500:cortical_gray_matter:T1:
+    source: rooney_2007
+    field_mT: 1500
+    tissue: cortical_gray_matter
+    property: T1
+    reported_value: 1188
+    reported_unit: ms
+    reported_plus_minus: 69
+    note: null
+  rooney_2007:1500:putamen:T1:
+    source: rooney_2007
+    field_mT: 1500
+    tissue: putamen
+    property: T1
+    reported_value: 981
+    reported_unit: ms
+    reported_plus_minus: 13
+    note: null
+  rooney_2007:1500:csf:T1:
+    source: rooney_2007
+    field_mT: 1500
+    tissue: csf
+    property: T1
+    reported_value: 4070
+    reported_unit: ms
+    reported_plus_minus: 65
+    note: null
+  rooney_2007:1500:blood:T1:
+    source: rooney_2007
+    field_mT: 1500
+    tissue: blood
+    property: T1
+    reported_value: 1540
+    reported_unit: ms
+    reported_plus_minus: 23
+    note: null
+  rooney_2007:unknown:csf:T1:
+    source: rooney_2007
+    field_mT: null
+    tissue: csf
+    property: T1
+    reported_value: 4300
+    reported_unit: ms
+    reported_plus_minus: 200
+    note: Pooled 0.2–7 T; abstract reports no field dependence.
+  campbell_2021:550:cerebral_white_matter:T1:
+    source: campbell_2021
+    field_mT: 550
+    tissue: cerebral_white_matter
+    property: T1
+    reported_value: 492
+    reported_unit: ms
+    reported_plus_minus: 14
+    note: null
+  campbell_2021:550:cerebral_white_matter:T2:
+    source: campbell_2021
+    field_mT: 550
+    tissue: cerebral_white_matter
+    property: T2
+    reported_value: 48
+    reported_unit: ms
+    reported_plus_minus: 2
+    note: Method-specific MRF T2.
+  campbell_2021:550:cortical_gray_matter:T1:
+    source: campbell_2021
+    field_mT: 550
+    tissue: cortical_gray_matter
+    property: T1
+    reported_value: 881
+    reported_unit: ms
+    reported_plus_minus: 41
+    note: null
+  campbell_2021:550:cortical_gray_matter:T2:
+    source: campbell_2021
+    field_mT: 550
+    tissue: cortical_gray_matter
+    property: T2
+    reported_value: 77
+    reported_unit: ms
+    reported_plus_minus: 8
+    note: Method-specific MRF T2.
+  campbell_2021:550:csf:T1:
+    source: campbell_2021
+    field_mT: 550
+    tissue: csf
+    property: T1
+    reported_value: 2625
+    reported_unit: ms
+    reported_plus_minus: 131
+    note: null
+  campbell_2021:550:csf:T2:
+    source: campbell_2021
+    field_mT: 550
+    tissue: csf
+    property: T2
+    reported_value: 485
+    reported_unit: ms
+    reported_plus_minus: 73
+    note: Method-specific MRF T2. CSF may be limited by dictionary range.
+  campbell_2019:550:cerebral_white_matter:T1:
+    source: campbell_2019
+    field_mT: 550
+    tissue: cerebral_white_matter
+    property: T1
+    reported_value: 493
+    reported_unit: ms
+    reported_plus_minus: 33
+    note: null
+  campbell_2019:550:cerebral_white_matter:T2:
+    source: campbell_2019
+    field_mT: 550
+    tissue: cerebral_white_matter
+    property: T2
+    reported_value: 89
+    reported_unit: ms
+    reported_plus_minus: 9
+    note: null
+  campbell_2019:550:cerebral_white_matter:T2star:
+    source: campbell_2019
+    field_mT: 550
+    tissue: cerebral_white_matter
+    property: T2star
+    reported_value: 72
+    reported_unit: ms
+    reported_plus_minus: 12
+    note: null
+  campbell_2019:550:cortical_gray_matter:T1:
+    source: campbell_2019
+    field_mT: 550
+    tissue: cortical_gray_matter
+    property: T1
+    reported_value: 717
+    reported_unit: ms
+    reported_plus_minus: 82
+    note: null
+  campbell_2019:550:cortical_gray_matter:T2:
+    source: campbell_2019
+    field_mT: 550
+    tissue: cortical_gray_matter
+    property: T2
+    reported_value: 112
+    reported_unit: ms
+    reported_plus_minus: 7
+    note: null
+  campbell_2019:550:cortical_gray_matter:T2star:
+    source: campbell_2019
+    field_mT: 550
+    tissue: cortical_gray_matter
+    property: T2star
+    reported_value: 86
+    reported_unit: ms
+    reported_plus_minus: 9
+    note: null
+  campbell_2019:1500:cerebral_white_matter:T2star_range:
+    source: campbell_2019
+    field_mT: 1500
+    tissue: cerebral_white_matter
+    property: T2star_range
+    reported_value: null
+    reported_unit: ms
+    reported_plus_minus: null
+    note: Secondary literature range reported in Table 1; midpoint calculated, not measured mean.
+    reported_range:
+    - 48
+    - 60
+  campbell_2019:1500:cortical_gray_matter:T2star_range:
+    source: campbell_2019
+    field_mT: 1500
+    tissue: cortical_gray_matter
+    property: T2star_range
+    reported_value: null
+    reported_unit: ms
+    reported_plus_minus: null
+    note: Secondary literature range reported in Table 1; midpoint calculated, not measured mean.
+    reported_range:
+    - 67
+    - 79
+  west_2013:1500:cerebral_white_matter:R1:
+    source: west_2013
+    field_mT: 1500
+    tissue: cerebral_white_matter
+    property: R1
+    reported_value: 1.62
+    reported_unit: 1/s
+    reported_plus_minus: 0.14
+    note: null
+  west_2013:1500:cerebral_white_matter:R2:
+    source: west_2013
+    field_mT: 1500
+    tissue: cerebral_white_matter
+    property: R2
+    reported_value: 12.84
+    reported_unit: 1/s
+    reported_plus_minus: 1.09
+    note: null
+  west_2013:1500:cerebral_white_matter:PD_percent:
+    source: west_2013
+    field_mT: 1500
+    tissue: cerebral_white_matter
+    property: PD_percent
+    reported_value: 64.51
+    reported_unit: percent
+    reported_plus_minus: 3.77
+    note: null
+  west_2013:1500:cortical_gray_matter:R1:
+    source: west_2013
+    field_mT: 1500
+    tissue: cortical_gray_matter
+    property: R1
+    reported_value: 0.81
+    reported_unit: 1/s
+    reported_plus_minus: 0.08
+    note: Frontal cortex
+  west_2013:1500:cortical_gray_matter:R2:
+    source: west_2013
+    field_mT: 1500
+    tissue: cortical_gray_matter
+    property: R2
+    reported_value: 10.29
+    reported_unit: 1/s
+    reported_plus_minus: 0.59
+    note: Frontal cortex
+  west_2013:1500:cortical_gray_matter:PD_percent:
+    source: west_2013
+    field_mT: 1500
+    tissue: cortical_gray_matter
+    property: PD_percent
+    reported_value: 88.06
+    reported_unit: percent
+    reported_plus_minus: 3.76
+    note: null
+  west_2013:1500:csf:R1:
+    source: west_2013
+    field_mT: 1500
+    tissue: csf
+    property: R1
+    reported_value: 0.24
+    reported_unit: 1/s
+    reported_plus_minus: 0.01
+    note: null
+  west_2013:1500:csf:R2:
+    source: west_2013
+    field_mT: 1500
+    tissue: csf
+    property: R2
+    reported_value: 0.87
+    reported_unit: 1/s
+    reported_plus_minus: 0.55
+    note: null
+  west_2013:1500:csf:PD_percent:
+    source: west_2013
+    field_mT: 1500
+    tissue: csf
+    property: PD_percent
+    reported_value: 103.76
+    reported_unit: percent
+    reported_plus_minus: 3.54
+    note: null
+  west_2013:3000:cerebral_white_matter:R1:
+    source: west_2013
+    field_mT: 3000
+    tissue: cerebral_white_matter
+    property: R1
+    reported_value: 1.38
+    reported_unit: 1/s
+    reported_plus_minus: 0.08
+    note: null
+  west_2013:3000:cerebral_white_matter:R2:
+    source: west_2013
+    field_mT: 3000
+    tissue: cerebral_white_matter
+    property: R2
+    reported_value: 13.76
+    reported_unit: 1/s
+    reported_plus_minus: 1.1
+    note: null
+  west_2013:3000:cerebral_white_matter:PD_percent:
+    source: west_2013
+    field_mT: 3000
+    tissue: cerebral_white_matter
+    property: PD_percent
+    reported_value: 65.6
+    reported_unit: percent
+    reported_plus_minus: 2.84
+    note: null
+  west_2013:3000:cortical_gray_matter:R1:
+    source: west_2013
+    field_mT: 3000
+    tissue: cortical_gray_matter
+    property: R1
+    reported_value: 0.77
+    reported_unit: 1/s
+    reported_plus_minus: 0.08
+    note: Frontal cortex
+  west_2013:3000:cortical_gray_matter:R2:
+    source: west_2013
+    field_mT: 3000
+    tissue: cortical_gray_matter
+    property: R2
+    reported_value: 10.69
+    reported_unit: 1/s
+    reported_plus_minus: 0.76
+    note: Frontal cortex
+  west_2013:3000:cortical_gray_matter:PD_percent:
+    source: west_2013
+    field_mT: 3000
+    tissue: cortical_gray_matter
+    property: PD_percent
+    reported_value: 86.88
+    reported_unit: percent
+    reported_plus_minus: 2.86
+    note: null
+  west_2013:3000:csf:R1:
+    source: west_2013
+    field_mT: 3000
+    tissue: csf
+    property: R1
+    reported_value: 0.32
+    reported_unit: 1/s
+    reported_plus_minus: 0.09
+    note: null
+  west_2013:3000:csf:R2:
+    source: west_2013
+    field_mT: 3000
+    tissue: csf
+    property: R2
+    reported_value: 0.79
+    reported_unit: 1/s
+    reported_plus_minus: 0.59
+    note: null
+  west_2013:3000:csf:PD_percent:
+    source: west_2013
+    field_mT: 3000
+    tissue: csf
+    property: PD_percent
+    reported_value: 94.4
+    reported_unit: percent
+    reported_plus_minus: 6.59
+    note: null
+  warntjes_2008:1500:putamen:T1:
+    source: warntjes_2008
+    field_mT: 1500
+    tissue: putamen
+    property: T1
+    reported_value: 832
+    reported_unit: ms
+    reported_plus_minus: 25
+    note: null
+  warntjes_2008:1500:putamen:T2:
+    source: warntjes_2008
+    field_mT: 1500
+    tissue: putamen
+    property: T2
+    reported_value: 75
+    reported_unit: ms
+    reported_plus_minus: 3
+    note: null
+  warntjes_2008:1500:putamen:PD_per_1000:
+    source: warntjes_2008
+    field_mT: 1500
+    tissue: putamen
+    property: PD_per_1000
+    reported_value: 884
+    reported_unit: per_1000_water
+    reported_plus_minus: 34
+    note: null
+  warntjes_2008:1500:csf:T1:
+    source: warntjes_2008
+    field_mT: 1500
+    tissue: csf
+    property: T1
+    reported_value: 3940
+    reported_unit: ms
+    reported_plus_minus: 340
+    note: null
+  warntjes_2008:1500:csf:T2:
+    source: warntjes_2008
+    field_mT: 1500
+    tissue: csf
+    property: T2
+    reported_value: 1910
+    reported_unit: ms
+    reported_plus_minus: 520
+    note: null
+  warntjes_2008:1500:csf:PD_per_1000:
+    source: warntjes_2008
+    field_mT: 1500
+    tissue: csf
+    property: PD_per_1000
+    reported_value: 1029
+    reported_unit: per_1000_water
+    reported_plus_minus: 26
+    note: null
+  helenius_2002:1500:cerebral_white_matter:ADC:
+    source: helenius_2002
+    field_mT: 1500
+    tissue: cerebral_white_matter
+    property: ADC
+    reported_value: 0.0007
+    reported_unit: mm2/s
+    reported_plus_minus: 3.0e-05
+    note: null
+  helenius_2002:1500:cortical_gray_matter:ADC:
+    source: helenius_2002
+    field_mT: 1500
+    tissue: cortical_gray_matter
+    property: ADC
+    reported_value: 0.00089
+    reported_unit: mm2/s
+    reported_plus_minus: 4.0e-05
+    note: null
+  helenius_2002:1500:deep_gray_matter:ADC:
+    source: helenius_2002
+    field_mT: 1500
+    tissue: deep_gray_matter
+    property: ADC
+    reported_value: 0.00075
+    reported_unit: mm2/s
+    reported_plus_minus: 3.0e-05
+    note: Deep GM is basal ganglia aggregate.
+  pfirrmann_2025:3000:cerebral_white_matter:T1:
+    source: pfirrmann_2025
+    field_mT: 3000
+    tissue: cerebral_white_matter
+    property: T1
+    reported_value: 968.47
+    reported_unit: ms
+    reported_plus_minus: 48.35
+    note: null
+  pfirrmann_2025:3000:cerebral_white_matter:T2star:
+    source: pfirrmann_2025
+    field_mT: 3000
+    tissue: cerebral_white_matter
+    property: T2star
+    reported_value: 53.62
+    reported_unit: ms
+    reported_plus_minus: 8.06
+    note: null
+  pfirrmann_2025:3000:cerebral_white_matter:ADC:
+    source: pfirrmann_2025
+    field_mT: 3000
+    tissue: cerebral_white_matter
+    property: ADC
+    reported_value: 0.00079
+    reported_unit: mm2/s
+    reported_plus_minus: 2.0e-05
+    note: null
+  pfirrmann_2025:3000:cortical_gray_matter:T1:
+    source: pfirrmann_2025
+    field_mT: 3000
+    tissue: cortical_gray_matter
+    property: T1
+    reported_value: 1338.04
+    reported_unit: ms
+    reported_plus_minus: 46.29
+    note: null
+  pfirrmann_2025:3000:cortical_gray_matter:T2star:
+    source: pfirrmann_2025
+    field_mT: 3000
+    tissue: cortical_gray_matter
+    property: T2star
+    reported_value: 63.39
+    reported_unit: ms
+    reported_plus_minus: 2.94
+    note: null
+  pfirrmann_2025:3000:cortical_gray_matter:ADC:
+    source: pfirrmann_2025
+    field_mT: 3000
+    tissue: cortical_gray_matter
+    property: ADC
+    reported_value: 0.00095
+    reported_unit: mm2/s
+    reported_plus_minus: 3.0e-05
+    note: null
+  pfirrmann_2025:3000:deep_gray_matter:T1:
+    source: pfirrmann_2025
+    field_mT: 3000
+    tissue: deep_gray_matter
+    property: T1
+    reported_value: 1087.24
+    reported_unit: ms
+    reported_plus_minus: 39.77
+    note: null
+  pfirrmann_2025:3000:deep_gray_matter:T2star:
+    source: pfirrmann_2025
+    field_mT: 3000
+    tissue: deep_gray_matter
+    property: T2star
+    reported_value: 54.53
+    reported_unit: ms
+    reported_plus_minus: 7.15
+    note: null
+  pfirrmann_2025:3000:deep_gray_matter:ADC:
+    source: pfirrmann_2025
+    field_mT: 3000
+    tissue: deep_gray_matter
+    property: ADC
+    reported_value: 0.00085
+    reported_unit: mm2/s
+    reported_plus_minus: 4.0e-05
+    note: null
+  tofts_2008:unknown:csf:ADC:
+    source: tofts_2008
+    field_mT: null
+    tissue: csf
+    property: ADC
+    reported_value: 0.00318
+    reported_unit: mm2/s
+    reported_plus_minus: null
+    note: Secondary cited in-vivo mean; range .00298–.00337 mm2/s; field unverified.
+  halder_2024:500:cerebral_white_matter:T2star:
+    source: halder_2024
+    field_mT: 500
+    tissue: cerebral_white_matter
+    property: T2star
+    reported_value: 78
+    reported_unit: ms
+    reported_plus_minus: 5
+    note: null
+  halder_2024:500:cortical_gray_matter:T2star:
+    source: halder_2024
+    field_mT: 500
+    tissue: cortical_gray_matter
+    property: T2star
+    reported_value: 86
+    reported_unit: ms
+    reported_plus_minus: 8
+    note: null
+fields:
+  47:
+    cerebral_white_matter:
+      T1:
+        value: 275
+        status: field_proxy
+        evidence: &id003
+        - oreilly_webb_2022:50:cerebral_white_matter:T1
+        note: Nearest verified 50 mT measurement copied to target field; not an exact-field measurement.
+      T2:
+        value: 102
+        status: field_proxy
+        evidence: &id004
+        - oreilly_webb_2022:50:cerebral_white_matter:T2
+        note: Nearest verified 50 mT measurement copied to target field; not an exact-field measurement.
+      T2star:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      PD:
+        value: 0.6217
+        status: field_proxy
+        evidence: &id005
+        - west_2013:1500:cerebral_white_matter:PD_percent
+        - west_2013:1500:csf:PD_percent
+        note: Normalized to same-study CSF. Lower fields reuse the 1.5 T ratio as an assumption; not a
+          low-field PD measurement.
+        formula: PD=PD_tissue_percent/PD_CSF_percent
+      ADC:
+        value: 0.0007
+        status: field_proxy
+        evidence: &id006
+        - helenius_2002:1500:cerebral_white_matter:ADC
+        note: 1.5 T scalar ADC transferred assuming comparable diffusion time, b-values and temperature.
+          No target-field measurement.
+      susceptibility:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      FA:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+    cortical_gray_matter:
+      T1:
+        value: 327
+        status: field_proxy
+        evidence: &id001
+        - oreilly_webb_2022:50:cortical_gray_matter:T1
+        note: Nearest verified 50 mT measurement copied to target field; not an exact-field measurement.
+      T2:
+        value: 102
+        status: field_proxy
+        evidence: &id002
+        - oreilly_webb_2022:50:cortical_gray_matter:T2
+        note: Nearest verified 50 mT measurement copied to target field; not an exact-field measurement.
+      T2star:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      PD:
+        value: 0.8487
+        status: field_proxy
+        evidence: &id007
+        - west_2013:1500:cortical_gray_matter:PD_percent
+        - west_2013:1500:csf:PD_percent
+        note: Normalized to same-study CSF. Lower fields reuse the 1.5 T ratio as an assumption; not a
+          low-field PD measurement.
+        formula: PD=PD_tissue_percent/PD_CSF_percent
+      ADC:
+        value: 0.00089
+        status: field_proxy
+        evidence: &id008
+        - helenius_2002:1500:cortical_gray_matter:ADC
+        note: 1.5 T scalar ADC transferred assuming comparable diffusion time, b-values and temperature.
+          No target-field measurement.
+      susceptibility:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      FA:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+    csf:
+      T1:
+        value: 3695
+        status: field_proxy
+        evidence:
+        - oreilly_webb_2022:50:csf:T1
+        note: Nearest verified 50 mT measurement copied to target field; not an exact-field measurement.
+      T2:
+        value: 1584
+        status: field_proxy
+        evidence:
+        - oreilly_webb_2022:50:csf:T2
+        note: Nearest verified 50 mT measurement copied to target field; not an exact-field measurement.
+      T2star:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      PD:
+        value: 1.0
+        status: field_proxy
+        evidence:
+        - west_2013:1500:csf:PD_percent
+        - west_2013:1500:csf:PD_percent
+        note: Normalized to same-study CSF. Lower fields reuse the 1.5 T ratio as an assumption; not a
+          low-field PD measurement.
+        formula: PD=PD_tissue_percent/PD_CSF_percent
+      ADC:
+        value: 0.00318
+        status: secondary_proxy
+        evidence:
+        - tofts_2008:unknown:csf:ADC
+        note: Secondary in-vivo diffusion observation, field not confirmed. Scalar diffusion proxy for
+          CSF, not flow model.
+      susceptibility:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      FA:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+    deep_gray_matter:
+      T1:
+        value: 327
+        status: anatomical_proxy
+        evidence: *id001
+        note: Broad GM used as deep GM proxy; no region-specific low-field measurement selected.
+      T2:
+        value: 102
+        status: anatomical_proxy
+        evidence: *id002
+        note: Cortical/broad GM T2 copied as provisional deep GM proxy.
+      T2star:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      PD:
+        value: 0.8591
+        status: anatomical_proxy
+        evidence:
+        - warntjes_2008:1500:putamen:PD_per_1000
+        - warntjes_2008:1500:csf:PD_per_1000
+        note: Putamen relative to CSF at 1.5 T; transferred to other field strengths.
+        formula: 884/1029
+      ADC:
+        value: 0.00075
+        status: field_proxy
+        evidence:
+        - helenius_2002:1500:deep_gray_matter:ADC
+        note: 1.5 T basal ganglia ADC transferred as deep GM scalar proxy.
+      susceptibility:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      FA:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+    cerebellar_white_matter:
+      T1:
+        value: 275
+        status: anatomical_proxy
+        evidence: *id003
+        note: 'cerebral_white_matter surrogate; no verified regional estimate. Underlying status: field_proxy.
+          Explicit opt-in required.'
+      T2:
+        value: 102
+        status: anatomical_proxy
+        evidence: *id004
+        note: 'cerebral_white_matter surrogate; no verified regional estimate. Underlying status: field_proxy.
+          Explicit opt-in required.'
+      T2star:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+      PD:
+        value: 0.6217
+        status: anatomical_proxy
+        evidence: *id005
+        note: 'cerebral_white_matter surrogate; no verified regional estimate. Underlying status: field_proxy.
+          Explicit opt-in required.'
+      ADC:
+        value: 0.0007
+        status: anatomical_proxy
+        evidence: *id006
+        note: 'cerebral_white_matter surrogate; no verified regional estimate. Underlying status: field_proxy.
+          Explicit opt-in required.'
+      susceptibility:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+      FA:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+    cerebellar_gray_matter:
+      T1:
+        value: 327
+        status: anatomical_proxy
+        evidence: *id001
+        note: 'cortical_gray_matter surrogate; no verified regional estimate. Underlying status: field_proxy.
+          Explicit opt-in required.'
+      T2:
+        value: 102
+        status: anatomical_proxy
+        evidence: *id002
+        note: 'cortical_gray_matter surrogate; no verified regional estimate. Underlying status: field_proxy.
+          Explicit opt-in required.'
+      T2star:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+      PD:
+        value: 0.8487
+        status: anatomical_proxy
+        evidence: *id007
+        note: 'cortical_gray_matter surrogate; no verified regional estimate. Underlying status: field_proxy.
+          Explicit opt-in required.'
+      ADC:
+        value: 0.00089
+        status: anatomical_proxy
+        evidence: *id008
+        note: 'cortical_gray_matter surrogate; no verified regional estimate. Underlying status: field_proxy.
+          Explicit opt-in required.'
+      susceptibility:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+      FA:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+    hippocampus_amygdala:
+      T1:
+        value: 327
+        status: anatomical_proxy
+        evidence: *id001
+        note: 'cortical_gray_matter surrogate; no verified regional estimate. Underlying status: field_proxy.
+          Explicit opt-in required.'
+      T2:
+        value: 102
+        status: anatomical_proxy
+        evidence: *id002
+        note: 'cortical_gray_matter surrogate; no verified regional estimate. Underlying status: field_proxy.
+          Explicit opt-in required.'
+      T2star:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+      PD:
+        value: 0.8487
+        status: anatomical_proxy
+        evidence: *id007
+        note: 'cortical_gray_matter surrogate; no verified regional estimate. Underlying status: field_proxy.
+          Explicit opt-in required.'
+      ADC:
+        value: 0.00089
+        status: anatomical_proxy
+        evidence: *id008
+        note: 'cortical_gray_matter surrogate; no verified regional estimate. Underlying status: field_proxy.
+          Explicit opt-in required.'
+      susceptibility:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+      FA:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+    brainstem:
+      T1:
+        value: 275
+        status: anatomical_proxy
+        evidence: *id003
+        note: 'cerebral_white_matter surrogate; no verified regional estimate. Underlying status: field_proxy.
+          Explicit opt-in required.'
+      T2:
+        value: 102
+        status: anatomical_proxy
+        evidence: *id004
+        note: 'cerebral_white_matter surrogate; no verified regional estimate. Underlying status: field_proxy.
+          Explicit opt-in required.'
+      T2star:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+      PD:
+        value: 0.6217
+        status: anatomical_proxy
+        evidence: *id005
+        note: 'cerebral_white_matter surrogate; no verified regional estimate. Underlying status: field_proxy.
+          Explicit opt-in required.'
+      ADC:
+        value: 0.0007
+        status: anatomical_proxy
+        evidence: *id006
+        note: 'cerebral_white_matter surrogate; no verified regional estimate. Underlying status: field_proxy.
+          Explicit opt-in required.'
+      susceptibility:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+      FA:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+    blood:
+      T1:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      T2:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      T2star:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      PD:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      ADC:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      susceptibility:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      FA:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+    background:
+      T1:
+        value: null
+        status: missing
+        evidence: []
+        note: Outside simulated tissue; mask out before simulation.
+      T2:
+        value: null
+        status: missing
+        evidence: []
+        note: Outside simulated tissue; mask out before simulation.
+      T2star:
+        value: null
+        status: missing
+        evidence: []
+        note: Outside simulated tissue; mask out before simulation.
+      PD:
+        value: 0
+        status: mask_convention
+        evidence: []
+        note: No MR-visible spins by design; not anatomical characterization.
+      ADC:
+        value: null
+        status: missing
+        evidence: []
+        note: Outside simulated tissue; mask out before simulation.
+      susceptibility:
+        value: null
+        status: missing
+        evidence: []
+        note: Outside simulated tissue; mask out before simulation.
+      FA:
+        value: null
+        status: missing
+        evidence: []
+        note: Outside simulated tissue; mask out before simulation.
+    unmapped:
+      T1:
+        value: null
+        status: missing
+        evidence: []
+        note: Unknown label; fail mapping or require user classification.
+      T2:
+        value: null
+        status: missing
+        evidence: []
+        note: Unknown label; fail mapping or require user classification.
+      T2star:
+        value: null
+        status: missing
+        evidence: []
+        note: Unknown label; fail mapping or require user classification.
+      PD:
+        value: null
+        status: missing
+        evidence: []
+        note: Unknown label; fail mapping or require user classification.
+      ADC:
+        value: null
+        status: missing
+        evidence: []
+        note: Unknown label; fail mapping or require user classification.
+      susceptibility:
+        value: null
+        status: missing
+        evidence: []
+        note: Unknown label; fail mapping or require user classification.
+      FA:
+        value: null
+        status: missing
+        evidence: []
+        note: Unknown label; fail mapping or require user classification.
+  48:
+    cerebral_white_matter:
+      T1:
+        value: 275
+        status: field_proxy
+        evidence: &id011
+        - oreilly_webb_2022:50:cerebral_white_matter:T1
+        note: Nearest verified 50 mT measurement copied to target field; not an exact-field measurement.
+      T2:
+        value: 102
+        status: field_proxy
+        evidence: &id012
+        - oreilly_webb_2022:50:cerebral_white_matter:T2
+        note: Nearest verified 50 mT measurement copied to target field; not an exact-field measurement.
+      T2star:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      PD:
+        value: 0.6217
+        status: field_proxy
+        evidence: &id013
+        - west_2013:1500:cerebral_white_matter:PD_percent
+        - west_2013:1500:csf:PD_percent
+        note: Normalized to same-study CSF. Lower fields reuse the 1.5 T ratio as an assumption; not a
+          low-field PD measurement.
+        formula: PD=PD_tissue_percent/PD_CSF_percent
+      ADC:
+        value: 0.0007
+        status: field_proxy
+        evidence: &id014
+        - helenius_2002:1500:cerebral_white_matter:ADC
+        note: 1.5 T scalar ADC transferred assuming comparable diffusion time, b-values and temperature.
+          No target-field measurement.
+      susceptibility:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      FA:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+    cortical_gray_matter:
+      T1:
+        value: 327
+        status: field_proxy
+        evidence: &id009
+        - oreilly_webb_2022:50:cortical_gray_matter:T1
+        note: Nearest verified 50 mT measurement copied to target field; not an exact-field measurement.
+      T2:
+        value: 102
+        status: field_proxy
+        evidence: &id010
+        - oreilly_webb_2022:50:cortical_gray_matter:T2
+        note: Nearest verified 50 mT measurement copied to target field; not an exact-field measurement.
+      T2star:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      PD:
+        value: 0.8487
+        status: field_proxy
+        evidence: &id015
+        - west_2013:1500:cortical_gray_matter:PD_percent
+        - west_2013:1500:csf:PD_percent
+        note: Normalized to same-study CSF. Lower fields reuse the 1.5 T ratio as an assumption; not a
+          low-field PD measurement.
+        formula: PD=PD_tissue_percent/PD_CSF_percent
+      ADC:
+        value: 0.00089
+        status: field_proxy
+        evidence: &id016
+        - helenius_2002:1500:cortical_gray_matter:ADC
+        note: 1.5 T scalar ADC transferred assuming comparable diffusion time, b-values and temperature.
+          No target-field measurement.
+      susceptibility:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      FA:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+    csf:
+      T1:
+        value: 3695
+        status: field_proxy
+        evidence:
+        - oreilly_webb_2022:50:csf:T1
+        note: Nearest verified 50 mT measurement copied to target field; not an exact-field measurement.
+      T2:
+        value: 1584
+        status: field_proxy
+        evidence:
+        - oreilly_webb_2022:50:csf:T2
+        note: Nearest verified 50 mT measurement copied to target field; not an exact-field measurement.
+      T2star:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      PD:
+        value: 1.0
+        status: field_proxy
+        evidence:
+        - west_2013:1500:csf:PD_percent
+        - west_2013:1500:csf:PD_percent
+        note: Normalized to same-study CSF. Lower fields reuse the 1.5 T ratio as an assumption; not a
+          low-field PD measurement.
+        formula: PD=PD_tissue_percent/PD_CSF_percent
+      ADC:
+        value: 0.00318
+        status: secondary_proxy
+        evidence:
+        - tofts_2008:unknown:csf:ADC
+        note: Secondary in-vivo diffusion observation, field not confirmed. Scalar diffusion proxy for
+          CSF, not flow model.
+      susceptibility:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      FA:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+    deep_gray_matter:
+      T1:
+        value: 327
+        status: anatomical_proxy
+        evidence: *id009
+        note: Broad GM used as deep GM proxy; no region-specific low-field measurement selected.
+      T2:
+        value: 102
+        status: anatomical_proxy
+        evidence: *id010
+        note: Cortical/broad GM T2 copied as provisional deep GM proxy.
+      T2star:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      PD:
+        value: 0.8591
+        status: anatomical_proxy
+        evidence:
+        - warntjes_2008:1500:putamen:PD_per_1000
+        - warntjes_2008:1500:csf:PD_per_1000
+        note: Putamen relative to CSF at 1.5 T; transferred to other field strengths.
+        formula: 884/1029
+      ADC:
+        value: 0.00075
+        status: field_proxy
+        evidence:
+        - helenius_2002:1500:deep_gray_matter:ADC
+        note: 1.5 T basal ganglia ADC transferred as deep GM scalar proxy.
+      susceptibility:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      FA:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+    cerebellar_white_matter:
+      T1:
+        value: 275
+        status: anatomical_proxy
+        evidence: *id011
+        note: 'cerebral_white_matter surrogate; no verified regional estimate. Underlying status: field_proxy.
+          Explicit opt-in required.'
+      T2:
+        value: 102
+        status: anatomical_proxy
+        evidence: *id012
+        note: 'cerebral_white_matter surrogate; no verified regional estimate. Underlying status: field_proxy.
+          Explicit opt-in required.'
+      T2star:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+      PD:
+        value: 0.6217
+        status: anatomical_proxy
+        evidence: *id013
+        note: 'cerebral_white_matter surrogate; no verified regional estimate. Underlying status: field_proxy.
+          Explicit opt-in required.'
+      ADC:
+        value: 0.0007
+        status: anatomical_proxy
+        evidence: *id014
+        note: 'cerebral_white_matter surrogate; no verified regional estimate. Underlying status: field_proxy.
+          Explicit opt-in required.'
+      susceptibility:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+      FA:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+    cerebellar_gray_matter:
+      T1:
+        value: 327
+        status: anatomical_proxy
+        evidence: *id009
+        note: 'cortical_gray_matter surrogate; no verified regional estimate. Underlying status: field_proxy.
+          Explicit opt-in required.'
+      T2:
+        value: 102
+        status: anatomical_proxy
+        evidence: *id010
+        note: 'cortical_gray_matter surrogate; no verified regional estimate. Underlying status: field_proxy.
+          Explicit opt-in required.'
+      T2star:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+      PD:
+        value: 0.8487
+        status: anatomical_proxy
+        evidence: *id015
+        note: 'cortical_gray_matter surrogate; no verified regional estimate. Underlying status: field_proxy.
+          Explicit opt-in required.'
+      ADC:
+        value: 0.00089
+        status: anatomical_proxy
+        evidence: *id016
+        note: 'cortical_gray_matter surrogate; no verified regional estimate. Underlying status: field_proxy.
+          Explicit opt-in required.'
+      susceptibility:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+      FA:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+    hippocampus_amygdala:
+      T1:
+        value: 327
+        status: anatomical_proxy
+        evidence: *id009
+        note: 'cortical_gray_matter surrogate; no verified regional estimate. Underlying status: field_proxy.
+          Explicit opt-in required.'
+      T2:
+        value: 102
+        status: anatomical_proxy
+        evidence: *id010
+        note: 'cortical_gray_matter surrogate; no verified regional estimate. Underlying status: field_proxy.
+          Explicit opt-in required.'
+      T2star:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+      PD:
+        value: 0.8487
+        status: anatomical_proxy
+        evidence: *id015
+        note: 'cortical_gray_matter surrogate; no verified regional estimate. Underlying status: field_proxy.
+          Explicit opt-in required.'
+      ADC:
+        value: 0.00089
+        status: anatomical_proxy
+        evidence: *id016
+        note: 'cortical_gray_matter surrogate; no verified regional estimate. Underlying status: field_proxy.
+          Explicit opt-in required.'
+      susceptibility:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+      FA:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+    brainstem:
+      T1:
+        value: 275
+        status: anatomical_proxy
+        evidence: *id011
+        note: 'cerebral_white_matter surrogate; no verified regional estimate. Underlying status: field_proxy.
+          Explicit opt-in required.'
+      T2:
+        value: 102
+        status: anatomical_proxy
+        evidence: *id012
+        note: 'cerebral_white_matter surrogate; no verified regional estimate. Underlying status: field_proxy.
+          Explicit opt-in required.'
+      T2star:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+      PD:
+        value: 0.6217
+        status: anatomical_proxy
+        evidence: *id013
+        note: 'cerebral_white_matter surrogate; no verified regional estimate. Underlying status: field_proxy.
+          Explicit opt-in required.'
+      ADC:
+        value: 0.0007
+        status: anatomical_proxy
+        evidence: *id014
+        note: 'cerebral_white_matter surrogate; no verified regional estimate. Underlying status: field_proxy.
+          Explicit opt-in required.'
+      susceptibility:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+      FA:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+    blood:
+      T1:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      T2:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      T2star:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      PD:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      ADC:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      susceptibility:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      FA:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+    background:
+      T1:
+        value: null
+        status: missing
+        evidence: []
+        note: Outside simulated tissue; mask out before simulation.
+      T2:
+        value: null
+        status: missing
+        evidence: []
+        note: Outside simulated tissue; mask out before simulation.
+      T2star:
+        value: null
+        status: missing
+        evidence: []
+        note: Outside simulated tissue; mask out before simulation.
+      PD:
+        value: 0
+        status: mask_convention
+        evidence: []
+        note: No MR-visible spins by design; not anatomical characterization.
+      ADC:
+        value: null
+        status: missing
+        evidence: []
+        note: Outside simulated tissue; mask out before simulation.
+      susceptibility:
+        value: null
+        status: missing
+        evidence: []
+        note: Outside simulated tissue; mask out before simulation.
+      FA:
+        value: null
+        status: missing
+        evidence: []
+        note: Outside simulated tissue; mask out before simulation.
+    unmapped:
+      T1:
+        value: null
+        status: missing
+        evidence: []
+        note: Unknown label; fail mapping or require user classification.
+      T2:
+        value: null
+        status: missing
+        evidence: []
+        note: Unknown label; fail mapping or require user classification.
+      T2star:
+        value: null
+        status: missing
+        evidence: []
+        note: Unknown label; fail mapping or require user classification.
+      PD:
+        value: null
+        status: missing
+        evidence: []
+        note: Unknown label; fail mapping or require user classification.
+      ADC:
+        value: null
+        status: missing
+        evidence: []
+        note: Unknown label; fail mapping or require user classification.
+      susceptibility:
+        value: null
+        status: missing
+        evidence: []
+        note: Unknown label; fail mapping or require user classification.
+      FA:
+        value: null
+        status: missing
+        evidence: []
+        note: Unknown label; fail mapping or require user classification.
+  50:
+    cerebral_white_matter:
+      T1:
+        value: 275
+        status: measured
+        evidence: &id019
+        - oreilly_webb_2022:50:cerebral_white_matter:T1
+        note: null
+      T2:
+        value: 102
+        status: measured
+        evidence: &id020
+        - oreilly_webb_2022:50:cerebral_white_matter:T2
+        note: null
+      T2star:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      PD:
+        value: 0.6217
+        status: field_proxy
+        evidence: &id021
+        - west_2013:1500:cerebral_white_matter:PD_percent
+        - west_2013:1500:csf:PD_percent
+        note: Normalized to same-study CSF. Lower fields reuse the 1.5 T ratio as an assumption; not a
+          low-field PD measurement.
+        formula: PD=PD_tissue_percent/PD_CSF_percent
+      ADC:
+        value: 0.0007
+        status: field_proxy
+        evidence: &id022
+        - helenius_2002:1500:cerebral_white_matter:ADC
+        note: 1.5 T scalar ADC transferred assuming comparable diffusion time, b-values and temperature.
+          No target-field measurement.
+      susceptibility:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      FA:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+    cortical_gray_matter:
+      T1:
+        value: 327
+        status: measured
+        evidence: &id017
+        - oreilly_webb_2022:50:cortical_gray_matter:T1
+        note: null
+      T2:
+        value: 102
+        status: measured
+        evidence: &id018
+        - oreilly_webb_2022:50:cortical_gray_matter:T2
+        note: null
+      T2star:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      PD:
+        value: 0.8487
+        status: field_proxy
+        evidence: &id023
+        - west_2013:1500:cortical_gray_matter:PD_percent
+        - west_2013:1500:csf:PD_percent
+        note: Normalized to same-study CSF. Lower fields reuse the 1.5 T ratio as an assumption; not a
+          low-field PD measurement.
+        formula: PD=PD_tissue_percent/PD_CSF_percent
+      ADC:
+        value: 0.00089
+        status: field_proxy
+        evidence: &id024
+        - helenius_2002:1500:cortical_gray_matter:ADC
+        note: 1.5 T scalar ADC transferred assuming comparable diffusion time, b-values and temperature.
+          No target-field measurement.
+      susceptibility:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      FA:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+    csf:
+      T1:
+        value: 3695
+        status: measured
+        evidence:
+        - oreilly_webb_2022:50:csf:T1
+        note: null
+      T2:
+        value: 1584
+        status: measured
+        evidence:
+        - oreilly_webb_2022:50:csf:T2
+        note: null
+      T2star:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      PD:
+        value: 1.0
+        status: field_proxy
+        evidence:
+        - west_2013:1500:csf:PD_percent
+        - west_2013:1500:csf:PD_percent
+        note: Normalized to same-study CSF. Lower fields reuse the 1.5 T ratio as an assumption; not a
+          low-field PD measurement.
+        formula: PD=PD_tissue_percent/PD_CSF_percent
+      ADC:
+        value: 0.00318
+        status: secondary_proxy
+        evidence:
+        - tofts_2008:unknown:csf:ADC
+        note: Secondary in-vivo diffusion observation, field not confirmed. Scalar diffusion proxy for
+          CSF, not flow model.
+      susceptibility:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      FA:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+    deep_gray_matter:
+      T1:
+        value: 327
+        status: anatomical_proxy
+        evidence: *id017
+        note: Broad GM used as deep GM proxy; no region-specific low-field measurement selected.
+      T2:
+        value: 102
+        status: anatomical_proxy
+        evidence: *id018
+        note: Cortical/broad GM T2 copied as provisional deep GM proxy.
+      T2star:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      PD:
+        value: 0.8591
+        status: anatomical_proxy
+        evidence:
+        - warntjes_2008:1500:putamen:PD_per_1000
+        - warntjes_2008:1500:csf:PD_per_1000
+        note: Putamen relative to CSF at 1.5 T; transferred to other field strengths.
+        formula: 884/1029
+      ADC:
+        value: 0.00075
+        status: field_proxy
+        evidence:
+        - helenius_2002:1500:deep_gray_matter:ADC
+        note: 1.5 T basal ganglia ADC transferred as deep GM scalar proxy.
+      susceptibility:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      FA:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+    cerebellar_white_matter:
+      T1:
+        value: 275
+        status: anatomical_proxy
+        evidence: *id019
+        note: 'cerebral_white_matter surrogate; no verified regional estimate. Underlying status: measured.
+          Explicit opt-in required.'
+      T2:
+        value: 102
+        status: anatomical_proxy
+        evidence: *id020
+        note: 'cerebral_white_matter surrogate; no verified regional estimate. Underlying status: measured.
+          Explicit opt-in required.'
+      T2star:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+      PD:
+        value: 0.6217
+        status: anatomical_proxy
+        evidence: *id021
+        note: 'cerebral_white_matter surrogate; no verified regional estimate. Underlying status: field_proxy.
+          Explicit opt-in required.'
+      ADC:
+        value: 0.0007
+        status: anatomical_proxy
+        evidence: *id022
+        note: 'cerebral_white_matter surrogate; no verified regional estimate. Underlying status: field_proxy.
+          Explicit opt-in required.'
+      susceptibility:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+      FA:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+    cerebellar_gray_matter:
+      T1:
+        value: 327
+        status: anatomical_proxy
+        evidence: *id017
+        note: 'cortical_gray_matter surrogate; no verified regional estimate. Underlying status: measured.
+          Explicit opt-in required.'
+      T2:
+        value: 102
+        status: anatomical_proxy
+        evidence: *id018
+        note: 'cortical_gray_matter surrogate; no verified regional estimate. Underlying status: measured.
+          Explicit opt-in required.'
+      T2star:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+      PD:
+        value: 0.8487
+        status: anatomical_proxy
+        evidence: *id023
+        note: 'cortical_gray_matter surrogate; no verified regional estimate. Underlying status: field_proxy.
+          Explicit opt-in required.'
+      ADC:
+        value: 0.00089
+        status: anatomical_proxy
+        evidence: *id024
+        note: 'cortical_gray_matter surrogate; no verified regional estimate. Underlying status: field_proxy.
+          Explicit opt-in required.'
+      susceptibility:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+      FA:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+    hippocampus_amygdala:
+      T1:
+        value: 327
+        status: anatomical_proxy
+        evidence: *id017
+        note: 'cortical_gray_matter surrogate; no verified regional estimate. Underlying status: measured.
+          Explicit opt-in required.'
+      T2:
+        value: 102
+        status: anatomical_proxy
+        evidence: *id018
+        note: 'cortical_gray_matter surrogate; no verified regional estimate. Underlying status: measured.
+          Explicit opt-in required.'
+      T2star:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+      PD:
+        value: 0.8487
+        status: anatomical_proxy
+        evidence: *id023
+        note: 'cortical_gray_matter surrogate; no verified regional estimate. Underlying status: field_proxy.
+          Explicit opt-in required.'
+      ADC:
+        value: 0.00089
+        status: anatomical_proxy
+        evidence: *id024
+        note: 'cortical_gray_matter surrogate; no verified regional estimate. Underlying status: field_proxy.
+          Explicit opt-in required.'
+      susceptibility:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+      FA:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+    brainstem:
+      T1:
+        value: 275
+        status: anatomical_proxy
+        evidence: *id019
+        note: 'cerebral_white_matter surrogate; no verified regional estimate. Underlying status: measured.
+          Explicit opt-in required.'
+      T2:
+        value: 102
+        status: anatomical_proxy
+        evidence: *id020
+        note: 'cerebral_white_matter surrogate; no verified regional estimate. Underlying status: measured.
+          Explicit opt-in required.'
+      T2star:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+      PD:
+        value: 0.6217
+        status: anatomical_proxy
+        evidence: *id021
+        note: 'cerebral_white_matter surrogate; no verified regional estimate. Underlying status: field_proxy.
+          Explicit opt-in required.'
+      ADC:
+        value: 0.0007
+        status: anatomical_proxy
+        evidence: *id022
+        note: 'cerebral_white_matter surrogate; no verified regional estimate. Underlying status: field_proxy.
+          Explicit opt-in required.'
+      susceptibility:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+      FA:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+    blood:
+      T1:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      T2:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      T2star:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      PD:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      ADC:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      susceptibility:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      FA:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+    background:
+      T1:
+        value: null
+        status: missing
+        evidence: []
+        note: Outside simulated tissue; mask out before simulation.
+      T2:
+        value: null
+        status: missing
+        evidence: []
+        note: Outside simulated tissue; mask out before simulation.
+      T2star:
+        value: null
+        status: missing
+        evidence: []
+        note: Outside simulated tissue; mask out before simulation.
+      PD:
+        value: 0
+        status: mask_convention
+        evidence: []
+        note: No MR-visible spins by design; not anatomical characterization.
+      ADC:
+        value: null
+        status: missing
+        evidence: []
+        note: Outside simulated tissue; mask out before simulation.
+      susceptibility:
+        value: null
+        status: missing
+        evidence: []
+        note: Outside simulated tissue; mask out before simulation.
+      FA:
+        value: null
+        status: missing
+        evidence: []
+        note: Outside simulated tissue; mask out before simulation.
+    unmapped:
+      T1:
+        value: null
+        status: missing
+        evidence: []
+        note: Unknown label; fail mapping or require user classification.
+      T2:
+        value: null
+        status: missing
+        evidence: []
+        note: Unknown label; fail mapping or require user classification.
+      T2star:
+        value: null
+        status: missing
+        evidence: []
+        note: Unknown label; fail mapping or require user classification.
+      PD:
+        value: null
+        status: missing
+        evidence: []
+        note: Unknown label; fail mapping or require user classification.
+      ADC:
+        value: null
+        status: missing
+        evidence: []
+        note: Unknown label; fail mapping or require user classification.
+      susceptibility:
+        value: null
+        status: missing
+        evidence: []
+        note: Unknown label; fail mapping or require user classification.
+      FA:
+        value: null
+        status: missing
+        evidence: []
+        note: Unknown label; fail mapping or require user classification.
+  64:
+    cerebral_white_matter:
+      T1:
+        value: 259
+        status: measured
+        evidence: &id027
+        - jordanova_2023:64:cerebral_white_matter:T1
+        note: Manual ROI; GM broadly defined.
+      T2:
+        value: 81.3
+        status: measured
+        evidence: &id028
+        - jordanova_2023:64:cerebral_white_matter:T2
+        note: Manual ROI; GM broadly defined.
+      T2star:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      PD:
+        value: 0.6217
+        status: field_proxy
+        evidence: &id029
+        - west_2013:1500:cerebral_white_matter:PD_percent
+        - west_2013:1500:csf:PD_percent
+        note: Normalized to same-study CSF. Lower fields reuse the 1.5 T ratio as an assumption; not a
+          low-field PD measurement.
+        formula: PD=PD_tissue_percent/PD_CSF_percent
+      ADC:
+        value: 0.0007
+        status: field_proxy
+        evidence: &id030
+        - helenius_2002:1500:cerebral_white_matter:ADC
+        note: 1.5 T scalar ADC transferred assuming comparable diffusion time, b-values and temperature.
+          No target-field measurement.
+      susceptibility:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      FA:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+    cortical_gray_matter:
+      T1:
+        value: 393
+        status: measured
+        evidence: &id025
+        - jordanova_2023:64:cortical_gray_matter:T1
+        note: Manual ROI; GM broadly defined.
+      T2:
+        value: 108
+        status: measured
+        evidence: &id026
+        - jordanova_2023:64:cortical_gray_matter:T2
+        note: Manual ROI; GM broadly defined.
+      T2star:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      PD:
+        value: 0.8487
+        status: field_proxy
+        evidence: &id031
+        - west_2013:1500:cortical_gray_matter:PD_percent
+        - west_2013:1500:csf:PD_percent
+        note: Normalized to same-study CSF. Lower fields reuse the 1.5 T ratio as an assumption; not a
+          low-field PD measurement.
+        formula: PD=PD_tissue_percent/PD_CSF_percent
+      ADC:
+        value: 0.00089
+        status: field_proxy
+        evidence: &id032
+        - helenius_2002:1500:cortical_gray_matter:ADC
+        note: 1.5 T scalar ADC transferred assuming comparable diffusion time, b-values and temperature.
+          No target-field measurement.
+      susceptibility:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      FA:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+    csf:
+      T1:
+        value: 3695
+        status: field_proxy
+        evidence:
+        - oreilly_webb_2022:50:csf:T1
+        note: Prefer dedicated long-TR 50 mT CSF measurement as provisional 64 mT proxy; 64 mT measured
+          value retained as alternative due to known bias.
+        alternative_evidence:
+        - jordanova_2023:64:csf:T1
+      T2:
+        value: 1584
+        status: field_proxy
+        evidence:
+        - oreilly_webb_2022:50:csf:T2
+        note: Prefer dedicated long-TR 50 mT CSF measurement as provisional 64 mT proxy; 64 mT measured
+          value retained as alternative due to known bias.
+        alternative_evidence:
+        - jordanova_2023:64:csf:T2
+      T2star:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      PD:
+        value: 1.0
+        status: field_proxy
+        evidence:
+        - west_2013:1500:csf:PD_percent
+        - west_2013:1500:csf:PD_percent
+        note: Normalized to same-study CSF. Lower fields reuse the 1.5 T ratio as an assumption; not a
+          low-field PD measurement.
+        formula: PD=PD_tissue_percent/PD_CSF_percent
+      ADC:
+        value: 0.00318
+        status: secondary_proxy
+        evidence:
+        - tofts_2008:unknown:csf:ADC
+        note: Secondary in-vivo diffusion observation, field not confirmed. Scalar diffusion proxy for
+          CSF, not flow model.
+      susceptibility:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      FA:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+    deep_gray_matter:
+      T1:
+        value: 393
+        status: anatomical_proxy
+        evidence: *id025
+        note: Broad GM used as deep GM proxy; no region-specific low-field measurement selected.
+      T2:
+        value: 108
+        status: anatomical_proxy
+        evidence: *id026
+        note: Cortical/broad GM T2 copied as provisional deep GM proxy.
+      T2star:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      PD:
+        value: 0.8591
+        status: anatomical_proxy
+        evidence:
+        - warntjes_2008:1500:putamen:PD_per_1000
+        - warntjes_2008:1500:csf:PD_per_1000
+        note: Putamen relative to CSF at 1.5 T; transferred to other field strengths.
+        formula: 884/1029
+      ADC:
+        value: 0.00075
+        status: field_proxy
+        evidence:
+        - helenius_2002:1500:deep_gray_matter:ADC
+        note: 1.5 T basal ganglia ADC transferred as deep GM scalar proxy.
+      susceptibility:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      FA:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+    cerebellar_white_matter:
+      T1:
+        value: 259
+        status: anatomical_proxy
+        evidence: *id027
+        note: 'cerebral_white_matter surrogate; no verified regional estimate. Underlying status: measured.
+          Explicit opt-in required.'
+      T2:
+        value: 81.3
+        status: anatomical_proxy
+        evidence: *id028
+        note: 'cerebral_white_matter surrogate; no verified regional estimate. Underlying status: measured.
+          Explicit opt-in required.'
+      T2star:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+      PD:
+        value: 0.6217
+        status: anatomical_proxy
+        evidence: *id029
+        note: 'cerebral_white_matter surrogate; no verified regional estimate. Underlying status: field_proxy.
+          Explicit opt-in required.'
+      ADC:
+        value: 0.0007
+        status: anatomical_proxy
+        evidence: *id030
+        note: 'cerebral_white_matter surrogate; no verified regional estimate. Underlying status: field_proxy.
+          Explicit opt-in required.'
+      susceptibility:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+      FA:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+    cerebellar_gray_matter:
+      T1:
+        value: 393
+        status: anatomical_proxy
+        evidence: *id025
+        note: 'cortical_gray_matter surrogate; no verified regional estimate. Underlying status: measured.
+          Explicit opt-in required.'
+      T2:
+        value: 108
+        status: anatomical_proxy
+        evidence: *id026
+        note: 'cortical_gray_matter surrogate; no verified regional estimate. Underlying status: measured.
+          Explicit opt-in required.'
+      T2star:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+      PD:
+        value: 0.8487
+        status: anatomical_proxy
+        evidence: *id031
+        note: 'cortical_gray_matter surrogate; no verified regional estimate. Underlying status: field_proxy.
+          Explicit opt-in required.'
+      ADC:
+        value: 0.00089
+        status: anatomical_proxy
+        evidence: *id032
+        note: 'cortical_gray_matter surrogate; no verified regional estimate. Underlying status: field_proxy.
+          Explicit opt-in required.'
+      susceptibility:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+      FA:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+    hippocampus_amygdala:
+      T1:
+        value: 393
+        status: anatomical_proxy
+        evidence: *id025
+        note: 'cortical_gray_matter surrogate; no verified regional estimate. Underlying status: measured.
+          Explicit opt-in required.'
+      T2:
+        value: 108
+        status: anatomical_proxy
+        evidence: *id026
+        note: 'cortical_gray_matter surrogate; no verified regional estimate. Underlying status: measured.
+          Explicit opt-in required.'
+      T2star:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+      PD:
+        value: 0.8487
+        status: anatomical_proxy
+        evidence: *id031
+        note: 'cortical_gray_matter surrogate; no verified regional estimate. Underlying status: field_proxy.
+          Explicit opt-in required.'
+      ADC:
+        value: 0.00089
+        status: anatomical_proxy
+        evidence: *id032
+        note: 'cortical_gray_matter surrogate; no verified regional estimate. Underlying status: field_proxy.
+          Explicit opt-in required.'
+      susceptibility:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+      FA:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+    brainstem:
+      T1:
+        value: 259
+        status: anatomical_proxy
+        evidence: *id027
+        note: 'cerebral_white_matter surrogate; no verified regional estimate. Underlying status: measured.
+          Explicit opt-in required.'
+      T2:
+        value: 81.3
+        status: anatomical_proxy
+        evidence: *id028
+        note: 'cerebral_white_matter surrogate; no verified regional estimate. Underlying status: measured.
+          Explicit opt-in required.'
+      T2star:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+      PD:
+        value: 0.6217
+        status: anatomical_proxy
+        evidence: *id029
+        note: 'cerebral_white_matter surrogate; no verified regional estimate. Underlying status: field_proxy.
+          Explicit opt-in required.'
+      ADC:
+        value: 0.0007
+        status: anatomical_proxy
+        evidence: *id030
+        note: 'cerebral_white_matter surrogate; no verified regional estimate. Underlying status: field_proxy.
+          Explicit opt-in required.'
+      susceptibility:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+      FA:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+    blood:
+      T1:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      T2:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      T2star:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      PD:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      ADC:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      susceptibility:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      FA:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+    background:
+      T1:
+        value: null
+        status: missing
+        evidence: []
+        note: Outside simulated tissue; mask out before simulation.
+      T2:
+        value: null
+        status: missing
+        evidence: []
+        note: Outside simulated tissue; mask out before simulation.
+      T2star:
+        value: null
+        status: missing
+        evidence: []
+        note: Outside simulated tissue; mask out before simulation.
+      PD:
+        value: 0
+        status: mask_convention
+        evidence: []
+        note: No MR-visible spins by design; not anatomical characterization.
+      ADC:
+        value: null
+        status: missing
+        evidence: []
+        note: Outside simulated tissue; mask out before simulation.
+      susceptibility:
+        value: null
+        status: missing
+        evidence: []
+        note: Outside simulated tissue; mask out before simulation.
+      FA:
+        value: null
+        status: missing
+        evidence: []
+        note: Outside simulated tissue; mask out before simulation.
+    unmapped:
+      T1:
+        value: null
+        status: missing
+        evidence: []
+        note: Unknown label; fail mapping or require user classification.
+      T2:
+        value: null
+        status: missing
+        evidence: []
+        note: Unknown label; fail mapping or require user classification.
+      T2star:
+        value: null
+        status: missing
+        evidence: []
+        note: Unknown label; fail mapping or require user classification.
+      PD:
+        value: null
+        status: missing
+        evidence: []
+        note: Unknown label; fail mapping or require user classification.
+      ADC:
+        value: null
+        status: missing
+        evidence: []
+        note: Unknown label; fail mapping or require user classification.
+      susceptibility:
+        value: null
+        status: missing
+        evidence: []
+        note: Unknown label; fail mapping or require user classification.
+      FA:
+        value: null
+        status: missing
+        evidence: []
+        note: Unknown label; fail mapping or require user classification.
+  200:
+    cerebral_white_matter:
+      T1:
+        value: 361
+        status: measured
+        evidence: &id034
+        - rooney_2007:200:cerebral_white_matter:T1
+        note: null
+      T2:
+        value: 85.4
+        status: interpolated
+        evidence: &id035
+        - jordanova_2023:64:cerebral_white_matter:T2
+        - campbell_2019:550:cerebral_white_matter:T2
+        note: Exploratory log-field interpolation across cohorts and acquisition methods; sensitivity
+          analysis required.
+        formula: v=a+(b-a)*ln(B/Ba)/ln(Bb/Ba)
+      T2star:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      PD:
+        value: 0.6217
+        status: field_proxy
+        evidence: &id036
+        - west_2013:1500:cerebral_white_matter:PD_percent
+        - west_2013:1500:csf:PD_percent
+        note: Normalized to same-study CSF. Lower fields reuse the 1.5 T ratio as an assumption; not a
+          low-field PD measurement.
+        formula: PD=PD_tissue_percent/PD_CSF_percent
+      ADC:
+        value: 0.0007
+        status: field_proxy
+        evidence: &id037
+        - helenius_2002:1500:cerebral_white_matter:ADC
+        note: 1.5 T scalar ADC transferred assuming comparable diffusion time, b-values and temperature.
+          No target-field measurement.
+      susceptibility:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      FA:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+    cortical_gray_matter:
+      T1:
+        value: 635
+        status: measured
+        evidence: &id038
+        - rooney_2007:200:cortical_gray_matter:T1
+        note: null
+      T2:
+        value: 110.1
+        status: interpolated
+        evidence: &id033
+        - jordanova_2023:64:cortical_gray_matter:T2
+        - campbell_2019:550:cortical_gray_matter:T2
+        note: Exploratory log-field interpolation across cohorts and acquisition methods; sensitivity
+          analysis required.
+        formula: v=a+(b-a)*ln(B/Ba)/ln(Bb/Ba)
+      T2star:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      PD:
+        value: 0.8487
+        status: field_proxy
+        evidence: &id039
+        - west_2013:1500:cortical_gray_matter:PD_percent
+        - west_2013:1500:csf:PD_percent
+        note: Normalized to same-study CSF. Lower fields reuse the 1.5 T ratio as an assumption; not a
+          low-field PD measurement.
+        formula: PD=PD_tissue_percent/PD_CSF_percent
+      ADC:
+        value: 0.00089
+        status: field_proxy
+        evidence: &id040
+        - helenius_2002:1500:cortical_gray_matter:ADC
+        note: 1.5 T scalar ADC transferred assuming comparable diffusion time, b-values and temperature.
+          No target-field measurement.
+      susceptibility:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      FA:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+    csf:
+      T1:
+        value: 4408
+        status: measured
+        evidence:
+        - rooney_2007:200:csf:T1
+        note: null
+      T2:
+        value: 1584
+        status: field_proxy
+        evidence:
+        - oreilly_webb_2022:50:csf:T2
+        note: Dedicated 50 mT CSF measurement reused provisionally. Field dependence is unverified.
+      T2star:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      PD:
+        value: 1.0
+        status: field_proxy
+        evidence:
+        - west_2013:1500:csf:PD_percent
+        - west_2013:1500:csf:PD_percent
+        note: Normalized to same-study CSF. Lower fields reuse the 1.5 T ratio as an assumption; not a
+          low-field PD measurement.
+        formula: PD=PD_tissue_percent/PD_CSF_percent
+      ADC:
+        value: 0.00318
+        status: secondary_proxy
+        evidence:
+        - tofts_2008:unknown:csf:ADC
+        note: Secondary in-vivo diffusion observation, field not confirmed. Scalar diffusion proxy for
+          CSF, not flow model.
+      susceptibility:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      FA:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+    deep_gray_matter:
+      T1:
+        value: 524
+        status: anatomical_proxy
+        evidence:
+        - rooney_2007:200:putamen:T1
+        note: Putamen measurement used as representative for heterogeneous deep GM.
+      T2:
+        value: 110.1
+        status: anatomical_proxy
+        evidence: *id033
+        note: Cortical/broad GM T2 copied as provisional deep GM proxy.
+      T2star:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      PD:
+        value: 0.8591
+        status: anatomical_proxy
+        evidence:
+        - warntjes_2008:1500:putamen:PD_per_1000
+        - warntjes_2008:1500:csf:PD_per_1000
+        note: Putamen relative to CSF at 1.5 T; transferred to other field strengths.
+        formula: 884/1029
+      ADC:
+        value: 0.00075
+        status: field_proxy
+        evidence:
+        - helenius_2002:1500:deep_gray_matter:ADC
+        note: 1.5 T basal ganglia ADC transferred as deep GM scalar proxy.
+      susceptibility:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      FA:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+    cerebellar_white_matter:
+      T1:
+        value: 361
+        status: anatomical_proxy
+        evidence: *id034
+        note: 'cerebral_white_matter surrogate; no verified regional estimate. Underlying status: measured.
+          Explicit opt-in required.'
+      T2:
+        value: 85.4
+        status: anatomical_proxy
+        evidence: *id035
+        note: 'cerebral_white_matter surrogate; no verified regional estimate. Underlying status: interpolated.
+          Explicit opt-in required.'
+      T2star:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+      PD:
+        value: 0.6217
+        status: anatomical_proxy
+        evidence: *id036
+        note: 'cerebral_white_matter surrogate; no verified regional estimate. Underlying status: field_proxy.
+          Explicit opt-in required.'
+      ADC:
+        value: 0.0007
+        status: anatomical_proxy
+        evidence: *id037
+        note: 'cerebral_white_matter surrogate; no verified regional estimate. Underlying status: field_proxy.
+          Explicit opt-in required.'
+      susceptibility:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+      FA:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+    cerebellar_gray_matter:
+      T1:
+        value: 635
+        status: anatomical_proxy
+        evidence: *id038
+        note: 'cortical_gray_matter surrogate; no verified regional estimate. Underlying status: measured.
+          Explicit opt-in required.'
+      T2:
+        value: 110.1
+        status: anatomical_proxy
+        evidence: *id033
+        note: 'cortical_gray_matter surrogate; no verified regional estimate. Underlying status: interpolated.
+          Explicit opt-in required.'
+      T2star:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+      PD:
+        value: 0.8487
+        status: anatomical_proxy
+        evidence: *id039
+        note: 'cortical_gray_matter surrogate; no verified regional estimate. Underlying status: field_proxy.
+          Explicit opt-in required.'
+      ADC:
+        value: 0.00089
+        status: anatomical_proxy
+        evidence: *id040
+        note: 'cortical_gray_matter surrogate; no verified regional estimate. Underlying status: field_proxy.
+          Explicit opt-in required.'
+      susceptibility:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+      FA:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+    hippocampus_amygdala:
+      T1:
+        value: 635
+        status: anatomical_proxy
+        evidence: *id038
+        note: 'cortical_gray_matter surrogate; no verified regional estimate. Underlying status: measured.
+          Explicit opt-in required.'
+      T2:
+        value: 110.1
+        status: anatomical_proxy
+        evidence: *id033
+        note: 'cortical_gray_matter surrogate; no verified regional estimate. Underlying status: interpolated.
+          Explicit opt-in required.'
+      T2star:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+      PD:
+        value: 0.8487
+        status: anatomical_proxy
+        evidence: *id039
+        note: 'cortical_gray_matter surrogate; no verified regional estimate. Underlying status: field_proxy.
+          Explicit opt-in required.'
+      ADC:
+        value: 0.00089
+        status: anatomical_proxy
+        evidence: *id040
+        note: 'cortical_gray_matter surrogate; no verified regional estimate. Underlying status: field_proxy.
+          Explicit opt-in required.'
+      susceptibility:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+      FA:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+    brainstem:
+      T1:
+        value: 361
+        status: anatomical_proxy
+        evidence: *id034
+        note: 'cerebral_white_matter surrogate; no verified regional estimate. Underlying status: measured.
+          Explicit opt-in required.'
+      T2:
+        value: 85.4
+        status: anatomical_proxy
+        evidence: *id035
+        note: 'cerebral_white_matter surrogate; no verified regional estimate. Underlying status: interpolated.
+          Explicit opt-in required.'
+      T2star:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+      PD:
+        value: 0.6217
+        status: anatomical_proxy
+        evidence: *id036
+        note: 'cerebral_white_matter surrogate; no verified regional estimate. Underlying status: field_proxy.
+          Explicit opt-in required.'
+      ADC:
+        value: 0.0007
+        status: anatomical_proxy
+        evidence: *id037
+        note: 'cerebral_white_matter surrogate; no verified regional estimate. Underlying status: field_proxy.
+          Explicit opt-in required.'
+      susceptibility:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+      FA:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+    blood:
+      T1:
+        value: 776
+        status: measured
+        evidence:
+        - rooney_2007:200:blood:T1
+        note: null
+      T2:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      T2star:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      PD:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      ADC:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      susceptibility:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      FA:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+    background:
+      T1:
+        value: null
+        status: missing
+        evidence: []
+        note: Outside simulated tissue; mask out before simulation.
+      T2:
+        value: null
+        status: missing
+        evidence: []
+        note: Outside simulated tissue; mask out before simulation.
+      T2star:
+        value: null
+        status: missing
+        evidence: []
+        note: Outside simulated tissue; mask out before simulation.
+      PD:
+        value: 0
+        status: mask_convention
+        evidence: []
+        note: No MR-visible spins by design; not anatomical characterization.
+      ADC:
+        value: null
+        status: missing
+        evidence: []
+        note: Outside simulated tissue; mask out before simulation.
+      susceptibility:
+        value: null
+        status: missing
+        evidence: []
+        note: Outside simulated tissue; mask out before simulation.
+      FA:
+        value: null
+        status: missing
+        evidence: []
+        note: Outside simulated tissue; mask out before simulation.
+    unmapped:
+      T1:
+        value: null
+        status: missing
+        evidence: []
+        note: Unknown label; fail mapping or require user classification.
+      T2:
+        value: null
+        status: missing
+        evidence: []
+        note: Unknown label; fail mapping or require user classification.
+      T2star:
+        value: null
+        status: missing
+        evidence: []
+        note: Unknown label; fail mapping or require user classification.
+      PD:
+        value: null
+        status: missing
+        evidence: []
+        note: Unknown label; fail mapping or require user classification.
+      ADC:
+        value: null
+        status: missing
+        evidence: []
+        note: Unknown label; fail mapping or require user classification.
+      susceptibility:
+        value: null
+        status: missing
+        evidence: []
+        note: Unknown label; fail mapping or require user classification.
+      FA:
+        value: null
+        status: missing
+        evidence: []
+        note: Unknown label; fail mapping or require user classification.
+  300:
+    cerebral_white_matter:
+      T1:
+        value: 413.9
+        status: interpolated
+        evidence: &id042
+        - rooney_2007:200:cerebral_white_matter:T1
+        - campbell_2019:550:cerebral_white_matter:T1
+        note: Exploratory log-field interpolation between different protocols and cohorts; not a validated
+          tissue model.
+        formula: v=a+(b-a)*ln(B/Ba)/ln(Bb/Ba)
+      T2:
+        value: 86.8
+        status: interpolated
+        evidence: &id043
+        - jordanova_2023:64:cerebral_white_matter:T2
+        - campbell_2019:550:cerebral_white_matter:T2
+        note: Exploratory log-field interpolation across cohorts and acquisition methods; sensitivity
+          analysis required.
+        formula: v=a+(b-a)*ln(B/Ba)/ln(Bb/Ba)
+      T2star:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      PD:
+        value: 0.6217
+        status: field_proxy
+        evidence: &id044
+        - west_2013:1500:cerebral_white_matter:PD_percent
+        - west_2013:1500:csf:PD_percent
+        note: Normalized to same-study CSF. Lower fields reuse the 1.5 T ratio as an assumption; not a
+          low-field PD measurement.
+        formula: PD=PD_tissue_percent/PD_CSF_percent
+      ADC:
+        value: 0.0007
+        status: field_proxy
+        evidence: &id045
+        - helenius_2002:1500:cerebral_white_matter:ADC
+        note: 1.5 T scalar ADC transferred assuming comparable diffusion time, b-values and temperature.
+          No target-field measurement.
+      susceptibility:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      FA:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+    cortical_gray_matter:
+      T1:
+        value: 667.9
+        status: interpolated
+        evidence: &id046
+        - rooney_2007:200:cortical_gray_matter:T1
+        - campbell_2019:550:cortical_gray_matter:T1
+        note: Exploratory log-field interpolation between different protocols and cohorts; not a validated
+          tissue model.
+        formula: v=a+(b-a)*ln(B/Ba)/ln(Bb/Ba)
+      T2:
+        value: 110.9
+        status: interpolated
+        evidence: &id041
+        - jordanova_2023:64:cortical_gray_matter:T2
+        - campbell_2019:550:cortical_gray_matter:T2
+        note: Exploratory log-field interpolation across cohorts and acquisition methods; sensitivity
+          analysis required.
+        formula: v=a+(b-a)*ln(B/Ba)/ln(Bb/Ba)
+      T2star:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      PD:
+        value: 0.8487
+        status: field_proxy
+        evidence: &id047
+        - west_2013:1500:cortical_gray_matter:PD_percent
+        - west_2013:1500:csf:PD_percent
+        note: Normalized to same-study CSF. Lower fields reuse the 1.5 T ratio as an assumption; not a
+          low-field PD measurement.
+        formula: PD=PD_tissue_percent/PD_CSF_percent
+      ADC:
+        value: 0.00089
+        status: field_proxy
+        evidence: &id048
+        - helenius_2002:1500:cortical_gray_matter:ADC
+        note: 1.5 T scalar ADC transferred assuming comparable diffusion time, b-values and temperature.
+          No target-field measurement.
+      susceptibility:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      FA:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+    csf:
+      T1:
+        value: 4300
+        status: published_pooled_model
+        evidence:
+        - rooney_2007:unknown:csf:T1
+        note: Published pooled 0.2–7 T mean used as constant.
+      T2:
+        value: 1584
+        status: field_proxy
+        evidence:
+        - oreilly_webb_2022:50:csf:T2
+        note: Dedicated 50 mT CSF measurement reused provisionally. Field dependence is unverified.
+      T2star:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      PD:
+        value: 1.0
+        status: field_proxy
+        evidence:
+        - west_2013:1500:csf:PD_percent
+        - west_2013:1500:csf:PD_percent
+        note: Normalized to same-study CSF. Lower fields reuse the 1.5 T ratio as an assumption; not a
+          low-field PD measurement.
+        formula: PD=PD_tissue_percent/PD_CSF_percent
+      ADC:
+        value: 0.00318
+        status: secondary_proxy
+        evidence:
+        - tofts_2008:unknown:csf:ADC
+        note: Secondary in-vivo diffusion observation, field not confirmed. Scalar diffusion proxy for
+          CSF, not flow model.
+      susceptibility:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      FA:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+    deep_gray_matter:
+      T1:
+        value: 545.0
+        status: published_model
+        evidence:
+        - rooney_2007:200:putamen:T1
+        - rooney_2007:1500:putamen:T1
+        note: Rooney Fig 6 internal GM fit (putamen); proxy for heterogeneous deep GM. Valid fit range
+          0.2–7 T.
+        formula: T1_ms=857*(B0_T)^0.376
+      T2:
+        value: 110.9
+        status: anatomical_proxy
+        evidence: *id041
+        note: Cortical/broad GM T2 copied as provisional deep GM proxy.
+      T2star:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      PD:
+        value: 0.8591
+        status: anatomical_proxy
+        evidence:
+        - warntjes_2008:1500:putamen:PD_per_1000
+        - warntjes_2008:1500:csf:PD_per_1000
+        note: Putamen relative to CSF at 1.5 T; transferred to other field strengths.
+        formula: 884/1029
+      ADC:
+        value: 0.00075
+        status: field_proxy
+        evidence:
+        - helenius_2002:1500:deep_gray_matter:ADC
+        note: 1.5 T basal ganglia ADC transferred as deep GM scalar proxy.
+      susceptibility:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      FA:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+    cerebellar_white_matter:
+      T1:
+        value: 413.9
+        status: anatomical_proxy
+        evidence: *id042
+        note: 'cerebral_white_matter surrogate; no verified regional estimate. Underlying status: interpolated.
+          Explicit opt-in required.'
+      T2:
+        value: 86.8
+        status: anatomical_proxy
+        evidence: *id043
+        note: 'cerebral_white_matter surrogate; no verified regional estimate. Underlying status: interpolated.
+          Explicit opt-in required.'
+      T2star:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+      PD:
+        value: 0.6217
+        status: anatomical_proxy
+        evidence: *id044
+        note: 'cerebral_white_matter surrogate; no verified regional estimate. Underlying status: field_proxy.
+          Explicit opt-in required.'
+      ADC:
+        value: 0.0007
+        status: anatomical_proxy
+        evidence: *id045
+        note: 'cerebral_white_matter surrogate; no verified regional estimate. Underlying status: field_proxy.
+          Explicit opt-in required.'
+      susceptibility:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+      FA:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+    cerebellar_gray_matter:
+      T1:
+        value: 667.9
+        status: anatomical_proxy
+        evidence: *id046
+        note: 'cortical_gray_matter surrogate; no verified regional estimate. Underlying status: interpolated.
+          Explicit opt-in required.'
+      T2:
+        value: 110.9
+        status: anatomical_proxy
+        evidence: *id041
+        note: 'cortical_gray_matter surrogate; no verified regional estimate. Underlying status: interpolated.
+          Explicit opt-in required.'
+      T2star:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+      PD:
+        value: 0.8487
+        status: anatomical_proxy
+        evidence: *id047
+        note: 'cortical_gray_matter surrogate; no verified regional estimate. Underlying status: field_proxy.
+          Explicit opt-in required.'
+      ADC:
+        value: 0.00089
+        status: anatomical_proxy
+        evidence: *id048
+        note: 'cortical_gray_matter surrogate; no verified regional estimate. Underlying status: field_proxy.
+          Explicit opt-in required.'
+      susceptibility:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+      FA:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+    hippocampus_amygdala:
+      T1:
+        value: 667.9
+        status: anatomical_proxy
+        evidence: *id046
+        note: 'cortical_gray_matter surrogate; no verified regional estimate. Underlying status: interpolated.
+          Explicit opt-in required.'
+      T2:
+        value: 110.9
+        status: anatomical_proxy
+        evidence: *id041
+        note: 'cortical_gray_matter surrogate; no verified regional estimate. Underlying status: interpolated.
+          Explicit opt-in required.'
+      T2star:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+      PD:
+        value: 0.8487
+        status: anatomical_proxy
+        evidence: *id047
+        note: 'cortical_gray_matter surrogate; no verified regional estimate. Underlying status: field_proxy.
+          Explicit opt-in required.'
+      ADC:
+        value: 0.00089
+        status: anatomical_proxy
+        evidence: *id048
+        note: 'cortical_gray_matter surrogate; no verified regional estimate. Underlying status: field_proxy.
+          Explicit opt-in required.'
+      susceptibility:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+      FA:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+    brainstem:
+      T1:
+        value: 413.9
+        status: anatomical_proxy
+        evidence: *id042
+        note: 'cerebral_white_matter surrogate; no verified regional estimate. Underlying status: interpolated.
+          Explicit opt-in required.'
+      T2:
+        value: 86.8
+        status: anatomical_proxy
+        evidence: *id043
+        note: 'cerebral_white_matter surrogate; no verified regional estimate. Underlying status: interpolated.
+          Explicit opt-in required.'
+      T2star:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+      PD:
+        value: 0.6217
+        status: anatomical_proxy
+        evidence: *id044
+        note: 'cerebral_white_matter surrogate; no verified regional estimate. Underlying status: field_proxy.
+          Explicit opt-in required.'
+      ADC:
+        value: 0.0007
+        status: anatomical_proxy
+        evidence: *id045
+        note: 'cerebral_white_matter surrogate; no verified regional estimate. Underlying status: field_proxy.
+          Explicit opt-in required.'
+      susceptibility:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+      FA:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+    blood:
+      T1:
+        value: 896.5
+        status: published_model
+        evidence:
+        - rooney_2007:200:blood:T1
+        - rooney_2007:1500:blood:T1
+        note: Sagittal sinus blood fit, 0.2–7 T; oxygenation and hematocrit not individualized.
+        formula: T1_ms=1350*(B0_T)^0.340
+      T2:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      T2star:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      PD:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      ADC:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      susceptibility:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      FA:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+    background:
+      T1:
+        value: null
+        status: missing
+        evidence: []
+        note: Outside simulated tissue; mask out before simulation.
+      T2:
+        value: null
+        status: missing
+        evidence: []
+        note: Outside simulated tissue; mask out before simulation.
+      T2star:
+        value: null
+        status: missing
+        evidence: []
+        note: Outside simulated tissue; mask out before simulation.
+      PD:
+        value: 0
+        status: mask_convention
+        evidence: []
+        note: No MR-visible spins by design; not anatomical characterization.
+      ADC:
+        value: null
+        status: missing
+        evidence: []
+        note: Outside simulated tissue; mask out before simulation.
+      susceptibility:
+        value: null
+        status: missing
+        evidence: []
+        note: Outside simulated tissue; mask out before simulation.
+      FA:
+        value: null
+        status: missing
+        evidence: []
+        note: Outside simulated tissue; mask out before simulation.
+    unmapped:
+      T1:
+        value: null
+        status: missing
+        evidence: []
+        note: Unknown label; fail mapping or require user classification.
+      T2:
+        value: null
+        status: missing
+        evidence: []
+        note: Unknown label; fail mapping or require user classification.
+      T2star:
+        value: null
+        status: missing
+        evidence: []
+        note: Unknown label; fail mapping or require user classification.
+      PD:
+        value: null
+        status: missing
+        evidence: []
+        note: Unknown label; fail mapping or require user classification.
+      ADC:
+        value: null
+        status: missing
+        evidence: []
+        note: Unknown label; fail mapping or require user classification.
+      susceptibility:
+        value: null
+        status: missing
+        evidence: []
+        note: Unknown label; fail mapping or require user classification.
+      FA:
+        value: null
+        status: missing
+        evidence: []
+        note: Unknown label; fail mapping or require user classification.
+  500:
+    cerebral_white_matter:
+      T1:
+        value: 480.6
+        status: interpolated
+        evidence: &id050
+        - rooney_2007:200:cerebral_white_matter:T1
+        - campbell_2019:550:cerebral_white_matter:T1
+        note: Exploratory log-field interpolation between different protocols and cohorts; not a validated
+          tissue model.
+        formula: v=a+(b-a)*ln(B/Ba)/ln(Bb/Ba)
+      T2:
+        value: 88.7
+        status: interpolated
+        evidence: &id051
+        - jordanova_2023:64:cerebral_white_matter:T2
+        - campbell_2019:550:cerebral_white_matter:T2
+        note: Exploratory log-field interpolation across cohorts and acquisition methods; sensitivity
+          analysis required.
+        formula: v=a+(b-a)*ln(B/Ba)/ln(Bb/Ba)
+      T2star:
+        value: 78
+        status: measured
+        evidence:
+        - halder_2024:500:cerebral_white_matter:T2star
+        note: Conference abstract only; independent T2 measurement.
+      PD:
+        value: 0.6217
+        status: field_proxy
+        evidence: &id052
+        - west_2013:1500:cerebral_white_matter:PD_percent
+        - west_2013:1500:csf:PD_percent
+        note: Normalized to same-study CSF. Lower fields reuse the 1.5 T ratio as an assumption; not a
+          low-field PD measurement.
+        formula: PD=PD_tissue_percent/PD_CSF_percent
+      ADC:
+        value: 0.0007
+        status: field_proxy
+        evidence: &id053
+        - helenius_2002:1500:cerebral_white_matter:ADC
+        note: 1.5 T scalar ADC transferred assuming comparable diffusion time, b-values and temperature.
+          No target-field measurement.
+      susceptibility:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      FA:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+    cortical_gray_matter:
+      T1:
+        value: 709.3
+        status: interpolated
+        evidence: &id054
+        - rooney_2007:200:cortical_gray_matter:T1
+        - campbell_2019:550:cortical_gray_matter:T1
+        note: Exploratory log-field interpolation between different protocols and cohorts; not a validated
+          tissue model.
+        formula: v=a+(b-a)*ln(B/Ba)/ln(Bb/Ba)
+      T2:
+        value: 111.8
+        status: interpolated
+        evidence: &id049
+        - jordanova_2023:64:cortical_gray_matter:T2
+        - campbell_2019:550:cortical_gray_matter:T2
+        note: Exploratory log-field interpolation across cohorts and acquisition methods; sensitivity
+          analysis required.
+        formula: v=a+(b-a)*ln(B/Ba)/ln(Bb/Ba)
+      T2star:
+        value: 86
+        status: measured
+        evidence:
+        - halder_2024:500:cortical_gray_matter:T2star
+        note: Conference abstract only; independent T2 measurement.
+      PD:
+        value: 0.8487
+        status: field_proxy
+        evidence: &id055
+        - west_2013:1500:cortical_gray_matter:PD_percent
+        - west_2013:1500:csf:PD_percent
+        note: Normalized to same-study CSF. Lower fields reuse the 1.5 T ratio as an assumption; not a
+          low-field PD measurement.
+        formula: PD=PD_tissue_percent/PD_CSF_percent
+      ADC:
+        value: 0.00089
+        status: field_proxy
+        evidence: &id056
+        - helenius_2002:1500:cortical_gray_matter:ADC
+        note: 1.5 T scalar ADC transferred assuming comparable diffusion time, b-values and temperature.
+          No target-field measurement.
+      susceptibility:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      FA:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+    csf:
+      T1:
+        value: 4300
+        status: published_pooled_model
+        evidence:
+        - rooney_2007:unknown:csf:T1
+        note: Published pooled 0.2–7 T mean used as constant.
+      T2:
+        value: 1584
+        status: field_proxy
+        evidence:
+        - oreilly_webb_2022:50:csf:T2
+        note: Dedicated 50 mT CSF measurement reused provisionally. Field dependence is unverified.
+      T2star:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      PD:
+        value: 1.0
+        status: field_proxy
+        evidence:
+        - west_2013:1500:csf:PD_percent
+        - west_2013:1500:csf:PD_percent
+        note: Normalized to same-study CSF. Lower fields reuse the 1.5 T ratio as an assumption; not a
+          low-field PD measurement.
+        formula: PD=PD_tissue_percent/PD_CSF_percent
+      ADC:
+        value: 0.00318
+        status: secondary_proxy
+        evidence:
+        - tofts_2008:unknown:csf:ADC
+        note: Secondary in-vivo diffusion observation, field not confirmed. Scalar diffusion proxy for
+          CSF, not flow model.
+      susceptibility:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      FA:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+    deep_gray_matter:
+      T1:
+        value: 660.4
+        status: published_model
+        evidence:
+        - rooney_2007:200:putamen:T1
+        - rooney_2007:1500:putamen:T1
+        note: Rooney Fig 6 internal GM fit (putamen); proxy for heterogeneous deep GM. Valid fit range
+          0.2–7 T.
+        formula: T1_ms=857*(B0_T)^0.376
+      T2:
+        value: 111.8
+        status: anatomical_proxy
+        evidence: *id049
+        note: Cortical/broad GM T2 copied as provisional deep GM proxy.
+      T2star:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      PD:
+        value: 0.8591
+        status: anatomical_proxy
+        evidence:
+        - warntjes_2008:1500:putamen:PD_per_1000
+        - warntjes_2008:1500:csf:PD_per_1000
+        note: Putamen relative to CSF at 1.5 T; transferred to other field strengths.
+        formula: 884/1029
+      ADC:
+        value: 0.00075
+        status: field_proxy
+        evidence:
+        - helenius_2002:1500:deep_gray_matter:ADC
+        note: 1.5 T basal ganglia ADC transferred as deep GM scalar proxy.
+      susceptibility:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      FA:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+    cerebellar_white_matter:
+      T1:
+        value: 480.6
+        status: anatomical_proxy
+        evidence: *id050
+        note: 'cerebral_white_matter surrogate; no verified regional estimate. Underlying status: interpolated.
+          Explicit opt-in required.'
+      T2:
+        value: 88.7
+        status: anatomical_proxy
+        evidence: *id051
+        note: 'cerebral_white_matter surrogate; no verified regional estimate. Underlying status: interpolated.
+          Explicit opt-in required.'
+      T2star:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+      PD:
+        value: 0.6217
+        status: anatomical_proxy
+        evidence: *id052
+        note: 'cerebral_white_matter surrogate; no verified regional estimate. Underlying status: field_proxy.
+          Explicit opt-in required.'
+      ADC:
+        value: 0.0007
+        status: anatomical_proxy
+        evidence: *id053
+        note: 'cerebral_white_matter surrogate; no verified regional estimate. Underlying status: field_proxy.
+          Explicit opt-in required.'
+      susceptibility:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+      FA:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+    cerebellar_gray_matter:
+      T1:
+        value: 709.3
+        status: anatomical_proxy
+        evidence: *id054
+        note: 'cortical_gray_matter surrogate; no verified regional estimate. Underlying status: interpolated.
+          Explicit opt-in required.'
+      T2:
+        value: 111.8
+        status: anatomical_proxy
+        evidence: *id049
+        note: 'cortical_gray_matter surrogate; no verified regional estimate. Underlying status: interpolated.
+          Explicit opt-in required.'
+      T2star:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+      PD:
+        value: 0.8487
+        status: anatomical_proxy
+        evidence: *id055
+        note: 'cortical_gray_matter surrogate; no verified regional estimate. Underlying status: field_proxy.
+          Explicit opt-in required.'
+      ADC:
+        value: 0.00089
+        status: anatomical_proxy
+        evidence: *id056
+        note: 'cortical_gray_matter surrogate; no verified regional estimate. Underlying status: field_proxy.
+          Explicit opt-in required.'
+      susceptibility:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+      FA:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+    hippocampus_amygdala:
+      T1:
+        value: 709.3
+        status: anatomical_proxy
+        evidence: *id054
+        note: 'cortical_gray_matter surrogate; no verified regional estimate. Underlying status: interpolated.
+          Explicit opt-in required.'
+      T2:
+        value: 111.8
+        status: anatomical_proxy
+        evidence: *id049
+        note: 'cortical_gray_matter surrogate; no verified regional estimate. Underlying status: interpolated.
+          Explicit opt-in required.'
+      T2star:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+      PD:
+        value: 0.8487
+        status: anatomical_proxy
+        evidence: *id055
+        note: 'cortical_gray_matter surrogate; no verified regional estimate. Underlying status: field_proxy.
+          Explicit opt-in required.'
+      ADC:
+        value: 0.00089
+        status: anatomical_proxy
+        evidence: *id056
+        note: 'cortical_gray_matter surrogate; no verified regional estimate. Underlying status: field_proxy.
+          Explicit opt-in required.'
+      susceptibility:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+      FA:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+    brainstem:
+      T1:
+        value: 480.6
+        status: anatomical_proxy
+        evidence: *id050
+        note: 'cerebral_white_matter surrogate; no verified regional estimate. Underlying status: interpolated.
+          Explicit opt-in required.'
+      T2:
+        value: 88.7
+        status: anatomical_proxy
+        evidence: *id051
+        note: 'cerebral_white_matter surrogate; no verified regional estimate. Underlying status: interpolated.
+          Explicit opt-in required.'
+      T2star:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+      PD:
+        value: 0.6217
+        status: anatomical_proxy
+        evidence: *id052
+        note: 'cerebral_white_matter surrogate; no verified regional estimate. Underlying status: field_proxy.
+          Explicit opt-in required.'
+      ADC:
+        value: 0.0007
+        status: anatomical_proxy
+        evidence: *id053
+        note: 'cerebral_white_matter surrogate; no verified regional estimate. Underlying status: field_proxy.
+          Explicit opt-in required.'
+      susceptibility:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+      FA:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+    blood:
+      T1:
+        value: 1066.6
+        status: published_model
+        evidence:
+        - rooney_2007:200:blood:T1
+        - rooney_2007:1500:blood:T1
+        note: Sagittal sinus blood fit, 0.2–7 T; oxygenation and hematocrit not individualized.
+        formula: T1_ms=1350*(B0_T)^0.340
+      T2:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      T2star:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      PD:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      ADC:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      susceptibility:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      FA:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+    background:
+      T1:
+        value: null
+        status: missing
+        evidence: []
+        note: Outside simulated tissue; mask out before simulation.
+      T2:
+        value: null
+        status: missing
+        evidence: []
+        note: Outside simulated tissue; mask out before simulation.
+      T2star:
+        value: null
+        status: missing
+        evidence: []
+        note: Outside simulated tissue; mask out before simulation.
+      PD:
+        value: 0
+        status: mask_convention
+        evidence: []
+        note: No MR-visible spins by design; not anatomical characterization.
+      ADC:
+        value: null
+        status: missing
+        evidence: []
+        note: Outside simulated tissue; mask out before simulation.
+      susceptibility:
+        value: null
+        status: missing
+        evidence: []
+        note: Outside simulated tissue; mask out before simulation.
+      FA:
+        value: null
+        status: missing
+        evidence: []
+        note: Outside simulated tissue; mask out before simulation.
+    unmapped:
+      T1:
+        value: null
+        status: missing
+        evidence: []
+        note: Unknown label; fail mapping or require user classification.
+      T2:
+        value: null
+        status: missing
+        evidence: []
+        note: Unknown label; fail mapping or require user classification.
+      T2star:
+        value: null
+        status: missing
+        evidence: []
+        note: Unknown label; fail mapping or require user classification.
+      PD:
+        value: null
+        status: missing
+        evidence: []
+        note: Unknown label; fail mapping or require user classification.
+      ADC:
+        value: null
+        status: missing
+        evidence: []
+        note: Unknown label; fail mapping or require user classification.
+      susceptibility:
+        value: null
+        status: missing
+        evidence: []
+        note: Unknown label; fail mapping or require user classification.
+      FA:
+        value: null
+        status: missing
+        evidence: []
+        note: Unknown label; fail mapping or require user classification.
+  550:
+    cerebral_white_matter:
+      T1:
+        value: 493
+        status: measured
+        evidence: &id058
+        - campbell_2019:550:cerebral_white_matter:T1
+        note: null
+        alternative_evidence:
+        - campbell_2021:550:cerebral_white_matter:T1
+      T2:
+        value: 89
+        status: measured
+        evidence: &id059
+        - campbell_2019:550:cerebral_white_matter:T2
+        note: null
+        alternative_evidence:
+        - campbell_2021:550:cerebral_white_matter:T2
+      T2star:
+        value: 72
+        status: measured
+        evidence:
+        - campbell_2019:550:cerebral_white_matter:T2star
+        note: null
+      PD:
+        value: 0.6217
+        status: field_proxy
+        evidence: &id060
+        - west_2013:1500:cerebral_white_matter:PD_percent
+        - west_2013:1500:csf:PD_percent
+        note: Normalized to same-study CSF. Lower fields reuse the 1.5 T ratio as an assumption; not a
+          low-field PD measurement.
+        formula: PD=PD_tissue_percent/PD_CSF_percent
+      ADC:
+        value: 0.0007
+        status: field_proxy
+        evidence: &id061
+        - helenius_2002:1500:cerebral_white_matter:ADC
+        note: 1.5 T scalar ADC transferred assuming comparable diffusion time, b-values and temperature.
+          No target-field measurement.
+      susceptibility:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      FA:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+    cortical_gray_matter:
+      T1:
+        value: 717
+        status: measured
+        evidence: &id062
+        - campbell_2019:550:cortical_gray_matter:T1
+        note: null
+        alternative_evidence:
+        - campbell_2021:550:cortical_gray_matter:T1
+      T2:
+        value: 112
+        status: measured
+        evidence: &id057
+        - campbell_2019:550:cortical_gray_matter:T2
+        note: null
+        alternative_evidence:
+        - campbell_2021:550:cortical_gray_matter:T2
+      T2star:
+        value: 86
+        status: measured
+        evidence:
+        - campbell_2019:550:cortical_gray_matter:T2star
+        note: null
+      PD:
+        value: 0.8487
+        status: field_proxy
+        evidence: &id063
+        - west_2013:1500:cortical_gray_matter:PD_percent
+        - west_2013:1500:csf:PD_percent
+        note: Normalized to same-study CSF. Lower fields reuse the 1.5 T ratio as an assumption; not a
+          low-field PD measurement.
+        formula: PD=PD_tissue_percent/PD_CSF_percent
+      ADC:
+        value: 0.00089
+        status: field_proxy
+        evidence: &id064
+        - helenius_2002:1500:cortical_gray_matter:ADC
+        note: 1.5 T scalar ADC transferred assuming comparable diffusion time, b-values and temperature.
+          No target-field measurement.
+      susceptibility:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      FA:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+    csf:
+      T1:
+        value: 4300
+        status: published_pooled_model
+        evidence:
+        - rooney_2007:unknown:csf:T1
+        note: Published pooled 0.2–7 T mean used as constant.
+        alternative_evidence:
+        - campbell_2021:550:csf:T1
+      T2:
+        value: 1584
+        status: field_proxy
+        evidence:
+        - oreilly_webb_2022:50:csf:T2
+        note: Dedicated 50 mT CSF measurement reused provisionally. Field dependence is unverified.
+        alternative_evidence:
+        - campbell_2021:550:csf:T2
+      T2star:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      PD:
+        value: 1.0
+        status: field_proxy
+        evidence:
+        - west_2013:1500:csf:PD_percent
+        - west_2013:1500:csf:PD_percent
+        note: Normalized to same-study CSF. Lower fields reuse the 1.5 T ratio as an assumption; not a
+          low-field PD measurement.
+        formula: PD=PD_tissue_percent/PD_CSF_percent
+      ADC:
+        value: 0.00318
+        status: secondary_proxy
+        evidence:
+        - tofts_2008:unknown:csf:ADC
+        note: Secondary in-vivo diffusion observation, field not confirmed. Scalar diffusion proxy for
+          CSF, not flow model.
+      susceptibility:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      FA:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+    deep_gray_matter:
+      T1:
+        value: 684.5
+        status: published_model
+        evidence:
+        - rooney_2007:200:putamen:T1
+        - rooney_2007:1500:putamen:T1
+        note: Rooney Fig 6 internal GM fit (putamen); proxy for heterogeneous deep GM. Valid fit range
+          0.2–7 T.
+        formula: T1_ms=857*(B0_T)^0.376
+      T2:
+        value: 112
+        status: anatomical_proxy
+        evidence: *id057
+        note: Cortical/broad GM T2 copied as provisional deep GM proxy.
+      T2star:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      PD:
+        value: 0.8591
+        status: anatomical_proxy
+        evidence:
+        - warntjes_2008:1500:putamen:PD_per_1000
+        - warntjes_2008:1500:csf:PD_per_1000
+        note: Putamen relative to CSF at 1.5 T; transferred to other field strengths.
+        formula: 884/1029
+      ADC:
+        value: 0.00075
+        status: field_proxy
+        evidence:
+        - helenius_2002:1500:deep_gray_matter:ADC
+        note: 1.5 T basal ganglia ADC transferred as deep GM scalar proxy.
+      susceptibility:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      FA:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+    cerebellar_white_matter:
+      T1:
+        value: 493
+        status: anatomical_proxy
+        evidence: *id058
+        note: 'cerebral_white_matter surrogate; no verified regional estimate. Underlying status: measured.
+          Explicit opt-in required.'
+      T2:
+        value: 89
+        status: anatomical_proxy
+        evidence: *id059
+        note: 'cerebral_white_matter surrogate; no verified regional estimate. Underlying status: measured.
+          Explicit opt-in required.'
+      T2star:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+      PD:
+        value: 0.6217
+        status: anatomical_proxy
+        evidence: *id060
+        note: 'cerebral_white_matter surrogate; no verified regional estimate. Underlying status: field_proxy.
+          Explicit opt-in required.'
+      ADC:
+        value: 0.0007
+        status: anatomical_proxy
+        evidence: *id061
+        note: 'cerebral_white_matter surrogate; no verified regional estimate. Underlying status: field_proxy.
+          Explicit opt-in required.'
+      susceptibility:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+      FA:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+    cerebellar_gray_matter:
+      T1:
+        value: 717
+        status: anatomical_proxy
+        evidence: *id062
+        note: 'cortical_gray_matter surrogate; no verified regional estimate. Underlying status: measured.
+          Explicit opt-in required.'
+      T2:
+        value: 112
+        status: anatomical_proxy
+        evidence: *id057
+        note: 'cortical_gray_matter surrogate; no verified regional estimate. Underlying status: measured.
+          Explicit opt-in required.'
+      T2star:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+      PD:
+        value: 0.8487
+        status: anatomical_proxy
+        evidence: *id063
+        note: 'cortical_gray_matter surrogate; no verified regional estimate. Underlying status: field_proxy.
+          Explicit opt-in required.'
+      ADC:
+        value: 0.00089
+        status: anatomical_proxy
+        evidence: *id064
+        note: 'cortical_gray_matter surrogate; no verified regional estimate. Underlying status: field_proxy.
+          Explicit opt-in required.'
+      susceptibility:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+      FA:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+    hippocampus_amygdala:
+      T1:
+        value: 717
+        status: anatomical_proxy
+        evidence: *id062
+        note: 'cortical_gray_matter surrogate; no verified regional estimate. Underlying status: measured.
+          Explicit opt-in required.'
+      T2:
+        value: 112
+        status: anatomical_proxy
+        evidence: *id057
+        note: 'cortical_gray_matter surrogate; no verified regional estimate. Underlying status: measured.
+          Explicit opt-in required.'
+      T2star:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+      PD:
+        value: 0.8487
+        status: anatomical_proxy
+        evidence: *id063
+        note: 'cortical_gray_matter surrogate; no verified regional estimate. Underlying status: field_proxy.
+          Explicit opt-in required.'
+      ADC:
+        value: 0.00089
+        status: anatomical_proxy
+        evidence: *id064
+        note: 'cortical_gray_matter surrogate; no verified regional estimate. Underlying status: field_proxy.
+          Explicit opt-in required.'
+      susceptibility:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+      FA:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+    brainstem:
+      T1:
+        value: 493
+        status: anatomical_proxy
+        evidence: *id058
+        note: 'cerebral_white_matter surrogate; no verified regional estimate. Underlying status: measured.
+          Explicit opt-in required.'
+      T2:
+        value: 89
+        status: anatomical_proxy
+        evidence: *id059
+        note: 'cerebral_white_matter surrogate; no verified regional estimate. Underlying status: measured.
+          Explicit opt-in required.'
+      T2star:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+      PD:
+        value: 0.6217
+        status: anatomical_proxy
+        evidence: *id060
+        note: 'cerebral_white_matter surrogate; no verified regional estimate. Underlying status: field_proxy.
+          Explicit opt-in required.'
+      ADC:
+        value: 0.0007
+        status: anatomical_proxy
+        evidence: *id061
+        note: 'cerebral_white_matter surrogate; no verified regional estimate. Underlying status: field_proxy.
+          Explicit opt-in required.'
+      susceptibility:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+      FA:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+    blood:
+      T1:
+        value: 1101.7
+        status: published_model
+        evidence:
+        - rooney_2007:200:blood:T1
+        - rooney_2007:1500:blood:T1
+        note: Sagittal sinus blood fit, 0.2–7 T; oxygenation and hematocrit not individualized.
+        formula: T1_ms=1350*(B0_T)^0.340
+      T2:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      T2star:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      PD:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      ADC:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      susceptibility:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      FA:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+    background:
+      T1:
+        value: null
+        status: missing
+        evidence: []
+        note: Outside simulated tissue; mask out before simulation.
+      T2:
+        value: null
+        status: missing
+        evidence: []
+        note: Outside simulated tissue; mask out before simulation.
+      T2star:
+        value: null
+        status: missing
+        evidence: []
+        note: Outside simulated tissue; mask out before simulation.
+      PD:
+        value: 0
+        status: mask_convention
+        evidence: []
+        note: No MR-visible spins by design; not anatomical characterization.
+      ADC:
+        value: null
+        status: missing
+        evidence: []
+        note: Outside simulated tissue; mask out before simulation.
+      susceptibility:
+        value: null
+        status: missing
+        evidence: []
+        note: Outside simulated tissue; mask out before simulation.
+      FA:
+        value: null
+        status: missing
+        evidence: []
+        note: Outside simulated tissue; mask out before simulation.
+    unmapped:
+      T1:
+        value: null
+        status: missing
+        evidence: []
+        note: Unknown label; fail mapping or require user classification.
+      T2:
+        value: null
+        status: missing
+        evidence: []
+        note: Unknown label; fail mapping or require user classification.
+      T2star:
+        value: null
+        status: missing
+        evidence: []
+        note: Unknown label; fail mapping or require user classification.
+      PD:
+        value: null
+        status: missing
+        evidence: []
+        note: Unknown label; fail mapping or require user classification.
+      ADC:
+        value: null
+        status: missing
+        evidence: []
+        note: Unknown label; fail mapping or require user classification.
+      susceptibility:
+        value: null
+        status: missing
+        evidence: []
+        note: Unknown label; fail mapping or require user classification.
+      FA:
+        value: null
+        status: missing
+        evidence: []
+        note: Unknown label; fail mapping or require user classification.
+  1500:
+    cerebral_white_matter:
+      T1:
+        value: 656
+        status: measured
+        evidence: &id065
+        - rooney_2007:1500:cerebral_white_matter:T1
+        note: null
+        alternative_evidence:
+        - west_2013:1500:cerebral_white_matter:R1
+      T2:
+        value: 77.9
+        status: derived_measurement
+        evidence: &id066
+        - west_2013:1500:cerebral_white_matter:R2
+        note: Reciprocal of mean relaxation rate, not mean of individual relaxation times. Original variability
+          retained in observation.
+        formula: T_ms=1000/R_s^-1
+      T2star:
+        value: 54.0
+        status: secondary_proxy
+        evidence:
+        - campbell_2019:1500:cerebral_white_matter:T2star_range
+        note: Midpoint of secondary literature range; not an original measurement.
+        formula: (lower+upper)/2
+      PD:
+        value: 0.6217
+        status: derived_measurement
+        evidence: &id067
+        - west_2013:1500:cerebral_white_matter:PD_percent
+        - west_2013:1500:csf:PD_percent
+        note: Normalized to same-study CSF. Lower fields reuse the 1.5 T ratio as an assumption; not a
+          low-field PD measurement.
+        formula: PD=PD_tissue_percent/PD_CSF_percent
+      ADC:
+        value: 0.0007
+        status: measured
+        evidence: &id068
+        - helenius_2002:1500:cerebral_white_matter:ADC
+        note: null
+      susceptibility:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      FA:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+    cortical_gray_matter:
+      T1:
+        value: 1188
+        status: measured
+        evidence: &id069
+        - rooney_2007:1500:cortical_gray_matter:T1
+        note: null
+        alternative_evidence:
+        - west_2013:1500:cortical_gray_matter:R1
+      T2:
+        value: 97.2
+        status: derived_measurement
+        evidence: &id070
+        - west_2013:1500:cortical_gray_matter:R2
+        note: Reciprocal of mean relaxation rate, not mean of individual relaxation times. Original variability
+          retained in observation.
+        formula: T_ms=1000/R_s^-1
+      T2star:
+        value: 73.0
+        status: secondary_proxy
+        evidence:
+        - campbell_2019:1500:cortical_gray_matter:T2star_range
+        note: Midpoint of secondary literature range; not an original measurement.
+        formula: (lower+upper)/2
+      PD:
+        value: 0.8487
+        status: derived_measurement
+        evidence: &id071
+        - west_2013:1500:cortical_gray_matter:PD_percent
+        - west_2013:1500:csf:PD_percent
+        note: Normalized to same-study CSF. Lower fields reuse the 1.5 T ratio as an assumption; not a
+          low-field PD measurement.
+        formula: PD=PD_tissue_percent/PD_CSF_percent
+      ADC:
+        value: 0.00089
+        status: measured
+        evidence: &id072
+        - helenius_2002:1500:cortical_gray_matter:ADC
+        note: null
+      susceptibility:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      FA:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+    csf:
+      T1:
+        value: 4070
+        status: measured
+        evidence:
+        - rooney_2007:1500:csf:T1
+        note: null
+        alternative_evidence:
+        - west_2013:1500:csf:R1
+      T2:
+        value: 1149.4
+        status: derived_measurement
+        evidence:
+        - west_2013:1500:csf:R2
+        note: Reciprocal of mean relaxation rate, not mean of individual relaxation times. Original variability
+          retained in observation.
+        formula: T_ms=1000/R_s^-1
+      T2star:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      PD:
+        value: 1.0
+        status: derived_measurement
+        evidence:
+        - west_2013:1500:csf:PD_percent
+        - west_2013:1500:csf:PD_percent
+        note: Normalized to same-study CSF. Lower fields reuse the 1.5 T ratio as an assumption; not a
+          low-field PD measurement.
+        formula: PD=PD_tissue_percent/PD_CSF_percent
+      ADC:
+        value: 0.00318
+        status: secondary_proxy
+        evidence:
+        - tofts_2008:unknown:csf:ADC
+        note: Secondary in-vivo diffusion observation, field not confirmed. Scalar diffusion proxy for
+          CSF, not flow model.
+      susceptibility:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      FA:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+    deep_gray_matter:
+      T1:
+        value: 981
+        status: anatomical_proxy
+        evidence:
+        - rooney_2007:1500:putamen:T1
+        note: Putamen measurement used as representative for heterogeneous deep GM.
+      T2:
+        value: 75
+        status: anatomical_proxy
+        evidence:
+        - warntjes_2008:1500:putamen:T2
+        note: Putamen used as deep GM proxy.
+      T2star:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      PD:
+        value: 0.8591
+        status: anatomical_proxy
+        evidence:
+        - warntjes_2008:1500:putamen:PD_per_1000
+        - warntjes_2008:1500:csf:PD_per_1000
+        note: Putamen relative to CSF at 1.5 T; transferred to other field strengths.
+        formula: 884/1029
+      ADC:
+        value: 0.00075
+        status: measured
+        evidence:
+        - helenius_2002:1500:deep_gray_matter:ADC
+        note: null
+      susceptibility:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      FA:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+    cerebellar_white_matter:
+      T1:
+        value: 656
+        status: anatomical_proxy
+        evidence: *id065
+        note: 'cerebral_white_matter surrogate; no verified regional estimate. Underlying status: measured.
+          Explicit opt-in required.'
+      T2:
+        value: 77.9
+        status: anatomical_proxy
+        evidence: *id066
+        note: 'cerebral_white_matter surrogate; no verified regional estimate. Underlying status: derived_measurement.
+          Explicit opt-in required.'
+      T2star:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+      PD:
+        value: 0.6217
+        status: anatomical_proxy
+        evidence: *id067
+        note: 'cerebral_white_matter surrogate; no verified regional estimate. Underlying status: derived_measurement.
+          Explicit opt-in required.'
+      ADC:
+        value: 0.0007
+        status: anatomical_proxy
+        evidence: *id068
+        note: 'cerebral_white_matter surrogate; no verified regional estimate. Underlying status: measured.
+          Explicit opt-in required.'
+      susceptibility:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+      FA:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+    cerebellar_gray_matter:
+      T1:
+        value: 1188
+        status: anatomical_proxy
+        evidence: *id069
+        note: 'cortical_gray_matter surrogate; no verified regional estimate. Underlying status: measured.
+          Explicit opt-in required.'
+      T2:
+        value: 97.2
+        status: anatomical_proxy
+        evidence: *id070
+        note: 'cortical_gray_matter surrogate; no verified regional estimate. Underlying status: derived_measurement.
+          Explicit opt-in required.'
+      T2star:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+      PD:
+        value: 0.8487
+        status: anatomical_proxy
+        evidence: *id071
+        note: 'cortical_gray_matter surrogate; no verified regional estimate. Underlying status: derived_measurement.
+          Explicit opt-in required.'
+      ADC:
+        value: 0.00089
+        status: anatomical_proxy
+        evidence: *id072
+        note: 'cortical_gray_matter surrogate; no verified regional estimate. Underlying status: measured.
+          Explicit opt-in required.'
+      susceptibility:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+      FA:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+    hippocampus_amygdala:
+      T1:
+        value: 1188
+        status: anatomical_proxy
+        evidence: *id069
+        note: 'cortical_gray_matter surrogate; no verified regional estimate. Underlying status: measured.
+          Explicit opt-in required.'
+      T2:
+        value: 97.2
+        status: anatomical_proxy
+        evidence: *id070
+        note: 'cortical_gray_matter surrogate; no verified regional estimate. Underlying status: derived_measurement.
+          Explicit opt-in required.'
+      T2star:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+      PD:
+        value: 0.8487
+        status: anatomical_proxy
+        evidence: *id071
+        note: 'cortical_gray_matter surrogate; no verified regional estimate. Underlying status: derived_measurement.
+          Explicit opt-in required.'
+      ADC:
+        value: 0.00089
+        status: anatomical_proxy
+        evidence: *id072
+        note: 'cortical_gray_matter surrogate; no verified regional estimate. Underlying status: measured.
+          Explicit opt-in required.'
+      susceptibility:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+      FA:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+    brainstem:
+      T1:
+        value: 656
+        status: anatomical_proxy
+        evidence: *id065
+        note: 'cerebral_white_matter surrogate; no verified regional estimate. Underlying status: measured.
+          Explicit opt-in required.'
+      T2:
+        value: 77.9
+        status: anatomical_proxy
+        evidence: *id066
+        note: 'cerebral_white_matter surrogate; no verified regional estimate. Underlying status: derived_measurement.
+          Explicit opt-in required.'
+      T2star:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+      PD:
+        value: 0.6217
+        status: anatomical_proxy
+        evidence: *id067
+        note: 'cerebral_white_matter surrogate; no verified regional estimate. Underlying status: derived_measurement.
+          Explicit opt-in required.'
+      ADC:
+        value: 0.0007
+        status: anatomical_proxy
+        evidence: *id068
+        note: 'cerebral_white_matter surrogate; no verified regional estimate. Underlying status: measured.
+          Explicit opt-in required.'
+      susceptibility:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+      FA:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+    blood:
+      T1:
+        value: 1540
+        status: measured
+        evidence:
+        - rooney_2007:1500:blood:T1
+        note: null
+      T2:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      T2star:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      PD:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      ADC:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      susceptibility:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      FA:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+    background:
+      T1:
+        value: null
+        status: missing
+        evidence: []
+        note: Outside simulated tissue; mask out before simulation.
+      T2:
+        value: null
+        status: missing
+        evidence: []
+        note: Outside simulated tissue; mask out before simulation.
+      T2star:
+        value: null
+        status: missing
+        evidence: []
+        note: Outside simulated tissue; mask out before simulation.
+      PD:
+        value: 0
+        status: mask_convention
+        evidence: []
+        note: No MR-visible spins by design; not anatomical characterization.
+      ADC:
+        value: null
+        status: missing
+        evidence: []
+        note: Outside simulated tissue; mask out before simulation.
+      susceptibility:
+        value: null
+        status: missing
+        evidence: []
+        note: Outside simulated tissue; mask out before simulation.
+      FA:
+        value: null
+        status: missing
+        evidence: []
+        note: Outside simulated tissue; mask out before simulation.
+    unmapped:
+      T1:
+        value: null
+        status: missing
+        evidence: []
+        note: Unknown label; fail mapping or require user classification.
+      T2:
+        value: null
+        status: missing
+        evidence: []
+        note: Unknown label; fail mapping or require user classification.
+      T2star:
+        value: null
+        status: missing
+        evidence: []
+        note: Unknown label; fail mapping or require user classification.
+      PD:
+        value: null
+        status: missing
+        evidence: []
+        note: Unknown label; fail mapping or require user classification.
+      ADC:
+        value: null
+        status: missing
+        evidence: []
+        note: Unknown label; fail mapping or require user classification.
+      susceptibility:
+        value: null
+        status: missing
+        evidence: []
+        note: Unknown label; fail mapping or require user classification.
+      FA:
+        value: null
+        status: missing
+        evidence: []
+        note: Unknown label; fail mapping or require user classification.
+  3000:
+    cerebral_white_matter:
+      T1:
+        value: 968.47
+        status: measured
+        evidence: &id074
+        - pfirrmann_2025:3000:cerebral_white_matter:T1
+        note: null
+        alternative_evidence:
+        - west_2013:3000:cerebral_white_matter:R1
+      T2:
+        value: 72.7
+        status: derived_measurement
+        evidence: &id075
+        - west_2013:3000:cerebral_white_matter:R2
+        note: Reciprocal of mean relaxation rate, not mean of individual relaxation times. Original variability
+          retained in observation.
+        formula: T_ms=1000/R_s^-1
+      T2star:
+        value: 53.62
+        status: measured
+        evidence:
+        - pfirrmann_2025:3000:cerebral_white_matter:T2star
+        note: null
+      PD:
+        value: 0.6949
+        status: derived_measurement
+        evidence: &id076
+        - west_2013:3000:cerebral_white_matter:PD_percent
+        - west_2013:3000:csf:PD_percent
+        note: Normalized to same-study CSF. Lower fields reuse the 1.5 T ratio as an assumption; not a
+          low-field PD measurement.
+        formula: PD=PD_tissue_percent/PD_CSF_percent
+      ADC:
+        value: 0.00079
+        status: measured
+        evidence: &id077
+        - pfirrmann_2025:3000:cerebral_white_matter:ADC
+        note: null
+      susceptibility:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      FA:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+    cortical_gray_matter:
+      T1:
+        value: 1338.04
+        status: measured
+        evidence: &id078
+        - pfirrmann_2025:3000:cortical_gray_matter:T1
+        note: null
+        alternative_evidence:
+        - west_2013:3000:cortical_gray_matter:R1
+      T2:
+        value: 93.5
+        status: derived_measurement
+        evidence: &id073
+        - west_2013:3000:cortical_gray_matter:R2
+        note: Reciprocal of mean relaxation rate, not mean of individual relaxation times. Original variability
+          retained in observation.
+        formula: T_ms=1000/R_s^-1
+      T2star:
+        value: 63.39
+        status: measured
+        evidence:
+        - pfirrmann_2025:3000:cortical_gray_matter:T2star
+        note: null
+      PD:
+        value: 0.9203
+        status: derived_measurement
+        evidence: &id079
+        - west_2013:3000:cortical_gray_matter:PD_percent
+        - west_2013:3000:csf:PD_percent
+        note: Normalized to same-study CSF. Lower fields reuse the 1.5 T ratio as an assumption; not a
+          low-field PD measurement.
+        formula: PD=PD_tissue_percent/PD_CSF_percent
+      ADC:
+        value: 0.00095
+        status: measured
+        evidence: &id080
+        - pfirrmann_2025:3000:cortical_gray_matter:ADC
+        note: null
+      susceptibility:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      FA:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+    csf:
+      T1:
+        value: 4300
+        status: published_pooled_model
+        evidence:
+        - rooney_2007:unknown:csf:T1
+        note: Pooled field-independent CSF estimate across 0.2–7 T; no exact 3 T value from that study.
+        alternative_evidence:
+        - west_2013:3000:csf:R1
+      T2:
+        value: 1265.8
+        status: derived_measurement
+        evidence:
+        - west_2013:3000:csf:R2
+        note: Reciprocal of mean relaxation rate, not mean of individual relaxation times. Original variability
+          retained in observation.
+        formula: T_ms=1000/R_s^-1
+      T2star:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      PD:
+        value: 1.0
+        status: derived_measurement
+        evidence:
+        - west_2013:3000:csf:PD_percent
+        - west_2013:3000:csf:PD_percent
+        note: Normalized to same-study CSF. Lower fields reuse the 1.5 T ratio as an assumption; not a
+          low-field PD measurement.
+        formula: PD=PD_tissue_percent/PD_CSF_percent
+      ADC:
+        value: 0.00318
+        status: secondary_proxy
+        evidence:
+        - tofts_2008:unknown:csf:ADC
+        note: Secondary in-vivo diffusion observation, field not confirmed. Scalar diffusion proxy for
+          CSF, not flow model.
+      susceptibility:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      FA:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+    deep_gray_matter:
+      T1:
+        value: 1087.24
+        status: measured
+        evidence:
+        - pfirrmann_2025:3000:deep_gray_matter:T1
+        note: null
+      T2:
+        value: 93.5
+        status: anatomical_proxy
+        evidence: *id073
+        note: Cortical/broad GM T2 copied as provisional deep GM proxy.
+      T2star:
+        value: 54.53
+        status: measured
+        evidence:
+        - pfirrmann_2025:3000:deep_gray_matter:T2star
+        note: null
+      PD:
+        value: 0.8591
+        status: anatomical_proxy
+        evidence:
+        - warntjes_2008:1500:putamen:PD_per_1000
+        - warntjes_2008:1500:csf:PD_per_1000
+        note: Putamen relative to CSF at 1.5 T; transferred to other field strengths.
+        formula: 884/1029
+      ADC:
+        value: 0.00085
+        status: measured
+        evidence:
+        - pfirrmann_2025:3000:deep_gray_matter:ADC
+        note: null
+      susceptibility:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      FA:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+    cerebellar_white_matter:
+      T1:
+        value: 968.47
+        status: anatomical_proxy
+        evidence: *id074
+        note: 'cerebral_white_matter surrogate; no verified regional estimate. Underlying status: measured.
+          Explicit opt-in required.'
+      T2:
+        value: 72.7
+        status: anatomical_proxy
+        evidence: *id075
+        note: 'cerebral_white_matter surrogate; no verified regional estimate. Underlying status: derived_measurement.
+          Explicit opt-in required.'
+      T2star:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+      PD:
+        value: 0.6949
+        status: anatomical_proxy
+        evidence: *id076
+        note: 'cerebral_white_matter surrogate; no verified regional estimate. Underlying status: derived_measurement.
+          Explicit opt-in required.'
+      ADC:
+        value: 0.00079
+        status: anatomical_proxy
+        evidence: *id077
+        note: 'cerebral_white_matter surrogate; no verified regional estimate. Underlying status: measured.
+          Explicit opt-in required.'
+      susceptibility:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+      FA:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+    cerebellar_gray_matter:
+      T1:
+        value: 1338.04
+        status: anatomical_proxy
+        evidence: *id078
+        note: 'cortical_gray_matter surrogate; no verified regional estimate. Underlying status: measured.
+          Explicit opt-in required.'
+      T2:
+        value: 93.5
+        status: anatomical_proxy
+        evidence: *id073
+        note: 'cortical_gray_matter surrogate; no verified regional estimate. Underlying status: derived_measurement.
+          Explicit opt-in required.'
+      T2star:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+      PD:
+        value: 0.9203
+        status: anatomical_proxy
+        evidence: *id079
+        note: 'cortical_gray_matter surrogate; no verified regional estimate. Underlying status: derived_measurement.
+          Explicit opt-in required.'
+      ADC:
+        value: 0.00095
+        status: anatomical_proxy
+        evidence: *id080
+        note: 'cortical_gray_matter surrogate; no verified regional estimate. Underlying status: measured.
+          Explicit opt-in required.'
+      susceptibility:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+      FA:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+    hippocampus_amygdala:
+      T1:
+        value: 1338.04
+        status: anatomical_proxy
+        evidence: *id078
+        note: 'cortical_gray_matter surrogate; no verified regional estimate. Underlying status: measured.
+          Explicit opt-in required.'
+      T2:
+        value: 93.5
+        status: anatomical_proxy
+        evidence: *id073
+        note: 'cortical_gray_matter surrogate; no verified regional estimate. Underlying status: derived_measurement.
+          Explicit opt-in required.'
+      T2star:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+      PD:
+        value: 0.9203
+        status: anatomical_proxy
+        evidence: *id079
+        note: 'cortical_gray_matter surrogate; no verified regional estimate. Underlying status: derived_measurement.
+          Explicit opt-in required.'
+      ADC:
+        value: 0.00095
+        status: anatomical_proxy
+        evidence: *id080
+        note: 'cortical_gray_matter surrogate; no verified regional estimate. Underlying status: measured.
+          Explicit opt-in required.'
+      susceptibility:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+      FA:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+    brainstem:
+      T1:
+        value: 968.47
+        status: anatomical_proxy
+        evidence: *id074
+        note: 'cerebral_white_matter surrogate; no verified regional estimate. Underlying status: measured.
+          Explicit opt-in required.'
+      T2:
+        value: 72.7
+        status: anatomical_proxy
+        evidence: *id075
+        note: 'cerebral_white_matter surrogate; no verified regional estimate. Underlying status: derived_measurement.
+          Explicit opt-in required.'
+      T2star:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+      PD:
+        value: 0.6949
+        status: anatomical_proxy
+        evidence: *id076
+        note: 'cerebral_white_matter surrogate; no verified regional estimate. Underlying status: derived_measurement.
+          Explicit opt-in required.'
+      ADC:
+        value: 0.00079
+        status: anatomical_proxy
+        evidence: *id077
+        note: 'cerebral_white_matter surrogate; no verified regional estimate. Underlying status: measured.
+          Explicit opt-in required.'
+      susceptibility:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+      FA:
+        value: null
+        status: missing
+        evidence: []
+        note: Region-specific measurement not selected.
+    blood:
+      T1:
+        value: 1961.3
+        status: published_model
+        evidence:
+        - rooney_2007:200:blood:T1
+        - rooney_2007:1500:blood:T1
+        note: Sagittal sinus blood fit, 0.2–7 T; oxygenation and hematocrit not individualized.
+        formula: T1_ms=1350*(B0_T)^0.340
+      T2:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      T2star:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      PD:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      ADC:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      susceptibility:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+      FA:
+        value: null
+        status: missing
+        evidence: []
+        note: No verified property value selected.
+    background:
+      T1:
+        value: null
+        status: missing
+        evidence: []
+        note: Outside simulated tissue; mask out before simulation.
+      T2:
+        value: null
+        status: missing
+        evidence: []
+        note: Outside simulated tissue; mask out before simulation.
+      T2star:
+        value: null
+        status: missing
+        evidence: []
+        note: Outside simulated tissue; mask out before simulation.
+      PD:
+        value: 0
+        status: mask_convention
+        evidence: []
+        note: No MR-visible spins by design; not anatomical characterization.
+      ADC:
+        value: null
+        status: missing
+        evidence: []
+        note: Outside simulated tissue; mask out before simulation.
+      susceptibility:
+        value: null
+        status: missing
+        evidence: []
+        note: Outside simulated tissue; mask out before simulation.
+      FA:
+        value: null
+        status: missing
+        evidence: []
+        note: Outside simulated tissue; mask out before simulation.
+    unmapped:
+      T1:
+        value: null
+        status: missing
+        evidence: []
+        note: Unknown label; fail mapping or require user classification.
+      T2:
+        value: null
+        status: missing
+        evidence: []
+        note: Unknown label; fail mapping or require user classification.
+      T2star:
+        value: null
+        status: missing
+        evidence: []
+        note: Unknown label; fail mapping or require user classification.
+      PD:
+        value: null
+        status: missing
+        evidence: []
+        note: Unknown label; fail mapping or require user classification.
+      ADC:
+        value: null
+        status: missing
+        evidence: []
+        note: Unknown label; fail mapping or require user classification.
+      susceptibility:
+        value: null
+        status: missing
+        evidence: []
+        note: Unknown label; fail mapping or require user classification.
+      FA:
+        value: null
+        status: missing
+        evidence: []
+        note: Unknown label; fail mapping or require user classification.

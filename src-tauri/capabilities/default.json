@@ -25,6 +25,8 @@
     "dialog:allow-open",
     "dialog:allow-save",
     "fs:allow-read-file",
+    "fs:allow-read-dir",
+    "fs:allow-mkdir",
     "fs:allow-write-file",
     {
       "identifier": "fs:scope",

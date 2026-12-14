@@ -1,3 +1,4 @@
+import { useDataset } from "./DatasetStudio";
 import { DEFAULT_SCANNER_HARDWARE, GRADIENT_AXES, useDtamScannerProfile } from "../../desktop/dtamRuntime";
 import { ProjectPanel } from "./workspace";
 import { useProjectState, useProjectRun, useProjectBusy } from "./ProjectPersistence";
@@ -158,6 +159,12 @@ export function AcquisitionStudio({ projectName, onClose }: { projectName: strin
   }
 
   const scanner = useDtamScannerProfile();
+  const dataset = useDataset(scanner.profile ? { label: scanner.profile.label, fieldT: scanner.profile.fieldStrengthT, hardware: scanner.profile.hardware } : undefined);
+  const { custom, editing } = dataset;
+  const inspector = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (inspector.current) inspector.current.scrollTop = 0;
+  }, [custom, editing]);
   const scannerError = scanner.desktop && !scanner.loading && !scanner.profile
     ? scanner.error ?? "Choose a saved scanner in Settings → Digital Twin."
     : null;
@@ -184,7 +191,7 @@ export function AcquisitionStudio({ projectName, onClose }: { projectName: strin
 
   const captureRun = useProjectRun("acquisition");
   async function run() {
-    if (scanner.loading || scannerError) return;
+    if (custom || scanner.loading || scannerError) return;
     if (request.te_ms <= 0 || request.tr_ms <= request.te_ms || fov <= 0 || bandwidthHz <= 0) {
       setError("Use positive timing and sampling values, with TR greater than TE.");
       return;
@@ -215,18 +222,29 @@ export function AcquisitionStudio({ projectName, onClose }: { projectName: strin
     <section className="studio-work mrzero-workspace" aria-label="Acquisition">
       <div className="mrzero-body">
         <section className="mrzero-imaging" aria-label="Simulation results">
-          <div className="mrzero-image-panel">
+          {custom ? dataset.viewer : <div className="mrzero-image-panel">
             <h2>Simulated slice</h2>
             {result ? <SliceViewer result={result} /> : <div className="mrzero-placeholder" aria-busy={running}>
               <h3>{running ? "Simulating your slice" : "A Bloch simulator"}</h3>
               <p>{running ? "Running the Bloch simulation. Results will appear when it finishes." : "Choose a sequence, adjust its parameters, and run the simulation."}</p>
             </div>}
             {result ? <div className="mrzero-image-metrics"><span>SNR {Math.round(result.snr)}</span><span>Matrix {result.matrix} × {result.matrix}{result.image?.depth ? ` × ${result.image.depth}` : ""}</span><span>Scan time {result.scan_time_s.toFixed(1)} s</span></div> : null}
-          </div>
+          </div>}
         </section>
-        <form className="mrzero-inspector" onSubmit={(event) => { event.preventDefault(); void run(); }}>
-          <ProjectPanel projectName={projectName} title="Acquisition · MRZero" status={<span className="mrzero-status" role="status"><i className={result ? "is-complete" : ""} />{running ? "Simulating…" : error ? "Simulation failed" : result ? "Complete" : "Ready to configure"}</span>} onClose={onClose} />
-          <div className="mrzero-inspector-content">
+        <form className="mrzero-inspector" onSubmit={(event) => { event.preventDefault(); if (!custom) void run(); }}>
+          <ProjectPanel projectName={projectName} title="Acquisition · MRZero" status={custom ? <span role="status">{dataset.status}</span> : <span className="mrzero-status" role="status"><i className={result ? "is-complete" : ""} />{running ? "Simulating…" : error ? "Simulation failed" : result ? "Complete" : "Ready to configure"}</span>} onClose={custom && onClose ? () => dataset.guard(onClose) : onClose} />
+          <div ref={inspector} className="mrzero-inspector-content">
+            <label className="ds">Simulation dataset
+              <select disabled={running || Boolean(dataset.busy)} value={custom ? "custom" : "phantom"} onChange={e=>dataset.switchMode(e.target.value==="custom")}>
+                <option value="phantom">Default MRZero phantom</option>
+                <option value="custom">Custom dataset</option>
+              </select>
+            </label>
+            {custom && editing ? dataset.panel : <>
+            {custom && dataset.summary}
+            {custom && scanner.desktop && <button type="button" className="settings-btn" disabled={Boolean(dataset.busy)}
+              onClick={() => requestOpenSettings({ section: "digital-twin" })}>Change scanner profile</button>}
+            {!custom && <>
             <h2>Simulation parameters</h2>
             <p className="mrzero-description">
               {sequence.id === "tse_3D"
@@ -264,8 +282,12 @@ export function AcquisitionStudio({ projectName, onClose }: { projectName: strin
                 </button>
               </div>}
             </section>
+            </>}
+            </>}
           </div>
           <div className="mrzero-actions">
+            {dataset.confirmation || (custom && editing ? dataset.actions : <>
+            {custom ? dataset.acquisitionAction : <>
             {error || scannerError ? <p className="mr0-error" role="alert">{error || scannerError}</p> : null}
             <button
               type="button"
@@ -275,7 +297,9 @@ export function AcquisitionStudio({ projectName, onClose }: { projectName: strin
             >
               Use parameters
             </button>
-            <button type="submit" className="mr0-run" disabled={running || scanner.loading || Boolean(scannerError)}>{running ? "Simulating…" : "Run simulation"}</button>
+            <button type="submit" className="mr0-run" disabled={custom || running || scanner.loading || Boolean(scannerError)}>{running ? "Simulating…" : "Run simulation"}</button>
+            </>}
+            </>)}
           </div>
         </form>
       </div>

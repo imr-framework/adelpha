@@ -97,6 +97,14 @@ def main(argv: list[str] | None = None) -> int:
 
     multiprocessing.freeze_support()
     raw = list(sys.argv[1:] if argv is None else argv)
+    if raw and raw[0] == "tissue-model":
+        from adelpha_runtime.tissue_properties.model import main as tissue_main
+
+        return tissue_main(raw[1:])
+    if raw and raw[0] == "segment-anatomy":
+        from adelpha_runtime.synthseg import main as synthseg_main
+
+        return synthseg_main(raw[1:])
     if raw and raw[0] == "adk-child":
         return run_adk_child(raw[1:])
     if raw and raw[0] == "run-script":
