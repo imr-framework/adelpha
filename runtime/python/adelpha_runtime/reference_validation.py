@@ -1,4 +1,5 @@
 """C2: read saved acquisitions and register a measured reference once to anatomy."""
+
 from __future__ import annotations
 
 import argparse
@@ -59,8 +60,11 @@ def acquisition(root, doc, run):
     matrix, slices = int(req["matrix"]), int(req["slices"])
     affine = np.asarray(p["source_sampling_affine_mm"], dtype=float)
     if (
-        matrix < 2 or slices < 2 or matrix * matrix * slices > 1048576
-        or affine.shape != (4, 4) or not np.isfinite(affine).all()
+        matrix < 2
+        or slices < 2
+        or matrix * matrix * slices > 1048576
+        or affine.shape != (4, 4)
+        or not np.isfinite(affine).all()
         or not np.allclose(affine[3], [0, 0, 0, 1])
         or not np.allclose(affine[:3, :3], np.diag(np.diag(affine)[:3]))
         or np.any(np.diag(affine)[:3] <= 0)
@@ -69,10 +73,16 @@ def acquisition(root, doc, run):
     ):
         raise ValueError("Invalid or unsupported acquisition geometry.")
     return {
-        "run": run, "level": p["level"], "folder": str(folder),
-        "matrix": matrix, "slices": slices, "field_mT": 1000 * req["b0_t"],
-        "te_ms": p.get("effective_te_ms"), "tr_ms": req.get("tr_ms"),
-        "tissue_run": p["tissue_run"], "affine": affine.tolist(),
+        "run": run,
+        "level": p["level"],
+        "folder": str(folder),
+        "matrix": matrix,
+        "slices": slices,
+        "field_mT": 1000 * req["b0_t"],
+        "te_ms": p.get("effective_te_ms"),
+        "tr_ms": req.get("tr_ms"),
+        "tissue_run": p["tissue_run"],
+        "affine": affine.tolist(),
     }
 
 
@@ -94,7 +104,9 @@ def _scaled(data):
     lo, hi = np.percentile(finite, [1, 99])
     if hi <= lo:
         raise ValueError("Image has no usable intensity range for registration.")
-    return np.clip((np.nan_to_num(data, nan=lo, posinf=hi, neginf=lo) - lo) / (hi - lo), 0, 1)
+    return np.clip(
+        (np.nan_to_num(data, nan=lo, posinf=hi, neginf=lo) - lo) / (hi - lo), 0, 1
+    )
 
 
 def rigid_register(fixed, fa, moving, ma):
@@ -118,13 +130,15 @@ def rigid_register(fixed, fa, moving, ma):
     def objective(p, world, fv):
         m = inv_ma @ transform(p)
         xyz = m[:3, :3] @ world + m[:3, 3, None]
-        inside = np.all((xyz >= 0) & (xyz <= np.array(moving.shape)[:, None] - 1), axis=0)
+        inside = np.all(
+            (xyz >= 0) & (xyz <= np.array(moving.shape)[:, None] - 1), axis=0
+        )
         overlap = inside.mean()
-        if overlap < .3:
+        if overlap < 0.3:
             return 10 + (1 - overlap)
         mv = ndimage.map_coordinates(moving, xyz[:, inside], order=1, prefilter=False)
         hist, _, _ = np.histogram2d(fv[inside], mv, bins=32, range=((0, 1), (0, 1)))
-        hist = ndimage.gaussian_filter(hist, .6)
+        hist = ndimage.gaussian_filter(hist, 0.6)
         prob = hist / hist.sum()
         independent = prob.sum(1)[:, None] * prob.sum(0)[None, :]
         mask = prob > 0
@@ -133,14 +147,21 @@ def rigid_register(fixed, fa, moving, ma):
 
     params = np.zeros(6)
     stages = []
-    bounds = [(-.35, .35)] * 3 + [(-35, 35)] * 3
-    for spacing in (4., 2.):
-        stride = np.maximum(1, np.rint(spacing / np.linalg.norm(fa[:3, :3], axis=0)).astype(int))
-        coords = np.array(np.meshgrid(*(np.arange(0, n, s) for n, s in zip(fixed.shape, stride, strict=True)), indexing="ij")).reshape(3, -1)
+    bounds = [(-0.35, 0.35)] * 3 + [(-35, 35)] * 3
+    for spacing in (4.0, 2.0):
+        stride = np.maximum(
+            1, np.rint(spacing / np.linalg.norm(fa[:3, :3], axis=0)).astype(int)
+        )
+        coords = np.array(
+            np.meshgrid(
+                *(np.arange(0, n, s) for n, s in zip(fixed.shape, stride, strict=True)),
+                indexing="ij",
+            )
+        ).reshape(3, -1)
         fv = fixed[tuple(coords)]
         # Keep background near anatomy as well as tissue; the whole empty FOV
         # must not dominate the metric.
-        nonzero = fixed > .04
+        nonzero = fixed > 0.04
         support = ndimage.binary_dilation(nonzero, iterations=2)
         keep = support[tuple(coords)]
         coords, fv = coords[:, keep], fv[keep]
@@ -154,12 +175,12 @@ def rigid_register(fixed, fa, moving, ma):
         # Local deterministic search avoids large discontinuous MI jumps on
         # sparse coarse grids. Each stage halves physical step sizes.
         cost = before
-        for scale in (1., .5, .25):
-            steps = np.array([.06]*3 + [spacing]*3) * scale
+        for scale in (1.0, 0.5, 0.25):
+            steps = np.array([0.06] * 3 + [spacing] * 3) * scale
             for _ in range(20):
                 best, best_cost = params, cost
-                for axis in [3,4,5,0,1,2]:
-                    for sign in (-1,1):
+                for axis in [3, 4, 5, 0, 1, 2]:
+                    for sign in (-1, 1):
                         candidate = params.copy()
                         candidate[axis] += sign * steps[axis]
                         if not bounds[axis][0] <= candidate[axis] <= bounds[axis][1]:
@@ -171,7 +192,13 @@ def rigid_register(fixed, fa, moving, ma):
                     break
                 params, cost = best, best_cost
         after = objective(params, world, fv)
-        stages.append({"spacing_mm": spacing, "cost_before": float(before), "cost_after": float(after)})
+        stages.append(
+            {
+                "spacing_mm": spacing,
+                "cost_before": float(before),
+                "cost_after": float(after),
+            }
+        )
     if stages[-1]["cost_after"] >= 10:
         raise ValueError("Insufficient physical overlap after registration.")
     return transform(params), stages
@@ -182,22 +209,41 @@ def register(path, runs):
     from nibabel.processing import resample_from_to
 
     path, doc = subject_doc(path)
-    if not doc.get("reference") or not runs or len(runs) > 100 or len(set(runs)) != len(runs):
-        raise ValueError("Select a saved reference and one or more unique acquisitions.")
+    if (
+        not doc.get("reference")
+        or not runs
+        or len(runs) > 100
+        or len(set(runs)) != len(runs)
+    ):
+        raise ValueError(
+            "Select a saved reference and one or more unique acquisitions."
+        )
     selected = [acquisition(path.parent, doc, run) for run in runs]
     anchor = selected[0]
     for run in selected:
-        if (run["matrix"], run["slices"]) != (anchor["matrix"], anchor["slices"]) or not np.allclose(run["affine"], anchor["affine"], atol=1e-5, rtol=0):
-            raise ValueError("Select runs on the same acquisition grid. Different grids require separate comparisons.")
+        if (run["matrix"], run["slices"]) != (
+            anchor["matrix"],
+            anchor["slices"],
+        ) or not np.allclose(run["affine"], anchor["affine"], atol=1e-5, rtol=0):
+            raise ValueError(
+                "Select runs on the same acquisition grid. Different grids require separate comparisons."
+            )
 
     for run in selected:
         img = nib.load(Path(run["folder"]) / "reconstructed.nii.gz")
         expected_shape = (run["matrix"], run["matrix"], run["slices"])
         expected_local = np.asarray(run["affine"]).copy()
-        expected_local[:3, 3] = -expected_local[:3, :3] @ (np.array(expected_shape) // 2)
-        if (img.shape != expected_shape or not np.allclose(img.affine, expected_local, atol=1e-4, rtol=0)
-                or img.header.get_xyzt_units()[0] != "mm"):
-            raise ValueError("Reconstructed NIfTI does not match saved acquisition geometry.")
+        expected_local[:3, 3] = -expected_local[:3, :3] @ (
+            np.array(expected_shape) // 2
+        )
+        if (
+            img.shape != expected_shape
+            or not np.allclose(img.affine, expected_local, atol=1e-4, rtol=0)
+            or img.header.get_xyzt_units()[0] != "mm"
+        ):
+            raise ValueError(
+                "Reconstructed NIfTI does not match saved acquisition geometry."
+            )
 
     def load(entry):
         source = Path(entry["path"])
@@ -205,40 +251,60 @@ def register(path, runs):
             raise ValueError("Source image changed since the subject was saved.")
         img = nib.load(source)
         affine = np.array(img.affine, dtype=float)
-        if (len(img.shape) != 3 or not np.isfinite(affine).all()
-                or not (img.header["sform_code"] or img.header["qform_code"])
-                or img.header.get_xyzt_units()[0] != "mm"
-                or abs(np.linalg.det(affine[:3, :3])) < 1e-10):
-            raise ValueError("Registration requires 3D NIfTI with valid coded millimetre geometry.")
+        if (
+            len(img.shape) != 3
+            or not np.isfinite(affine).all()
+            or not (img.header["sform_code"] or img.header["qform_code"])
+            or img.header.get_xyzt_units()[0] != "mm"
+            or abs(np.linalg.det(affine[:3, :3])) < 1e-10
+        ):
+            raise ValueError(
+                "Registration requires 3D NIfTI with valid coded millimetre geometry."
+            )
         return img
 
     fixed, moving = load(doc["input"]), load(doc["reference"])
-    mapping, stages = rigid_register(fixed.get_fdata(dtype=np.float32), fixed.affine, moving.get_fdata(dtype=np.float32), moving.affine)
+    mapping, stages = rigid_register(
+        fixed.get_fdata(dtype=np.float32),
+        fixed.affine,
+        moving.get_fdata(dtype=np.float32),
+        moving.affine,
+    )
     grid = np.asarray(anchor["affine"])
     shape = (anchor["matrix"], anchor["matrix"], anchor["slices"])
     # Resample reference in source-anatomy physical coordinates; the saved
     # simulation uses scanner-local origin, NOT the subject-world origin.
-    resampled = resample_from_to(moving, (shape, mapping @ grid), order=1).get_fdata(dtype=np.float32)
+    resampled = resample_from_to(moving, (shape, mapping @ grid), order=1).get_fdata(
+        dtype=np.float32
+    )
     image = nib.Nifti1Image(resampled, grid)
     image.header.set_xyzt_units("mm")
     run = "registration-" + uuid.uuid4().hex
     final = path.parent / run
     record = {
-        "schema": "adelpha-registration-c2-v1", "run": run, "folder": str(final),
+        "schema": "adelpha-registration-c2-v1",
+        "run": run,
+        "folder": str(final),
         "reference_path": str(final / "registered_reference.nii.gz"),
-        "selected_runs": runs, "input_sha256": doc["input"]["sha256"],
-        "reference_sha256": doc["reference"]["sha256"], "fixed_to_reference_ras_mm": mapping.tolist(),
-        "reference_to_fixed_ras_mm": np.linalg.inv(mapping).tolist(), "grid_affine_mm": grid.tolist(),
-        "grid_shape": list(shape), "stages": stages, "method": "rigid MI, multiscale bounded coordinate search; linear reference interpolation",
+        "selected_runs": runs,
+        "input_sha256": doc["input"]["sha256"],
+        "reference_sha256": doc["reference"]["sha256"],
+        "fixed_to_reference_ras_mm": mapping.tolist(),
+        "reference_to_fixed_ras_mm": np.linalg.inv(mapping).tolist(),
+        "grid_affine_mm": grid.tolist(),
+        "grid_shape": list(shape),
+        "stages": stages,
+        "method": "rigid MI, multiscale bounded coordinate search; linear reference interpolation",
         "status": "review required; not quantitative validation",
     }
     with tempfile.TemporaryDirectory(dir=path.parent, prefix=".registration-") as tmp:
         work = Path(tmp)
         nib.save(image, work / "registered_reference.nii.gz")
-        (work / "registration.json").write_text(json.dumps(record, indent=2), encoding="utf-8")
+        (work / "registration.json").write_text(
+            json.dumps(record, indent=2), encoding="utf-8"
+        )
         work.rename(final)
     return record
-
 
 
 def review_registration(path, registration):
@@ -248,15 +314,23 @@ def review_registration(path, registration):
 
     path, doc = subject_doc(path)
     source = Path(registration)
-    if (source.name != "registration.json" or source.parent.parent != path.parent
-            or not re.fullmatch(r"registration-[0-9a-f]{32}", source.parent.name)
-            or source.is_symlink() or source.parent.is_symlink()):
-        raise ValueError("Choose registration.json in this subject's registration folder.")
+    if (
+        source.name != "registration.json"
+        or source.parent.parent != path.parent
+        or not re.fullmatch(r"registration-[0-9a-f]{32}", source.parent.name)
+        or source.is_symlink()
+        or source.parent.is_symlink()
+    ):
+        raise ValueError(
+            "Choose registration.json in this subject's registration folder."
+        )
     record = read_json(source)
-    if (record.get("schema") != "adelpha-registration-c2-v1"
-            or record.get("run") != source.parent.name
-            or record["input_sha256"] != doc["input"]["sha256"]
-            or record["reference_sha256"] != doc["reference"]["sha256"]):
+    if (
+        record.get("schema") != "adelpha-registration-c2-v1"
+        or record.get("run") != source.parent.name
+        or record["input_sha256"] != doc["input"]["sha256"]
+        or record["reference_sha256"] != doc["reference"]["sha256"]
+    ):
         raise ValueError("Registration does not match the current subject.")
     runs = [acquisition(path.parent, doc, run) for run in record["selected_runs"]]
     if not runs:
@@ -264,11 +338,18 @@ def review_registration(path, registration):
     shape = tuple(record["grid_shape"])
     grid = np.asarray(record["grid_affine_mm"], dtype=float)
     mapping = np.asarray(record["fixed_to_reference_ras_mm"], dtype=float)
-    if (any(shape != (r["matrix"], r["matrix"], r["slices"]) or not np.allclose(grid, r["affine"]) for r in runs)
-            or mapping.shape != (4, 4) or not np.isfinite(mapping).all()
-            or not np.allclose(mapping[3], [0, 0, 0, 1])
-            or not np.allclose(mapping[:3, :3].T @ mapping[:3, :3], np.eye(3), atol=1e-5)
-            or not np.isclose(np.linalg.det(mapping[:3, :3]), 1)):
+    if (
+        any(
+            shape != (r["matrix"], r["matrix"], r["slices"])
+            or not np.allclose(grid, r["affine"])
+            for r in runs
+        )
+        or mapping.shape != (4, 4)
+        or not np.isfinite(mapping).all()
+        or not np.allclose(mapping[3], [0, 0, 0, 1])
+        or not np.allclose(mapping[:3, :3].T @ mapping[:3, :3], np.eye(3), atol=1e-5)
+        or not np.isclose(np.linalg.det(mapping[:3, :3]), 1)
+    ):
         raise ValueError("Invalid saved rigid registration or acquisition grid.")
 
     def load(entry):
@@ -276,22 +357,28 @@ def review_registration(path, registration):
         if digest(original) != entry["sha256"]:
             raise ValueError("Source image changed since registration.")
         image = nib.load(original)
-        if (len(image.shape) != 3 or image.header.get_xyzt_units()[0] != "mm"
-                or not (image.header["sform_code"] or image.header["qform_code"])):
+        if (
+            len(image.shape) != 3
+            or image.header.get_xyzt_units()[0] != "mm"
+            or not (image.header["sform_code"] or image.header["qform_code"])
+        ):
             raise ValueError("Review requires coded millimetre geometry.")
         return image
 
     fixed, moving = load(doc["input"]), load(doc["reference"])
 
     def sample(image, target, order=1):
-        return resample_from_to(image, (shape, target), order=order).get_fdata(dtype=np.float32)
+        return resample_from_to(image, (shape, target), order=order).get_fdata(
+            dtype=np.float32
+        )
 
     fixed_data = sample(fixed, grid)
     before = sample(moving, grid)
     after = sample(moving, mapping @ grid)
     support = nib.Nifti1Image(np.ones(moving.shape, dtype=np.uint8), moving.affine)
-    before_support = sample(support, grid, 0) > .5
-    after_support = sample(support, mapping @ grid, 0) > .5
+    before_support = sample(support, grid, 0) > 0.5
+    after_support = sample(support, mapping @ grid, 0) > 0.5
+
     # One intensity window for both reference views; independently window the
     # high-field anatomy because T1/T2 contrast differs. Display only.
     def window(values):
@@ -306,31 +393,46 @@ def review_registration(path, registration):
 
     def pixels(values, limits):
         lo, hi = limits
-        return np.rint(255 * np.clip((np.nan_to_num(values, nan=lo) - lo) / (hi - lo), 0, 1)).astype(np.uint8)
+        return np.rint(
+            255 * np.clip((np.nan_to_num(values, nan=lo) - lo) / (hi - lo), 0, 1)
+        ).astype(np.uint8)
 
     center = grid[:3, :3] @ ((np.array(shape) - 1) / 2) + grid[:3, 3]
     displacement = mapping[:3, :3] @ center + mapping[:3, 3] - center
     folder = source.parent / ("review-" + uuid.uuid4().hex)
     result = {
-        "registration": record, "folder": str(folder), "shape": list(shape),
+        "registration": record,
+        "folder": str(folder),
+        "shape": list(shape),
         "spacing": np.diag(grid)[:3].tolist(),
-        "rotation_xyz_deg": Rotation.from_matrix(mapping[:3, :3]).as_euler("xyz", degrees=True).tolist(),
+        "rotation_xyz_deg": Rotation.from_matrix(mapping[:3, :3])
+        .as_euler("xyz", degrees=True)
+        .tolist(),
         "center_displacement_mm": displacement.tolist(),
         "reference_fov_before_percent": float(100 * before_support.mean()),
         "reference_fov_after_percent": float(100 * after_support.mean()),
-        "fixed_window": fixed_window, "reference_window": reference_window,
-        "files": {key: str(folder / (key + ".u8")) for key in ("fixed", "before", "after")},
+        "fixed_window": fixed_window,
+        "reference_window": reference_window,
+        "files": {
+            key: str(folder / (key + ".u8")) for key in ("fixed", "before", "after")
+        },
     }
     with tempfile.TemporaryDirectory(dir=source.parent, prefix=".review-") as tmp:
         work = Path(tmp)
-        for key, data, limits in (("fixed", fixed_data, fixed_window), ("before", before, reference_window), ("after", after, reference_window)):
+        for key, data, limits in (
+            ("fixed", fixed_data, fixed_window),
+            ("before", before, reference_window),
+            ("after", after, reference_window),
+        ):
             out = pixels(data, limits)
             if key == "before":
                 out[~before_support] = 0
             if key == "after":
                 out[~after_support] = 0
             (work / (key + ".u8")).write_bytes(out.tobytes(order="F"))
-        (work / "review.json").write_text(json.dumps(result, indent=2), encoding="utf-8")
+        (work / "review.json").write_text(
+            json.dumps(result, indent=2), encoding="utf-8"
+        )
         work.rename(folder)
     return result
 
@@ -354,17 +456,38 @@ def main(argv=None):
         if args.export:
             from .validation_export import export
 
-            result = export(args.subject, args.export, args.destination, json.loads(args.export_options))
+            result = export(
+                args.subject,
+                args.export,
+                args.destination,
+                json.loads(args.export_options),
+            )
         elif args.metrics or args.saved_metrics:
             from .comparison_metrics import evaluate, reopen_metrics
 
-            result = evaluate(args.subject, args.metrics) if args.metrics else reopen_metrics(args.subject, args.saved_metrics)
+            result = (
+                evaluate(args.subject, args.metrics)
+                if args.metrics
+                else reopen_metrics(args.subject, args.saved_metrics)
+            )
         elif args.prepare or args.comparison:
             from .comparison import prepare, reopen
 
-            result = prepare(args.subject, args.prepare, args.contrast) if args.prepare else reopen(args.subject, args.comparison)
+            result = (
+                prepare(args.subject, args.prepare, args.contrast)
+                if args.prepare
+                else reopen(args.subject, args.comparison)
+            )
         else:
-            result = review_registration(args.subject, args.review) if args.review else (discover(args.subject) if args.runs is None else register(args.subject, json.loads(args.runs)))
+            result = (
+                review_registration(args.subject, args.review)
+                if args.review
+                else (
+                    discover(args.subject)
+                    if args.runs is None
+                    else register(args.subject, json.loads(args.runs))
+                )
+            )
         print(json.dumps(result))
     except (OSError, ValueError, KeyError, TypeError, RuntimeError) as exc:
         print(str(exc), file=sys.stderr)
