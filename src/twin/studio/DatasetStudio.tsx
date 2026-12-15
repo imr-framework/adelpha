@@ -1,9 +1,12 @@
+import { rankRuns, rankableMetrics, metricDirection, type MetricRun } from "./comparisonRanking";
+import { invoke } from "@tauri-apps/api/core";
 import { simulateSubjectMr0, inspectSubjectMr0, type SubjectMr0Request, type SubjectSimulationLevel, type SubjectSeqInspection, type SubjectMr0Result } from "../mri/api";
 import type { ScannerHardware } from "../../desktop/dtamRuntime";
 import { useTissueModel } from "./TissueModel";
 import { overlay, useSynthSeg } from "./SynthSeg";
 import { useProjectState } from "./ProjectPersistence";
 import { useState, useRef, useEffect } from "react";
+import { createPortal } from "react-dom";
 import { open, save as saveDialog } from "@tauri-apps/plugin-dialog";
 import { acquisitionMetadata, imageGeometry, type MetadataRow } from "./datasetMetadata";
 import { readFile, writeFile, readDir, mkdir } from "@tauri-apps/plugin-fs";
@@ -12,6 +15,11 @@ import {
   fields,
   contrasts,
   plane,
+  radiologicalPlane,
+  scannerAxialPlane,
+  readComparisonFloat,
+  comparisonDisplayPeak,
+  displayByte,
   suggest,
   type Volume,
 } from "./datasetVolume";
@@ -82,11 +90,10 @@ function Preview({
     const ctx = canvas.current?.getContext("2d");
     if (!ctx) return;
     const img = ctx.createImageData(w, h);
-    img.data.set(
-      mask ? overlay(scan, slice, mask, opacity) : plane(scan, slice),
-    );
+    const rgba = mask ? overlay(scan, slice, mask, opacity) : plane(scan, slice);
+    img.data.set(orientation === "Unknown" ? rgba : radiologicalPlane(rgba, w, h));
     ctx.putImageData(img, 0, 0);
-  }, [scan, slice, w, h, mask, opacity]);
+  }, [scan, slice, w, h, mask, opacity, orientation]);
   return (
     <>
       <div
@@ -122,7 +129,7 @@ function Preview({
         <span>
           {orientation === "Unknown"
             ? "Native order · orientation unknown"
-            : "L ←   A up   → R"}
+            : "R ←   A ↑ · P ↓   → L"}
         </span>
       </div>
     </>
@@ -197,7 +204,7 @@ export function useDataset(scanner?: {label: string; fieldT: number; hardware:Sc
 
   const [input, setInput] = useState<Scan>(),
     [ref, setRef] = useState<Scan>(),
-    [viewerTab, setViewerTab] = useState<"input" | "reference" | "simulation">("input");
+    [viewerTab, setViewerTab] = useState<"input" | "reference" | "simulation" | "validation">("input");
   const show = (reference: boolean) => setViewerTab(reference ? "reference" : "input");
   const [id, setId] = useState(""),
     [busy, setBusy] = useState(""),
@@ -488,6 +495,11 @@ export function useDataset(scanner?: {label: string; fieldT: number; hardware:Sc
     (!ref || (ref.field && ref.contrast));
   const seg = useSynthSeg(input, saved, dirty, busy, task, show);
   const showRef = viewerTab === "reference";
+  const validationVisible = viewerTab === "validation";
+  const [registration, setRegistration] = useState<RegistrationResult>();
+  const [validationProgress,setValidationProgress]=useState<ValidationProgress>("pending");
+  useEffect(() => {setRegistration(undefined);setValidationProgress("pending");}, [saved, input?.sha256, ref?.sha256]);
+
   const [inputMode,setInputMode]=useState<"anatomy"|"maps">("anatomy");
   useEffect(()=>setInputMode("anatomy"),[input?.sha256,saved]);
   const modelVisible = viewerTab === "input" && inputMode==="maps";
@@ -605,15 +617,21 @@ export function useDataset(scanner?: {label: string; fieldT: number; hardware:Sc
       {(["x","y","z"] as const).map(axis=><p key={axis}>{axis.toUpperCase()}: {scanner.hardware.gradients[axis].max_mt_m} mT/m · {scanner.hardware.gradients[axis].slew_t_m_s} T/m/s</p>)}
       <p>Max B₁⁺: {scanner.hardware.rf.max_b1_ut} µT · {scanner.hardware.rf.tx_channels} TX / {scanner.hardware.rf.rx_channels} RX (simulation uses one coil)</p>
     </details>}
-    {acqResult&&<p>Saved acquisition: <code style={{overflowWrap:"anywhere"}}>{acqResult.output_folder}</code></p>}
+    {saved && <section aria-label="Acquisition output locations">
+      <strong>Acquisition output locations</strong>
+      <p>Subject directory (all previous acquisitions remain here): <code className="ds-output-path">{saved.slice(0,-"subject.json".length)}</code></p>
+      {simulationLevels.map(level => results[level] && <p key={level}>{level} · Saved acquisition: <code className="ds-output-path">{results[level]!.output_folder}</code></p>)}
+    </section>}
   </section>;
   const acquisitionAction=<>{acquisitionProblem&&<p className="mr0-error" role="alert">{acquisitionProblem}</p>}{voxels>131072&&voxels<=1048576&&<small>Large volume ({voxels.toLocaleString()} voxels): simulation may be slow or exhaust worker memory.</small>}{simulationLog&&<details open><summary>Simulation error log</summary><pre style={{whiteSpace:"pre-wrap",maxHeight:180,overflow:"auto",userSelect:"text"}}>{simulationLog}</pre><button type="button" onClick={()=>void exportSimulationLog()}>Save error log…</button></details>}<button type="button" className="mr0-run" disabled={!canAcquire||Boolean(acquisitionProblem)||(sequenceSource==="custom"&&(!customSeq||!geometryConfirmed))} onClick={()=>void runAcquisition()}>{busy==="Running MRZero simulation"?"Simulating acquisition…":runLevel==="all"?"Run all simulation levels":"Run simulation"}</button></>;
-  const active = acquisitionVisible?undefined:showRef ? ref : modelVisible ? model.preview : input;
+  const active = acquisitionVisible||validationVisible?undefined:showRef ? ref : modelVisible ? model.preview : input;
   // Completion is tied to real artifacts and the current acquisition configuration.
   // Viewing a different level or tab does not undo a completed stage.
   const loadTasks=["Restoring subject","Loading image","Changing subject","Finding images","Opening subject","Saving metadata","Saving copy"];
   const completedLevels=simulationLevels.filter(l=>Boolean(results[l]));
   type StepState="complete"|"running"|"pending"|"attention"|"unavailable";
+  const validationTask=validationTasks.get(busy);
+  const validationComplete=validationProgress==="metrics"||validationProgress==="archived";
   const steps:{name:string;state:StepState;detail:string}[]=[
     {name:"Load & inspect",state:loadTasks.includes(busy)?"running":error&&loadTasks.includes(failedTask)?"attention":input?"complete":"pending",
       detail:loadTasks.includes(busy)?busy:error&&loadTasks.includes(failedTask)?"Check dataset":input?(dirty?"Loaded · unsaved":"Loaded"):"Waiting"},
@@ -623,7 +641,9 @@ export function useDataset(scanner?: {label: string; fieldT: number; hardware:Sc
       detail:busy==="Preparing quantitative phantom"?"Preparing…":model.problem?"Check phantom":model.ready?(dirty?"Save metadata":fieldMatch?"Phantom ready":"Field mismatch"):"Pending"},
     {name:"Simulate acquisition",state:busy==="Running MRZero simulation"||busy==="Inspecting Pulseq"?"running":error&&["Running MRZero simulation","Inspecting Pulseq"].includes(failedTask)?"attention":completedLevels.length&&!dirty&&fieldMatch?"complete":"pending",
       detail:busy==="Running MRZero simulation"?`Running ${activeLevel??runLevel}…${runLevel==="all"?` (${completedLevels.length}/4 done)`:""}`:busy==="Inspecting Pulseq"?"Inspecting Pulseq":error&&["Running MRZero simulation","Inspecting Pulseq"].includes(failedTask)?"Check simulation":completedLevels.length&&!dirty&&fieldMatch?`${completedLevels.join(", ")} complete`:"Pending"},
-    {name:"Validate reference",state:"unavailable",detail:ref?"Registration pending":"No reference"},
+    {name:"Validate reference",
+      state:validationTask?"running":dirty&&ref?"attention":validationComplete?"complete":registration||validationProgress==="comparison"?"attention":"unavailable",
+      detail:validationTask??(dirty&&ref?"Save metadata":validationProgress==="archived"?"Baseline archive saved":validationProgress==="metrics"?"Metrics ready":validationProgress==="comparison"?"Comparison ready · metrics pending":registration?"Review alignment":ref?"Registration pending":"No reference")},
   ];
   const progress = (
     <ol className="ds-workflow" aria-label="Processing progress" aria-live="polite">
@@ -752,6 +772,8 @@ export function useDataset(scanner?: {label: string; fieldT: number; hardware:Sc
             </button>
           )}
           {input && <button type="button" aria-pressed={acquisitionVisible} onClick={()=>setViewerTab("simulation")}>Simulation</button>}
+          {input && <button type="button" aria-pressed={validationVisible} disabled={!saved||dirty||!ref} onClick={()=>setViewerTab("validation")}>Validation</button>}
+
         </div>
         {progress}
         {viewerTab==="input"&&model.ready&&<label>Input display<select value={inputMode} onChange={e=>setInputMode(e.target.value as "anatomy"|"maps")}><option value="anatomy">Anatomy / segmentation</option><option value="maps">Baseline quantitative maps</option></select></label>}
@@ -759,7 +781,8 @@ export function useDataset(scanner?: {label: string; fieldT: number; hardware:Sc
         {showRef&&ref&&<ScanMetadata scan={ref} label="Reference"/>}
         {modelVisible && model.selector}
         {acquisitionVisible&&<label>Simulation result<select value={viewLevel} onChange={e=>setViewLevel(e.target.value as SubjectSimulationLevel|"all")}><option value="all">All levels · comparison</option>{simulationLevels.map(l=><option key={l} value={l}>{l} · {levelLabels[l]}{results[l]?" (complete)":" (not run)"}</option>)}<option disabled value="L4">L4 · Multi-component (pending)</option></select></label>}
-        {acquisitionVisible ? (viewLevel==="all"?<ComparisonPreview key={acqKey} levels={simulationLevels} results={results} activeLevel={busy==="Running MRZero simulation"?activeLevel:undefined}/>:acqResult?(acqResult.image?<AcquisitionPreview key={acqResult.run} result={acqResult}/>:<div className="mrzero-placeholder">MRZero completed: {acqResult.adc_samples} complex ADC samples. No automatic reconstruction for this trajectory. Saved: {acqResult.output_folder}</div>):<div className="mrzero-placeholder">{busy||"No MRZero result for this level and acquisition configuration. Run simulation first. Previous runs remain on disk."}</div>) : active ? (
+        {saved&&ref&&<div style={{display:validationVisible?"contents":"none"}}><ValidationPreview key={saved+":"+input?.sha256+":"+ref.sha256} subject={saved} reference={ref} busy={busy} dirty={dirty} task={task} onRegistration={setRegistration} onProgress={setValidationProgress}/></div>}
+        {validationVisible ? null : acquisitionVisible ? (viewLevel==="all"?<ComparisonPreview key={acqKey} levels={simulationLevels} results={results} activeLevel={busy==="Running MRZero simulation"?activeLevel:undefined}/>:acqResult?(acqResult.image?<AcquisitionPreview key={acqResult.run} result={acqResult}/>:<div className="mrzero-placeholder">MRZero completed: {acqResult.adc_samples} complex ADC samples. No automatic reconstruction for this trajectory. Saved: {acqResult.output_folder}</div>):<div className="mrzero-placeholder">{busy||"No MRZero result for this level and acquisition configuration. Run simulation first. Previous runs remain on disk."}</div>) : active ? (
           <>
             <small>
               {filename(active.path)} · {modelVisible ? "Model grid" : "Native grid"} · No registration{" "}
@@ -900,13 +923,14 @@ function AcquisitionPreview({result}:{result:SubjectMr0Result}){
   useEffect(()=>{
     const ctx=canvas.current?.getContext("2d");if(!ctx)return;
     const im=ctx.createImageData(width,height);
-    for(let i=0;i<width*height;i++){const v=Math.round(255*values[slice*width*height+i]/peak);im.data.set([v,v,v,255],4*i);}
+    im.data.set(scannerAxialPlane(values,width,height,slice,peak));
     ctx.putImageData(im,0,0);
   },[width,height,values,slice,peak]);
   return <><small>{result.level} · {result.field_mT} mT · MRZero reconstructed {width} × {height} × {depth} · scanner grid, unregistered{result.effective_te_ms!==null?` · nominal effective TE ${result.effective_te_ms} ms`:" · imported Pulseq"}</small>
-    <div className="ds-stage" onWheel={e=>setSlice(s=>Math.min(depth-1,Math.max(0,s+Math.sign(e.deltaY))))}><canvas ref={canvas} width={width} height={height} aria-label="MRZero reconstructed image"/></div>
+    <div className="ds-stage" onWheel={e=>setSlice(s=>Math.min(depth-1,Math.max(0,s+Math.sign(e.deltaY))))}><canvas ref={canvas} width={width} height={height} style={{width:"min(100cqw, "+100*width/height+"cqh)",aspectRatio:String(width/height),maxHeight:"none"}} aria-label="MRZero reconstructed image"/></div>
     <label>Acquisition slice {slice+1} of {depth}<input aria-label="Acquisition slice" type="range" min={1} max={depth} value={slice+1} onChange={e=>setSlice(+e.target.value-1)}/></label>
-    <small>Saved: {result.output_folder}</small></>;
+    <small>R ← A ↑ · P ↓ → L · scanner grid</small>
+    <small className="ds-output-path">Saved: {result.output_folder}</small></>;
 }
 
 function ComparisonTile({result,level,slice,peak,running}:{result?:SubjectMr0Result;level:SubjectSimulationLevel;slice:number;peak:number;running:boolean}){
@@ -916,13 +940,14 @@ function ComparisonTile({result,level,slice,peak,running}:{result?:SubjectMr0Res
     if(!image)return;
     const ctx=canvas.current?.getContext("2d");if(!ctx)return;
     const {width,height,values}=image, im=ctx.createImageData(width,height);
-    for(let i=0;i<width*height;i++){const v=Math.round(255*values[slice*width*height+i]/peak);im.data.set([v,v,v,255],4*i);}
+    im.data.set(scannerAxialPlane(values,width,height,slice,peak));
     ctx.putImageData(im,0,0);
   },[image,slice,peak]);
   return <div className="ds-comparison-tile">
     <strong>{level} · {running?"Running…":result?"Complete":"Not run"}</strong>
-    <div className="ds-stage">{image?<canvas ref={canvas} width={image.width} height={image.height} aria-label={level+" reconstructed image"}/>:<small>{result?`${result.adc_samples} complex ADC samples · raw only`:running?"Simulating…":"No result yet"}</small>}</div>
-    {result&&<small title={result.output_folder}>Saved: {result.run}</small>}
+    <div className="ds-stage">{image?<canvas ref={canvas} width={image.width} height={image.height} style={{width:"min(100cqw, "+100*image.width/image.height+"cqh)",aspectRatio:String(image.width/image.height),maxHeight:"none"}} aria-label={level+" reconstructed image"}/>:<small>{result?`${result.adc_samples} complex ADC samples · raw only`:running?"Simulating…":"No result yet"}</small>}</div>
+    {image&&<small>R ← A ↑ · P ↓ → L</small>}
+    {result&&<small className="ds-output-path" title={result.output_folder}>Saved: {result.output_folder}</small>}
   </div>;
 }
 function ComparisonPreview({levels,results,activeLevel}:{levels:SubjectSimulationLevel[];results:Partial<Record<SubjectSimulationLevel,SubjectMr0Result>>;activeLevel?:SubjectSimulationLevel}){
@@ -942,11 +967,334 @@ function ComparisonPreview({levels,results,activeLevel}:{levels:SubjectSimulatio
 function ScanMetadata({scan,label}:{scan:Scan;label:string}){
   const rows=scan.acquisitionMetadata??acquisitionMetadata({});
   const geometry=imageGeometry(scan.meta);
+  const missingBasics=rows.slice(0,3).filter(r=>r.value==="Not available"||r.value==="Unrecognized value");
   return <details className="ds-metadata">
-    <summary>{label} metadata · {rows.slice(0,3).map(r=>r.label+": "+r.value).join(" · ")} · FOV: {geometry[2].value}</summary>
+    <summary>{label} metadata · {rows.slice(0,3).map(r=>r.label+": "+r.value).join(" · ")} · FOV: {geometry[2].value}{missingBasics.length>0&&" · Acquisition details incomplete"}</summary>
     <p>Selected field: {scan.field||"Unknown"} T · contrast: {scan.contrast||"Unknown"}. Acquisition values from adjacent JSON if present. Image geometry is reconstructed geometry, not necessarily the prescribed acquisition matrix/FOV. Missing values are not inferred.</p>
+    {missingBasics.length>0&&<p role="note"><strong>Acquisition metadata incomplete:</strong> {missingBasics.map(r=>r.label).join(", ")}. A NIfTI image alone may not contain the basic acquisition parameters. Obtain missing parameters (where applicable) from the associated published literature, dataset protocol or original acquisition records before making meaningful comparisons with measured low-field MRI. Do not assume values from the image geometry.</p>}
     <dl>{[...rows,...geometry].map(r=><div key={r.label}><dt>{r.label}</dt><dd>{r.value} <small>({r.source})</small></dd></div>)}</dl>
     {scan.headerInfo?.description&&<p>NIfTI description: {scan.headerInfo.description}</p>}
     {scan.headerInfo?.temporalUnit&&scan.headerInfo.temporalSpacing>0&&<p>NIfTI temporal spacing: {scan.headerInfo.temporalSpacing} {scan.headerInfo.temporalUnit} (not necessarily acquisition TR).</p>}
   </details>;
+}
+
+
+type SavedAcquisition = {run:string;level:string;folder:string;matrix:number;slices:number;field_mT:number;te_ms:number|null;tr_ms:number|null;tissue_run:string;affine:number[][]};
+type AcquisitionHistory = {runs:SavedAcquisition[];skipped:{run:string;reason:string}[]};
+type RegistrationResult = {run:string;folder:string;reference_path:string;selected_runs:string[];status:string;stages?:{spacing_mm:number;cost_before:number;cost_after:number}[]};
+type ReviewRecord = {registration:RegistrationResult;folder:string;shape:[number,number,number];spacing:number[];rotation_xyz_deg:number[];center_displacement_mm:number[];reference_fov_before_percent:number;reference_fov_after_percent:number;files:Record<"fixed"|"before"|"after",string>};
+type ReviewImages = {record:ReviewRecord;fixed:Uint8Array;before:Uint8Array;after:Uint8Array};
+function RegistrationReview({review}:{review:ReviewImages}){
+  const {shape:[w,h,d],rotation_xyz_deg,center_displacement_mm,reference_fov_before_percent,reference_fov_after_percent}=review.record;
+  const [slice,setSlice]=useState(Math.floor(d/2));
+  const [overlaySource,setOverlaySource]=useState<"before"|"after">("after");
+  const [opacity,setOpacity]=useState(.5);
+  const [layout,setLayout]=useState<"four"|"pair"|"single">("four");
+  const [single,setSingle]=useState<"fixed"|"before"|"after"|"overlay">("after");
+  const [pair,setPair]=useState<"fixed-after"|"before-after"|"after-overlay">("fixed-after");
+  const [expanded,setExpanded]=useState(false);
+  useEffect(()=>{
+    if(!expanded)return;
+    const escape=(e:KeyboardEvent)=>{if(e.key==="Escape")setExpanded(false);};
+    window.addEventListener("keydown",escape);
+    return ()=>window.removeEventListener("keydown",escape);
+  },[expanded]);
+  const visible=layout==="four"?["fixed","before","after","overlay"]:layout==="single"?[single]:pair.split("-");
+  const ratio=(w*review.record.spacing[0])/(h*review.record.spacing[1]);
+  const describe=(v:number[])=>v.map(x=>x.toFixed(2)).join(", ");
+  const content=<section className={"ds ds-review"+(expanded?" ds-review-expanded":"")} aria-label="Registration image review" role={expanded?"dialog":undefined} aria-modal={expanded?true:undefined}>
+    <div className="ds-review-toolbar">
+      <label>Image layout<select aria-label="Review image layout" value={layout} onChange={e=>setLayout(e.target.value as typeof layout)}><option value="single">1 image</option><option value="pair">2 × 1</option><option value="four">2 × 2</option></select></label>
+      {layout==="single"&&<label>Image<select aria-label="Review image" value={single} onChange={e=>setSingle(e.target.value as typeof single)}><option value="fixed">Fixed anatomy</option><option value="before">Reference before</option><option value="after">Reference after</option><option value="overlay">Anatomical overlay</option></select></label>}
+      {layout==="pair"&&<label>Image pair<select aria-label="Review image pair" value={pair} onChange={e=>setPair(e.target.value as typeof pair)}><option value="fixed-after">Fixed + registered</option><option value="before-after">Before + after</option><option value="after-overlay">Registered + overlay</option></select></label>}
+      <button type="button" onClick={()=>setExpanded(v=>!v)}>{expanded?"Exit expanded review":"Expand image review"}</button>
+    </div>
+    <small>Common acquisition grid · {w} × {h} × {d} · before = identity world transform; after = saved rigid transform. Display windows are shared across reference views.</small>
+    <details className="ds-metadata"><summary>Rigid transform and coverage diagnostics</summary>
+      <p>Fixed → reference rotation X/Y/Z (degrees): {describe(rotation_xyz_deg)}</p>
+      <p>Fixed → reference grid-center displacement (mm): {describe(center_displacement_mm)}</p>
+      <p>Reference FOV coverage of comparison grid: before {reference_fov_before_percent.toFixed(1)}% · after {reference_fov_after_percent.toFixed(1)}%. This is not brain-mask Dice.</p>
+      {review.record.registration.stages?.map(stage=><p key={stage.spacing_mm}>Optimizer objective ({stage.spacing_mm} mm sampling): {stage.cost_before.toFixed(4)} → {stage.cost_after.toFixed(4)} (lower is better within stage, not independent accuracy).</p>)}
+      <p>Rigid spatial transform only, not B0/B1 or a deformable field. Review anatomical boundaries; independent reference brain masks are required for Dice.</p>
+    </details>
+    <div className={"ds-comparison ds-review-grid ds-review-"+layout} onWheel={e=>setSlice(s=>Math.min(d-1,Math.max(0,s+Math.sign(e.deltaY))))}>
+      {visible.includes("fixed")&&<ReviewTile label="Fixed anatomy" data={review.fixed} w={w} h={h} slice={slice} ratio={ratio}/>}
+      {visible.includes("before")&&<ReviewTile label="Reference before registration" data={review.before} w={w} h={h} slice={slice} ratio={ratio}/>}
+      {visible.includes("after")&&<ReviewTile label="Reference after registration" data={review.after} w={w} h={h} slice={slice} ratio={ratio}/>}
+      {visible.includes("overlay")&&<ReviewTile label="Anatomical overlay" data={review.fixed} other={review[overlaySource]} opacity={opacity} w={w} h={h} slice={slice} ratio={ratio}/>}
+    </div>
+    <div className="ds-row">
+      <label>Review slice {slice+1} of {d}<input aria-label="Review slice" type="range" min={1} max={d} value={slice+1} onChange={e=>setSlice(+e.target.value-1)}/></label>
+      <label>Overlay reference<select value={overlaySource} onChange={e=>setOverlaySource(e.target.value as "before"|"after")}><option value="before">Before</option><option value="after">After</option></select></label>
+      <label>Overlay blend<input aria-label="Overlay blend" type="range" min={0} max={1} step={.05} value={opacity} onChange={e=>setOpacity(+e.target.value)}/></label>
+    </div>
+    <small>Overlay: fixed anatomy red · measured reference cyan. Different tissue contrasts can produce color differences even with correct alignment.</small>
+  </section>;
+  return expanded?createPortal(content,document.body):content;
+}
+function ReviewTile({label,data,other,opacity=.5,w,h,slice,ratio,clim}:{label:string;data:Uint8Array|Float32Array;other?:Uint8Array;opacity?:number;w:number;h:number;slice:number;ratio:number;clim?:[number,number]}){
+  const canvas=useRef<HTMLCanvasElement>(null);
+  useEffect(()=>{
+    const ctx=canvas.current?.getContext("2d");if(!ctx)return;
+    const im=ctx.createImageData(w,h);
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+      const src=slice*w*h+(h-1-y)*w+(w-1-x), dest=4*(y*w+x), a=clim?displayByte(data[src],clim[0],clim[1]):data[src], b=other?.[src]??0;
+      im.data.set(other?[a*(1-opacity),b*opacity,b*opacity,255]:[a,a,a,255],dest);
+    }
+    ctx.putImageData(im,0,0);
+  },[data,other,opacity,w,h,slice,clim]);
+  return <div className="ds-comparison-tile"><strong>{label}</strong><div className="ds-stage"><canvas ref={canvas} width={w} height={h} style={{width:"min(100cqw, "+100*ratio+"cqh)",aspectRatio:String(ratio),height:"auto",maxHeight:"none",objectFit:"contain"}} aria-label={label}/></div><small>R ← A ↑ · P ↓ → L</small></div>;
+}
+
+type PreparedImage = {id:string;label:string;wm_median:number;preview:string;normalized:string};
+type PreparedComparison = {folder:string;run:string;shape:[number,number,number];spacing:number[];valid_grid_percent:number;brain_voxels:number;wm_voxels:number;display_peak:number;contrast_confirmed_by_user:string;images:PreparedImage[]};
+type ComparisonData = {record:PreparedComparison;pixels:Record<string,Float32Array>;peaks:Record<string,number>};
+type MetricReport={folder:string;comparison_folder?:string;residual_display_peak:number;results:MetricRun[]};
+function ResidualTile({data,w,h,slice,ratio,peak,signed}:{data:Float32Array;w:number;h:number;slice:number;ratio:number;peak:number;signed:boolean}){
+  const canvas=useRef<HTMLCanvasElement>(null);
+  useEffect(()=>{
+    const ctx=canvas.current?.getContext("2d");if(!ctx)return;
+    const im=ctx.createImageData(w,h);
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+      const v=data[slice*w*h+(h-1-y)*w+(w-1-x)], a=Math.min(255,Math.round(255*Math.abs(v)/peak));
+      im.data.set(signed?(v>=0?[a,0,0,255]:[0,a,a,255]):[a,a,a,255],4*(y*w+x));
+    }
+    ctx.putImageData(im,0,0);
+  },[data,w,h,slice,peak,signed]);
+  const title=signed?"Signed residual (simulation − reference)":"Absolute residual";
+  return <div className="ds-comparison-tile"><strong>{title}</strong><div className="ds-stage"><canvas ref={canvas} width={w} height={h} style={{width:"min(100cqw, "+100*ratio+"cqh)",aspectRatio:String(ratio),maxHeight:"none"}} aria-label={title}/></div><small>{signed?"Cyan: negative · Red: positive":"Black: zero · White: larger error"} · limit {peak.toPrecision(3)} normalized signal</small></div>;
+}
+type ValidationProgress="pending"|"comparison"|"metrics"|"archived";
+const validationTasks=new Map([
+  ["Registering reference","Registering…"],
+  ["Reviewing saved registration","Opening registration…"],
+  ["Preparing comparison","Preparing comparison…"],
+  ["Opening saved comparison","Opening comparison…"],
+  ["Computing comparison metrics","Computing metrics…"],
+  ["Opening saved metrics","Opening metrics…"],
+  ["Exporting baseline archive","Exporting archive…"],
+]);
+
+function PreparedComparisonPreview({comparison,subject,busy,task,onProgress}:{comparison:ComparisonData;subject:string;busy:string;task:(label:string,action:()=>Promise<void>)=>Promise<void>;onProgress:(progress:ValidationProgress)=>void}){
+  const {record,pixels}=comparison;
+  const [w,h,d]=record.shape;
+  const ratio=w*record.spacing[0]/(h*record.spacing[1]);
+  const [slice,setSlice]=useState(Math.floor(d/2));
+  const [selected,setSelected]=useState(record.images[1].id);
+  const [layout,setLayout]=useState<"pair"|"single"|"batch">("pair");
+  const [solo,setSolo]=useState<"simulation"|"reference">("simulation");
+  const [expanded,setExpanded]=useState(false);
+  useEffect(()=>{
+    if(!expanded)return;
+    const escape=(event:KeyboardEvent)=>{if(event.key==="Escape")setExpanded(false);};
+    window.addEventListener("keydown",escape);
+    return ()=>window.removeEventListener("keydown",escape);
+  },[expanded]);
+  const run=record.images.find(image=>image.id===selected)!;
+  const [metrics,setMetrics]=useState<MetricReport>();
+  const [residuals,setResiduals]=useState<Record<string,{signed:Float32Array;absolute:Float32Array}>>({});
+  const [residualMode,setResidualMode]=useState<"images"|"signed"|"absolute">("images");
+  const [metricError,setMetricError]=useState("");
+  const [batchPage,setBatchPage]=useState(0);
+  const [reportVisible,setReportVisible]=useState(false);
+  const [rankingMetric,setRankingMetric]=useState("NRMSE");
+  const [exportPath,setExportPath]=useState("");
+  async function installReport(report:MetricReport){
+    if(report.comparison_folder&&report.comparison_folder!==record.folder)throw Error("Open metrics from the currently prepared comparison.");
+    if(report.results.map(item=>item.id).join("|")!==record.images.slice(1).map(item=>item.id).join("|"))throw Error("Metrics acquisition selection differs.");
+    const entries=await Promise.all(report.results.map(async item=>{
+      const signed=await readComparisonFloat(await readFile(await join(report.folder,item.signed)),record.shape);
+      const absolute=await readComparisonFloat(await readFile(await join(report.folder,item.absolute)),record.shape);
+      return [item.id,{signed,absolute}] as const;
+    }));
+    setResiduals(Object.fromEntries(entries));setMetrics(report);setExportPath("");
+    setRankingMetric(rankableMetrics(report.results)[0]??"");
+    onProgress("metrics");
+  }
+  const openMetrics=()=>void task("Opening saved metrics",async()=>{
+    setMetricError("");
+    try{
+      const path=await open({multiple:false,filters:[{name:"Metrics JSON",extensions:["json"]}]});
+      if(typeof path!=="string")return;
+      await installReport(await invoke<MetricReport>("reference_validation",{subject,runs:null,savedMetrics:path}));
+    }catch(error){setMetricError(String(error));throw error;}
+  });
+  const evaluate=()=>void task("Computing comparison metrics",async()=>{
+    setMetricError("");
+    try{
+      const report=await invoke<MetricReport>("reference_validation",{subject,runs:null,metrics:await join(record.folder,"comparison.json")});
+      await installReport(report);
+    }catch(error){setMetricError(String(error));throw error;}
+  });
+  const exportBaseline=()=>{
+    if(!metrics||!rankingMetric)return;
+    void task("Exporting baseline archive",async()=>{
+      setMetricError("");
+      try{
+        const destination=await saveDialog({defaultPath:"adelpha-baseline.zip",filters:[{name:"ZIP archive",extensions:["zip"]}]});
+        if(!destination)return;
+        const result=await invoke<{path:string}>("reference_validation",{
+          subject,
+          exportReport:{metricsPath:await join(metrics.folder,"metrics.json"),destination,metric:rankingMetric,direction:metricDirection(rankingMetric),slice},
+        });
+        setExportPath(result.path);
+        onProgress("archived");
+      }catch(error){setMetricError(String(error));throw error;}
+    });
+  };
+  const currentMetrics=metrics?.results.find(item=>item.id===run.id);
+  const fmt=(v:number|null|undefined)=>v==null?"—":v.toPrecision(5);
+  const [windowMode,setWindowMode]=useState<"pair"|"reference"|"independent"|"manual">("pair");
+  const pairPeak=layout==="batch"?Math.max(...Object.values(comparison.peaks)):Math.max(comparison.peaks.reference,comparison.peaks[run.id]);
+  const [manualLow,setManualLow]=useState("0");
+  const [manualHigh,setManualHigh]=useState(String(pairPeak));
+  const low=Number(manualLow),high=Number(manualHigh);
+  const validManual=manualLow.trim()!==""&&manualHigh.trim()!==""&&Number.isFinite(low)&&Number.isFinite(high)&&high>low;
+  const shared:[number,number]=windowMode==="manual"&&validManual?[low,high]:[0,windowMode==="reference"?record.display_peak:pairPeak];
+  const simClim:[number,number]=windowMode==="independent"?[0,comparison.peaks[run.id]]:shared;
+  const refClim:[number,number]=windowMode==="independent"?[0,comparison.peaks.reference]:shared;
+  const content=<section aria-label="Prepared comparison" role={expanded?"dialog":undefined} aria-modal={expanded?true:undefined} className={"ds ds-review"+(expanded?" ds-review-expanded":"")}>
+    <small>Comparison prepared · Reference contrast confirmed by user: {record.contrast_confirmed_by_user} · {w} × {h} × {d} · {record.spacing.map(v=>v.toFixed(2)).join(" × ")} mm · common grid coverage {record.valid_grid_percent.toFixed(1)}%</small>
+    <div className="ds-review-toolbar">
+      <label>Simulation acquisition<select aria-label="Comparison acquisition" value={selected} onChange={e=>setSelected(e.target.value)}>{record.images.slice(1).map(image=><option key={image.id} value={image.id}>{image.label} · {image.id}</option>)}</select></label>
+      <label>Comparison layout<select value={layout} onChange={e=>setLayout(e.target.value as typeof layout)}><option value="pair">2 × 1</option><option value="single">1 image</option><option value="batch">Batch grid</option></select></label>
+      {layout==="single"&&<label>Image<select value={solo} onChange={e=>setSolo(e.target.value as typeof solo)}><option value="simulation">Simulation</option><option value="reference">Reference</option></select></label>}
+      <button type="button" onClick={()=>setExpanded(v=>!v)}>{expanded?"Exit expanded comparison":"Expand comparison"}</button>
+    </div>
+    <div className="ds-review-toolbar">
+      <button type="button" disabled={!!busy} onClick={evaluate}>{busy==="Computing comparison metrics"?"Computing metrics…":"Compute quantitative metrics"}</button>
+      <button type="button" disabled={!!busy} onClick={openMetrics}>Open saved metrics…</button>
+      {metrics&&<button type="button" aria-pressed={reportVisible} onClick={()=>setReportVisible(v=>!v)}>{reportVisible?"Return to images":"Batch metrics and ranking"}</button>}
+      {metrics&&<button type="button" disabled={!!busy||!rankingMetric} onClick={exportBaseline}>{busy==="Exporting baseline archive"?"Exporting archive…":"Export baseline archive…"}</button>}
+      {metrics&&<label>Comparison view<select aria-label="Comparison view" value={residualMode} onChange={e=>setResidualMode(e.target.value as typeof residualMode)}><option value="images">Images</option><option value="signed">Signed residual</option><option value="absolute">Absolute residual</option></select></label>}
+    </div>
+    {metricError&&<p role="alert">{metricError}</p>}
+    {exportPath&&<p role="status">Baseline archive saved to {exportPath}</p>}
+    {reportVisible&&metrics?<div className="ds-batch-report" role="region" aria-label="Batch metrics ranking">
+      <div className="ds-review-toolbar"><label>Rank by<select aria-label="Rank by metric" value={rankingMetric} onChange={e=>setRankingMetric(e.target.value)}>{rankableMetrics(metrics.results).map(name=><option key={name}>{name}</option>)}</select></label>
+      <small>{metricDirection(rankingMetric)==="higher"?"Higher is better":metricDirection(rankingMetric)==="absolute-delta"?"Smallest absolute difference from measured reference":metricDirection(rankingMetric)==="absolute-paired"?"Smallest absolute paired value":"Lower is better"} · no composite score</small></div>
+      <div style={{overflowX:"auto"}}><table className="ds-metric-table"><thead><tr><th>Rank</th><th>Acquisition</th><th>Reference</th><th>Simulation</th><th>Delta</th><th>Paired</th><th>Ranking value</th></tr></thead><tbody>{rankRuns(metrics.results,rankingMetric).map(entry=><tr key={entry.run.id}><td>{entry.rank??"—"}</td><td><button type="button" onClick={()=>{setSelected(entry.run.id);setLayout("pair");setReportVisible(false);}}>{entry.run.label} · {entry.run.id}</button></td><td>{fmt(entry.row?.reference)}</td><td>{fmt(entry.row?.simulation)}</td><td>{fmt(entry.row?.delta)}</td><td>{fmt(entry.row?.paired)}</td><td>{fmt(entry.score)} {entry.row?.unit}</td></tr>)}</tbody></table></div>
+      <h3>Comparable results across acquisitions</h3>
+      <div style={{overflowX:"auto"}}><table className="ds-metric-table"><thead><tr><th>Metric</th><th>Unit</th><th>Reference</th>{metrics.results.map(item=><th key={item.id}>{item.label}<small>{item.id}</small></th>)}</tr></thead><tbody>{rankableMetrics(metrics.results).map(name=>{
+        const first=metrics.results[0].rows.find(m=>m.metric===name);
+        return <tr key={name}><td>{name}</td><td>{first?.unit}</td><td>{fmt(first?.reference)}</td>{metrics.results.map(item=>{const row=item.rows.find(m=>m.metric===name);return <td key={item.id}>{fmt(row?.simulation??row?.paired)}</td>;})}</tr>;
+      })}</tbody></table></div>
+      <small className="ds-output-path">Saved metrics: {metrics.folder}</small>
+    </div>:<>
+    {currentMetrics&&<details className="ds-metadata ds-individual-metrics"><summary>Quantitative metrics · {currentMetrics.label}</summary>
+      <p>Computed from saved float volumes within the common brain mask. Delta = simulation − reference. Dashes mean not available or not applicable.</p>
+      <div style={{overflowX:"auto"}}><table className="ds-metric-table"><thead><tr><th>Metric</th><th>Unit</th><th>Reference</th><th>Simulation</th><th>Delta</th><th>Paired</th></tr></thead><tbody>{currentMetrics.rows.map(metric=><tr key={metric.metric} title={metric.note}><td>{metric.metric}{metric.note&&<small>{metric.note}</small>}</td><td>{metric.unit}</td><td>{fmt(metric.reference)}</td><td>{fmt(metric.simulation)}</td><td>{fmt(metric.delta)}</td><td>{fmt(metric.paired)}</td></tr>)}</tbody></table></div>
+      <small className="ds-output-path">Saved metrics: {metrics?.folder}</small>
+    </details>}
+    <div className="ds-review-toolbar">
+      <label>Display window<select aria-label="Comparison display window" value={windowMode} onChange={e=>setWindowMode(e.target.value as typeof windowMode)}>
+        <option value="pair">Shared auto (both images)</option><option value="reference">Reference-derived shared</option><option value="independent">Independent auto (inspection only)</option><option value="manual">Manual shared CLim</option></select></label>
+      {windowMode==="manual"&&<><label>CLim minimum<input aria-label="CLim minimum" type="number" step="any" value={manualLow} onChange={e=>setManualLow(e.target.value)}/></label><label>CLim maximum<input aria-label="CLim maximum" type="number" step="any" value={manualHigh} onChange={e=>setManualHigh(e.target.value)}/></label></>}
+      <small>{windowMode==="independent"?"Independent display scales; do not compare brightness quantitatively.":windowMode==="manual"&&!validManual?"Invalid CLim; showing shared auto.":("Shared CLim "+shared[0].toPrecision(3)+" – "+shared[1].toPrecision(3))} · display only</small>
+    </div>
+    <details className="ds-metadata"><summary>Normalization and common tissue ROI</summary>
+      <p>Same eroded cerebral WM ROI for every volume: {record.wm_voxels} voxels. Brain evaluation mask: {record.brain_voxels} voxels. Each volume is divided by its own positive WM median; no histogram matching or resolution matching.</p>
+      <p>Simulation CLim: {simClim.map(x=>x.toPrecision(4)).join(" – ")}; reference CLim: {refClim.map(x=>x.toPrecision(4)).join(" – ")}. Metrics use saved floating-point volumes and masks, not display settings.</p>
+      {record.images.map(image=><p key={image.id}>{image.label} · {image.id}: raw WM median {image.wm_median.toPrecision(5)}</p>)}
+    </details>
+    {layout==="batch"&&<div className="ds-row"><small>Batch page {batchPage+1} of {Math.ceil((record.images.length-1)/4)} · reference repeats on every page</small><button type="button" disabled={batchPage===0} onClick={()=>setBatchPage(p=>p-1)}>Previous runs</button><button type="button" disabled={(batchPage+1)*4>=record.images.length-1} onClick={()=>setBatchPage(p=>p+1)}>Next runs</button></div>}
+    <div className={"ds-comparison ds-review-grid ds-review-"+layout} onWheel={e=>setSlice(s=>Math.min(d-1,Math.max(0,s+Math.sign(e.deltaY))))}>
+      {layout==="batch"&&<><ReviewTile label="Measured reference · normalized" data={pixels.reference} clim={windowMode==="independent"?[0,comparison.peaks.reference]:shared} w={w} h={h} slice={slice} ratio={ratio}/>{record.images.slice(1+batchPage*4,5+batchPage*4).map(image=><div className="ds-batch-tile" key={image.id}>{residualMode!=="images"&&metrics&&residuals[image.id]?<ResidualTile data={residuals[image.id][residualMode]} signed={residualMode==="signed"} peak={metrics.residual_display_peak} w={w} h={h} slice={slice} ratio={ratio}/>:<ReviewTile label={"Simulated "+image.label} data={pixels[image.id]} clim={windowMode==="independent"?[0,comparison.peaks[image.id]]:shared} w={w} h={h} slice={slice} ratio={ratio}/>}<small title={image.id}>{image.id}</small></div>)}</>}
+      {layout!=="batch"&&(layout==="pair"||solo==="simulation")&&(residualMode!=="images"&&metrics&&residuals[run.id]?<ResidualTile data={residuals[run.id][residualMode]} signed={residualMode==="signed"} peak={metrics.residual_display_peak} w={w} h={h} slice={slice} ratio={ratio}/>:<ReviewTile label={"Simulated "+run.label} data={pixels[run.id]} clim={simClim} w={w} h={h} slice={slice} ratio={ratio}/>)}
+      {layout!=="batch"&&(layout==="pair"||solo==="reference")&&<ReviewTile label="Measured reference · normalized" data={pixels.reference} clim={refClim} w={w} h={h} slice={slice} ratio={ratio}/>}
+    </div>
+    <label>Comparison slice {slice+1} of {d}<input aria-label="Prepared comparison slice" type="range" min={1} max={d} value={slice+1} onChange={e=>setSlice(+e.target.value-1)}/></label>
+    <small className="ds-output-path">Saved comparison: {record.folder}</small>
+    </>}
+  </section>;
+  return expanded?createPortal(content,document.body):content;
+}
+
+function ValidationPreview({subject,reference,busy,dirty,task,onRegistration,onProgress}:{
+  subject:string;reference?:Scan;busy:string;dirty:boolean;
+  task:(label:string,action:()=>Promise<void>)=>Promise<void>;
+  onRegistration:(result:RegistrationResult|undefined)=>void;
+  onProgress:(progress:ValidationProgress)=>void;
+}) {
+  const [history,setHistory]=useState<AcquisitionHistory>();
+  const [selected,setSelected]=useState<string[]>([]);
+  const [registration,setRegistration]=useState<RegistrationResult>();
+  const [registered,setRegistered]=useState<Scan>();
+  const [review,setReview]=useState<ReviewImages>();
+  const [comparison,setComparison]=useState<ComparisonData>();
+  const [confirmed,setConfirmed]=useState(false);
+  const [showComparison,setShowComparison]=useState(false);
+  const positions=useRef(new Map<string,number>());
+  const disabled=Boolean(!subject||busy||dirty||!reference);
+  const clear=()=>{setRegistration(undefined);setRegistered(undefined);setReview(undefined);setComparison(undefined);setConfirmed(false);setShowComparison(false);onRegistration(undefined);onProgress("pending");};
+  const refresh=()=>void task("Finding saved acquisitions",async()=>{
+    const result=await invoke<AcquisitionHistory>("reference_validation",{subject,runs:null});
+    setHistory(result);setSelected([]);clear();
+  });
+  async function loadReview(path:string){
+    const record=await invoke<ReviewRecord>("reference_validation",{subject,runs:null,review:path});
+    const [fixed,before,after]=await Promise.all([readFile(record.files.fixed),readFile(record.files.before),readFile(record.files.after)]);
+    const n=record.shape.reduce((a,b)=>a*b,1);
+    if([fixed,before,after].some(bytes=>bytes.length!==n))throw Error("Invalid review preview dimensions.");
+    setReview({record,fixed,before,after});setRegistration(record.registration);setSelected(record.registration.selected_runs);onRegistration(record.registration);
+  }
+  const reopenReview=()=>void task("Reviewing saved registration",async()=>{
+    const path=await open({multiple:false,filters:[{name:"Registration JSON",extensions:["json"]}]});
+    if(typeof path!=="string")return;
+    clear();await loadReview(path);
+  });
+  async function loadComparison(record:PreparedComparison){
+    const images=await Promise.all(record.images.map(async image=>{
+      const data=await readComparisonFloat(await readFile(await join(record.folder,image.normalized)),record.shape);
+      return [image.id,data] as const;
+    }));
+    setComparison({record,pixels:Object.fromEntries(images),peaks:Object.fromEntries(images.map(([id,data])=>[id,comparisonDisplayPeak(data)]))});setShowComparison(true);onProgress("comparison");
+  }
+  const prepareComparison=()=>void task("Preparing comparison",async()=>{
+    if(!registration||!reference||!confirmed)return;
+    await loadComparison(await invoke<PreparedComparison>("reference_validation",{subject,runs:null,prepare:await join(registration.folder,"registration.json"),contrast:reference.contrast}));
+  });
+  const openComparison=()=>void task("Opening saved comparison",async()=>{
+    const path=await open({multiple:false,filters:[{name:"Comparison JSON",extensions:["json"]}]});
+    if(typeof path!=="string")return;
+    clear();await loadComparison(await invoke<PreparedComparison>("reference_validation",{subject,runs:null,comparison:path}));
+  });
+  const register=()=>void task("Registering reference",async()=>{
+    clear();
+    const result=await invoke<RegistrationResult>("reference_validation",{subject,runs:selected});
+    const scan=await load(result.reference_path);
+    setRegistered(scan);setRegistration(result);onRegistration(result);
+    await loadReview(await join(result.folder,"registration.json"));
+  });
+  return <>
+    <small>Saved acquisitions are discovered in the subject directory. Select one or more runs on the same physical grid. Registration uses the original anatomical input, not a simulation level.</small>
+    <div className="ds-row">
+      <button type="button" disabled={disabled} onClick={refresh}>Find saved acquisitions</button>
+      <button type="button" disabled={disabled||!selected.length} onClick={register}>Register reference</button>
+      <button type="button" disabled={disabled} onClick={reopenReview}>Open saved registration…</button>
+      <button type="button" disabled={disabled} onClick={openComparison}>Open saved comparison…</button>
+    </div>
+    {history&&<details open={!review}><summary>Saved acquisitions · {selected.length} selected</summary><div className="ds-validation-runs">
+      {history.runs.length===0&&<p>No compatible reconstructed acquisitions found.</p>}
+      {history.runs.map(run=><label key={run.run}>
+        <input type="checkbox" checked={selected.includes(run.run)} disabled={disabled} onChange={e=>{setSelected(prev=>e.target.checked?[...prev,run.run]:prev.filter(id=>id!==run.run));clear();}}/>
+        {run.level} · {run.field_mT} mT · {run.matrix} × {run.matrix} × {run.slices} · TR {run.tr_ms??"?"} ms · TE {run.te_ms??"?"} ms
+        <small className="ds-output-path">{run.folder}</small>
+      </label>)}
+      {history.skipped.length>0&&<details><summary>{history.skipped.length} skipped acquisitions</summary>{history.skipped.map(run=><p key={run.run}>{run.run}: {run.reason}</p>)}</details>}
+    </div></details>}
+    {registration&&<div className="ds-row">
+      <label><input type="checkbox" checked={confirmed} disabled={disabled} onChange={e=>setConfirmed(e.target.checked)}/> I confirm alignment was reviewed and selected acquisitions match reference contrast ({reference?.contrast}).</label>
+      <button type="button" disabled={disabled||!confirmed} onClick={prepareComparison}>Prepare quantitative comparison</button>
+    </div>}
+    {comparison&&review&&<div className="ds-row"><button type="button" aria-pressed={!showComparison} onClick={()=>setShowComparison(false)}>Registration review</button><button type="button" aria-pressed={showComparison} onClick={()=>setShowComparison(true)}>Prepared comparison</button></div>}
+    {comparison&&<div style={{display:showComparison?"contents":"none"}}><PreparedComparisonPreview key={comparison.record.run} comparison={comparison} subject={subject} busy={busy} task={task} onProgress={onProgress}/></div>}
+    {comparison&&showComparison?null:review?<><small>Registered reference · {review.record.registration.selected_runs.length} selected runs · Review alignment before validation metrics</small>
+      <RegistrationReview key={review.record.folder} review={review}/>
+      <small className="ds-output-path">Saved review: {review.record.folder}</small>
+    </>:registration&&registered?<><small>Registered reference · {registration.selected_runs.length} selected runs · Review alignment before validation metrics</small>
+      <Preview key={registration.run} scan={registered} positions={positions.current} opacity={0}/>
+      <small className="ds-output-path">Saved registration: {registration.folder}</small>
+    </>:<div className="mrzero-placeholder">{busy==="Registering reference"?"Registering measured reference…":"Select saved acquisitions and register the reference. No MRZero rerun required."}</div>}
+  </>;
 }

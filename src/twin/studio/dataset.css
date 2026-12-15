@@ -189,3 +189,66 @@
 .ds-metadata dl div { border-bottom: 1px solid var(--theme-border,#363640); }
 .ds-metadata dt { font-weight:600; font-size:11px; }
 .ds-metadata dd { margin:0; font-size:12px; }
+
+/* Full acquisition paths must be readable and selectable in batch mode. */
+.ds-output-path, .ds-comparison-tile > small.ds-output-path {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  user-select: text;
+  text-overflow: clip;
+  overflow: visible;
+}
+
+.ds-validation-runs { max-height: 180px; overflow: auto; flex: 0 0 auto; }
+.ds-validation-runs label { display: block; padding: 5px; border-bottom: 1px solid var(--theme-border,#363640); }
+.ds-validation-runs label small { display: block; margin-left: 20px; }
+
+/* Review layouts allocate image space without changing the sampling grid. */
+.ds.ds-review {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  min-height: 0;
+  min-width: 0;
+  gap: 6px;
+}
+.ds-review-toolbar {
+  display: flex;
+  align-items: end;
+  gap: 8px;
+  flex-wrap: wrap;
+  flex: 0 0 auto;
+}
+.ds-review-toolbar label { flex: 0 1 auto; min-width: 100px; }
+.ds-review-toolbar select { margin: 2px 0 0; padding: 4px 8px; }
+.ds-review-toolbar button { margin-left: auto; }
+.ds-review-grid.ds-review-single { grid-template-columns: minmax(0,1fr); grid-template-rows: minmax(0,1fr); }
+.ds-review-grid.ds-review-pair { grid-template-columns: repeat(2,minmax(0,1fr)); grid-template-rows: minmax(0,1fr); }
+.ds.ds-review-expanded {
+  position: fixed;
+  inset: 12px;
+  z-index: 10000;
+  padding: 16px;
+  color: var(--theme-text,#eeeef2);
+  background: var(--theme-bg,#030303);
+  --inspect-label: var(--theme-muted,#a8a8b3);
+  border: 1px solid var(--theme-border,#363640);
+  border-radius: 9px;
+  box-shadow: 0 0 0 100vmax rgba(0,0,0,.7);
+}
+.ds-review > .ds-row label { min-width: 0; }
+.ds-review > .ds-row select { margin: 2px 0; }
+
+.ds-metric-table { border-collapse:collapse; width:100%; font-size:11px; }
+.ds-metric-table th,.ds-metric-table td { text-align:right; padding:4px 6px; border-bottom:1px solid var(--theme-border,#363640); }
+.ds-metric-table th:first-child,.ds-metric-table td:first-child { text-align:left; }
+.ds-metric-table td small { display:block; font-size:10px; }
+
+.ds-batch-report { flex:1 1 0; min-height:0; overflow:auto; padding:4px; }
+.ds-batch-report th { white-space:nowrap; }
+.ds-batch-report th small { display:block; max-width:160px; overflow:hidden; text-overflow:ellipsis; font-weight:normal; }
+.ds .ds-individual-metrics[open] { max-height:min(19vh,160px); flex:0 1 auto; overflow:auto; }
+.ds-review-batch { grid-template-columns:repeat(3,minmax(0,1fr)); grid-template-rows:repeat(2,minmax(0,1fr)); }
+.ds-batch-tile { display:flex; flex-direction:column; min-width:0; min-height:0; }
+.ds-batch-tile > .ds-comparison-tile { flex:1; }
+.ds-batch-tile > small { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }

@@ -6,14 +6,14 @@ import { simulateSubjectMr0, inspectSubjectMr0 } from "../mri/api";
 import { DEFAULT_SCANNER_HARDWARE } from "../../desktop/dtamRuntime";
 import { AcquisitionStudio } from "./StudioApplication";
 import { ProjectPersistence, flushProject } from "./ProjectPersistence";
-import { open } from "@tauri-apps/plugin-dialog";
+import { open, save } from "@tauri-apps/plugin-dialog";
 import { saveProjectState } from "./projectStorage";
 const disk = new Map<string, Uint8Array>();
 const doc = "/records/subject.json";
 const first = "/3T/sub_T1.nii",
   second = "/64mT/sub_T2.nii";
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
-vi.mock("@tauri-apps/plugin-dialog", () => ({ open: vi.fn() }));
+vi.mock("@tauri-apps/plugin-dialog", () => ({ open: vi.fn(), save: vi.fn() }));
 vi.mock("@tauri-apps/api/path", () => ({
   join: async (...names: string[]) => names.join("/"),
 }));
@@ -276,7 +276,7 @@ function activeTab(name:string){
   for(const n of ["Input","Reference","Simulation"])
     expect(tab(n)).toHaveAttribute("aria-pressed",String(n===name));
 }
-it("keeps exactly three tabs and never presents analytical signal as simulation",async()=>{
+it("keeps separate dataset tabs and never presents analytical signal as simulation",async()=>{
   seedSegmentation();
   vi.mocked(invoke).mockImplementation(async(command)=>{
     if(command==="build_tissue_model"){seedModel();return modelRun;}
@@ -444,6 +444,12 @@ it("runs all available levels sequentially and displays a synchronized compariso
   expect(screen.getByLabelText("Simulation result")).toHaveValue("all");
   for(const level of ["L0","L1","L2","L3"])expect(screen.getByLabelText(level+" reconstructed image")).toBeInTheDocument();
   expect(screen.getByText(/shared intensity window 0–4.000/)).toBeInTheDocument();
+  const locations=screen.getByRole("region",{name:"Acquisition output locations"});
+  for(const level of ["L0","L1","L2","L3"]){
+    expect(within(locations).getByText("/records/"+level)).toBeInTheDocument();
+    expect(screen.getByText("Saved: /records/"+level)).toBeInTheDocument();
+  }
+
   fireEvent.change(screen.getByLabelText("Comparison slice"),{target:{value:"8"}});
   expect(screen.getByText("Shared slice 8 of 8")).toBeInTheDocument();
   expect(workflowStep("Simulate acquisition")).toHaveAttribute("data-state","complete");
@@ -477,6 +483,33 @@ it("shows adjacent JSON metadata independently for anatomy and reference",async(
   fireEvent.click(tab("Reference"));
   expect(screen.getByText(/Reference metadata · TR: 5500 ms · TE: 87 ms · Echo train length: 32/)).toBeInTheDocument();
 });
+it("warns about missing acquisition metadata on both input and reference",async()=>{
+  render(<AcquisitionStudio projectName="A"/>);
+  await opened();
+  const input=screen.getByText(/Input metadata · TR: Not available/);
+  expect(input).toHaveTextContent("Acquisition details incomplete");
+  fireEvent.click(input);
+  expect(screen.getByRole("note")).toHaveTextContent("TR, TE, Echo train length");
+  expect(screen.getByRole("note")).toHaveTextContent("associated published literature");
+  expect(screen.getByRole("note")).toHaveTextContent("meaningful comparisons with measured low-field MRI");
+  fireEvent.click(tab("Reference"));
+  const reference=screen.getByText(/Reference metadata · TR: Not available/);
+  fireEvent.click(reference);
+  expect(screen.getByRole("note")).toHaveTextContent("TR, TE, Echo train length");
+});
+it("reports only missing basics and does not warn when TR, TE and ETL are available",async()=>{
+  disk.set("/3T/sub_T1.json",new TextEncoder().encode(JSON.stringify({RepetitionTime:2.3,EchoTime:.003})));
+  disk.set("/64mT/sub_T2.json",new TextEncoder().encode(JSON.stringify({RepetitionTime:5.5,EchoTime:.087,EchoTrainLength:32})));
+  render(<AcquisitionStudio projectName="A"/>);
+  await opened();
+  fireEvent.click(screen.getByText(/Input metadata · TR: 2300 ms/));
+  expect(screen.getByRole("note")).toHaveTextContent("Acquisition metadata incomplete: Echo train length.");
+  fireEvent.click(tab("Reference"));
+  const ref=screen.getByText(/Reference metadata · TR: 5500 ms/);
+  expect(ref).not.toHaveTextContent("Acquisition details incomplete");
+  fireEvent.click(ref);
+  expect(screen.queryByText("Acquisition metadata incomplete:")).not.toBeInTheDocument();
+});
 it("accepts 25 partitions and nondivisible echo trains, but blocks oversized volume before dispatch",async()=>{
   scannerMock.field=.064;seedSegmentation();seedModel();
   render(<AcquisitionStudio projectName="A"/>);
@@ -488,4 +521,139 @@ it("accepts 25 partitions and nondivisible echo trains, but blocks oversized vol
   expect(screen.getByRole("button",{name:"Run simulation"})).toBeDisabled();
   expect(screen.getByText(/current resource guard is 1,048,576/)).toBeInTheDocument();
   expect(simulateSubjectMr0).not.toHaveBeenCalled();
+});
+
+it("discovers saved runs and registers a selected batch without rerunning MRZero",async()=>{
+  const runs=["L0","L1","L2","L3"].map(level=>({run:"acquisition-"+level,level,folder:"/records/acquisition-"+level,matrix:128,slices:40,field_mT:64,te_ms:208.4,tr_ms:2000}));
+  const registered="/records/registration-test/registered_reference.nii.gz";
+  disk.set(registered,new Uint8Array([3]));
+  vi.mocked(invoke).mockImplementation(async(command,args)=>{
+    if(command==="reference_validation"){
+      const requested=(args as {runs:string[]|null;review?:string})?.runs;
+      if((args as {exportReport?:unknown}).exportReport)return {path:"/exports/baseline.zip"};
+      if((args as {metrics?:string;savedMetrics?:string}).metrics||(args as {savedMetrics?:string}).savedMetrics){
+        const results=runs.map((r,i)=>({id:r.run,label:r.level,rows:[{metric:"NRMSE",unit:"%",reference:null,simulation:null,delta:null,paired:12-i,note:"Test"}],signed:r.run+"_signed.nii.gz",absolute:r.run+"_absolute.nii.gz"}));
+        for(const result of results)for(const name of [result.signed,result.absolute]){
+          const source=disk.get("/comparison/"+result.id+"_normalized.nii.gz")!;
+          disk.set("/metrics/"+name,source);
+        }
+        return {folder:"/metrics",comparison_folder:"/comparison",residual_display_peak:4,results};
+      }
+      if((args as {prepare?:string;comparison?:string}).prepare||(args as {comparison?:string}).comparison){
+        const images=[{id:"reference",label:"Measured reference",wm_median:2,preview:"reference.u8",normalized:"reference_normalized.nii.gz"},...runs.map(r=>({id:r.run,label:r.level,wm_median:1,preview:r.run+".u8",normalized:r.run+"_normalized.nii.gz"}))];
+        for(const image of images){
+          const b=new Uint8Array(384),v=new DataView(b.buffer);
+          v.setInt32(0,348,true);[3,2,2,2,1,1,1,1].forEach((x,i)=>v.setInt16(40+2*i,x,true));
+          v.setInt16(70,16,true);v.setInt16(72,32,true);v.setFloat32(108,352,true);v.setFloat32(112,1,true);
+          b.set([110,43,49,0],344);
+          for(let i=0;i<8;i++)v.setFloat32(352+4*i,image.id==="reference"?1:4,true);
+          disk.set("/comparison/"+image.normalized,b);
+        }
+        return {folder:"/comparison",run:"comparison-test",shape:[2,2,2],spacing:[2,1,1],valid_grid_percent:100,brain_voxels:7,wm_voxels:3,display_peak:2,contrast_confirmed_by_user:"T2w",images};
+      }
+      const registration={run:"registration-test",folder:"/records/registration-test",reference_path:registered,selected_runs:runs.map(r=>r.run),status:"review required"};
+      if((args as {review?:string}).review){
+        const files={fixed:"/review/fixed.u8",before:"/review/before.u8",after:"/review/after.u8"};
+        for(const path of Object.values(files))disk.set(path,new Uint8Array(8));
+        return {registration,folder:"/review",shape:[2,2,2],spacing:[2,1,1],rotation_xyz_deg:[0,0,0],center_displacement_mm:[1,2,3],reference_fov_before_percent:80,reference_fov_after_percent:90,files};
+      }
+      if(requested===null)return {runs,skipped:[]};
+      return registration;
+    }
+    throw Error("Unexpected native command "+command);
+  });
+  render(<AcquisitionStudio projectName="A"/>);
+  await opened();
+  fireEvent.click(tab("Validation"));
+  click("Find saved acquisitions");
+  await screen.findByText("/records/acquisition-L0");
+  for(const level of ["L0","L1","L2","L3"])fireEvent.click(screen.getByRole("checkbox",{name:new RegExp(level+" · 64 mT")}));
+  click("Register reference");
+  await screen.findByLabelText("Anatomical overlay");
+  expect(screen.getByLabelText("Reference before registration")).toBeInTheDocument();
+  expect(screen.getByLabelText("Reference after registration")).toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText("Review slice"),{target:{value:"1"}});
+  expect(screen.getByLabelText("Review slice")).toHaveValue("1");
+  expect(screen.getByLabelText("Fixed anatomy")).toHaveStyle({aspectRatio:"2"});
+  fireEvent.change(screen.getByLabelText("Review image layout"),{target:{value:"pair"}});
+  expect(screen.getByLabelText("Fixed anatomy")).toBeInTheDocument();
+  expect(screen.getByLabelText("Reference after registration")).toBeInTheDocument();
+  expect(screen.queryByLabelText("Reference before registration")).toBeNull();
+  fireEvent.change(screen.getByLabelText("Review image pair"),{target:{value:"before-after"}});
+  expect(screen.getByLabelText("Reference before registration")).toBeInTheDocument();
+  expect(screen.queryByLabelText("Fixed anatomy")).toBeNull();
+  fireEvent.change(screen.getByLabelText("Review image layout"),{target:{value:"single"}});
+  fireEvent.change(screen.getByLabelText("Review image"),{target:{value:"overlay"}});
+  expect(screen.getByLabelText("Anatomical overlay")).toBeInTheDocument();
+  expect(screen.queryByLabelText("Reference after registration")).toBeNull();
+  click("Expand image review");
+  expect(screen.getByRole("dialog",{name:"Registration image review"})).toBeInTheDocument();
+  expect(screen.getByLabelText("Review slice")).toHaveValue("1");
+  fireEvent.keyDown(window,{key:"Escape"});
+  expect(screen.queryByRole("dialog",{name:"Registration image review"})).toBeNull();
+  expect(screen.getByLabelText("Review slice")).toHaveValue("1");
+  fireEvent.change(screen.getByLabelText("Review image layout"),{target:{value:"four"}});
+  vi.mocked(open).mockResolvedValueOnce("/records/registration-test/registration.json");
+  click("Open saved registration…");
+  await screen.findByLabelText("Anatomical overlay");
+  expect(invoke).toHaveBeenCalledWith("reference_validation",{subject:doc,runs:null,review:"/records/registration-test/registration.json"});
+  expect(screen.getByRole("button",{name:"Prepare quantitative comparison"})).toBeDisabled();
+  fireEvent.click(screen.getByLabelText(/I confirm alignment was reviewed/));
+  click("Prepare quantitative comparison");
+  await screen.findByLabelText("Measured reference · normalized");
+  expect(screen.getByLabelText("Simulated L0")).toBeInTheDocument();
+  expect(screen.getByText(/Shared CLim 0.00 – 4.00/)).toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText("Comparison display window"),{target:{value:"manual"}});
+  fireEvent.change(screen.getByLabelText("CLim maximum"),{target:{value:"8"}});
+  expect(screen.getByText(/Shared CLim 0.00 – 8.00/)).toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText("Comparison display window"),{target:{value:"independent"}});
+  expect(screen.getByText(/Independent display scales/)).toBeInTheDocument();
+
+  fireEvent.change(screen.getByLabelText("Comparison acquisition"),{target:{value:"acquisition-L3"}});
+  expect(screen.getByLabelText("Simulated L3")).toBeInTheDocument();
+  click("Compute quantitative metrics");
+  await screen.findByText("Quantitative metrics · L3");
+  expect(workflowStep("Validate reference")).toHaveAttribute("data-state","complete");
+  expect(workflowStep("Validate reference")).toHaveTextContent("Metrics ready");
+  expect(invoke).toHaveBeenCalledWith("reference_validation",{subject:doc,runs:null,metrics:"/comparison/comparison.json"});
+  fireEvent.change(screen.getByLabelText("Comparison view"),{target:{value:"signed"}});
+  expect(screen.getByLabelText("Signed residual (simulation − reference)")).toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText("Comparison view"),{target:{value:"absolute"}});
+  expect(screen.getByLabelText("Absolute residual")).toBeInTheDocument();
+  click("Batch metrics and ranking");
+  const ranking=screen.getByRole("region",{name:"Batch metrics ranking"});
+  expect(within(ranking).getByLabelText("Rank by metric")).toHaveValue("NRMSE");
+  expect(within(ranking).getAllByRole("button")[0]).toHaveTextContent("L3");
+  vi.mocked(save).mockResolvedValueOnce("/exports/baseline.zip");
+  click("Export baseline archive…");
+  await screen.findByText("Baseline archive saved to /exports/baseline.zip");
+  expect(workflowStep("Validate reference")).toHaveAttribute("data-state","complete");
+  expect(workflowStep("Validate reference")).toHaveTextContent("Baseline archive saved");
+  expect(invoke).toHaveBeenCalledWith("reference_validation",{
+    subject:doc,exportReport:{metricsPath:"/metrics/metrics.json",destination:"/exports/baseline.zip",metric:"NRMSE",direction:"lower",slice:1},
+  });
+  expect(screen.queryByLabelText("Absolute residual")).toBeNull();
+  fireEvent.click(within(ranking).getAllByRole("button")[0]);
+  expect(screen.getByLabelText("Absolute residual")).toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText("Comparison view"),{target:{value:"images"}});
+  fireEvent.change(screen.getByLabelText("Comparison layout"),{target:{value:"batch"}});
+  for(const l of ["L0","L1","L2","L3"])expect(screen.getByLabelText("Simulated "+l)).toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText("Comparison layout"),{target:{value:"pair"}});
+  vi.mocked(open).mockResolvedValueOnce("/metrics/metrics.json");
+  click("Open saved metrics…");
+  await waitFor(()=>expect(invoke).toHaveBeenCalledWith("reference_validation",{subject:doc,runs:null,savedMetrics:"/metrics/metrics.json"}));
+
+  await waitFor(()=>expect(workflowStep("Validate reference")).toHaveTextContent("Metrics ready"));
+
+  fireEvent.change(screen.getByLabelText("Prepared comparison slice"),{target:{value:"1"}});
+  expect(screen.getByLabelText("Prepared comparison slice")).toHaveValue("1");
+  expect(invoke).toHaveBeenCalledWith("reference_validation",{subject:doc,runs:null,prepare:"/records/registration-test/registration.json",contrast:"T2w"});
+  vi.mocked(open).mockResolvedValueOnce("/comparison/comparison.json");
+  click("Open saved comparison…");
+  await screen.findByLabelText("Measured reference · normalized");
+  expect(invoke).toHaveBeenCalledWith("reference_validation",{subject:doc,runs:null,comparison:"/comparison/comparison.json"});
+  expect(invoke).toHaveBeenCalledWith("reference_validation",{subject:doc,runs:runs.map(r=>r.run)});
+  expect(simulateSubjectMr0).not.toHaveBeenCalled();
+  expect(workflowStep("Validate reference")).toHaveAttribute("data-state","attention");
+  expect(workflowStep("Validate reference")).toHaveTextContent("Comparison ready · metrics pending");
 });

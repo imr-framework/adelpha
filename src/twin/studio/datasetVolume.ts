@@ -214,3 +214,61 @@ export function plane({ pixels, meta }: Volume, z: number) {
     }
   return rgba;
 }
+
+
+// Display-only conversion. Native plane() is L-on-left, anterior-up for
+// coded affines; scanner previews are x-fastest RAS, y increasing anteriorly.
+export function radiologicalPlane(rgba: Uint8ClampedArray, width: number, height: number) {
+  const out = new Uint8ClampedArray(rgba.length);
+  for (let y = 0; y < height; y++)
+    for (let x = 0; x < width; x++) {
+      const src = 4 * (y * width + width - 1 - x);
+      out.set(rgba.subarray(src, src + 4), 4 * (y * width + x));
+    }
+  return out;
+}
+
+export function scannerAxialPlane(values: readonly number[], width: number, height: number, slice: number, peak: number) {
+  const rgba = new Uint8ClampedArray(width * height * 4);
+  for (let y = 0; y < height; y++)
+    for (let x = 0; x < width; x++) {
+      const src = slice * width * height + (height - 1 - y) * width + width - 1 - x;
+      const v = Math.round(255 * values[src] / peak);
+      rgba.set([v, v, v, 255], 4 * (y * width + x));
+    }
+  return rgba;
+}
+
+// C3 quantitative comparison previews are rendered from saved float data,
+// not the irreversible 8-bit preview stored by the preparation worker.
+export async function readComparisonFloat(bytes: Uint8Array, shape: readonly number[]): Promise<Float32Array> {
+  const data = await unpack(bytes);
+  const buffer = data.slice().buffer as ArrayBuffer;
+  if (!isNIFTI(buffer)) throw Error("Expected normalized comparison NIfTI.");
+  const h = readHeader(buffer);
+  const n = shape.reduce((a,b)=>a*b,1);
+  if(h.dims[0]!==3 || shape.length!==3 || shape.some((size,i)=>size!==h.dims[i+1]||!Number.isInteger(size)||size<1)
+    || n>1048576 || h.datatypeCode!==16 || h.numBitsPerVoxel!==32
+    || !Number.isInteger(h.vox_offset) || h.vox_offset<(new DataView(buffer).getInt32(0,h.littleEndian)===540?544:352)
+    || h.vox_offset+4*n>data.length)throw Error("Invalid normalized comparison volume.");
+  const slope=Number.isFinite(h.scl_slope)&&h.scl_slope!==0?h.scl_slope:1;
+  const offset=h.scl_slope&&Number.isFinite(h.scl_inter)?h.scl_inter:0;
+  const view=new DataView(buffer), values=new Float32Array(n);
+  for(let i=0;i<n;i++){
+    values[i]=view.getFloat32(h.vox_offset+4*i,h.littleEndian)*slope+offset;
+    if(!Number.isFinite(values[i]))throw Error("Nonfinite normalized comparison values.");
+  }
+  return values;
+}
+export function comparisonDisplayPeak(values: Float32Array): number {
+  const sample:number[]=[];
+  for(let i=0;i<values.length;i+=Math.max(1,Math.floor(values.length/100000))){
+    const v=values[i];
+    if(Number.isFinite(v)&&v>0)sample.push(v);
+  }
+  sample.sort((a,b)=>a-b);
+  return sample.length?sample[Math.floor((sample.length-1)*.995)]||1:1;
+}
+export function displayByte(value:number, low:number, high:number):number {
+  return Math.round(255*Math.min(1,Math.max(0,(value-low)/(high-low))));
+}

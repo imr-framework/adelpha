@@ -97,6 +97,10 @@ def main(argv: list[str] | None = None) -> int:
 
     multiprocessing.freeze_support()
     raw = list(sys.argv[1:] if argv is None else argv)
+    if raw and raw[0] == "reference-validation":
+        from adelpha_runtime.reference_validation import main as validation_main
+
+        return validation_main(raw[1:])
     if raw and raw[0] == "tissue-model":
         from adelpha_runtime.tissue_properties.model import main as tissue_main
 
