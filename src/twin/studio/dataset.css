@@ -1,0 +1,254 @@
+.ds {
+  display: block;
+  font-size: 13px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.ds.mrzero-image-panel {
+  display: flex;
+  gap: 10px;
+}
+.ds fieldset {
+  padding: 0;
+  border: none;
+  margin: 0;
+  min-width: 0;
+}
+.ds-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.ds-row :is(h2, strong, label, input[type="range"]) {
+  flex: 1;
+  min-width: 0;
+}
+.ds select,
+.ds input:not([type="range"]),
+.ds button:not(.mr0-run) {
+  border: 1px solid var(--theme-border, #363640);
+  background: var(--theme-surface, #17171b);
+  color: inherit;
+  padding: 8px;
+  border-radius: 6px;
+  font: inherit;
+}
+.ds select,
+.ds input:not([type="range"]) {
+  display: block;
+  width: 100%;
+  margin: 5px 0 12px;
+}
+.ds button,
+.ds summary {
+  cursor: pointer;
+}
+.ds button[aria-pressed="true"] {
+  background: var(--theme-raised, #424052);
+}
+.ds button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.ds p,
+.ds small,
+.ds details,
+.ds li span {
+  color: var(--inspect-label);
+}
+.ds-card {
+  padding: 12px 0;
+  margin: 10px 0;
+  border-block: 1px solid var(--theme-border, #333);
+}
+.ds-card .ds-row {
+  margin: 6px 0;
+}
+.ds pre {
+  overflow: auto;
+  font-size: 11px;
+}
+.ds ol {
+  padding-left: 20px;
+  line-height: 2;
+}
+.ds li span {
+  float: right;
+}
+.ds-stage {
+  min-height: 0;
+  flex: 1;
+  display: grid;
+  place-items: center;
+  background: black;
+  container-type: size;
+}
+.ds-stage canvas {
+  max-width: 100cqw;
+  max-height: 100cqh;
+  height: auto;
+  min-width: 0;
+  min-height: 0;
+}
+.mrzero-actions > .ds {
+  width: 100%;
+}
+.ds .mr0-run {
+  width: 100%;
+  margin-top: 8px;
+}
+.ds .mr0-error {
+  color: var(--theme-danger, #ff9595);
+}
+
+/* Persistent five-stage workflow, immediately below the dataset header. */
+.ds .ds-workflow {
+  display: flex;
+  align-items: stretch;
+  flex: 0 0 auto;
+  gap: 6px;
+  margin: 0;
+  padding: 9px 0;
+  list-style: none;
+  line-height: 1.25;
+  border-block: 1px solid var(--theme-border, #363640);
+  overflow-x: auto;
+}
+.ds-workflow li {
+  flex: 1 0 105px;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  position: relative;
+}
+.ds-workflow li:not(:last-child)::after {
+  content: "";
+  flex: 1 0 6px;
+  height: 1px;
+  background: var(--theme-border, #363640);
+}
+.ds .ds-workflow li span { float: none; }
+.ds .ds-step-marker {
+  display: grid;
+  place-items: center;
+  flex: 0 0 22px;
+  width: 22px;
+  height: 22px;
+  border: 1px solid var(--theme-border, #575760);
+  border-radius: 50%;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--theme-muted, #a4a4af);
+}
+.ds .ds-step-copy { display: grid; gap: 3px; min-width: 0; }
+.ds-step-copy strong { font-size: 11px; color: var(--theme-text, #ededf2); font-weight: 600; }
+.ds-step-copy small { font-size: 10px; color: var(--theme-muted, #a4a4af); }
+.ds-workflow [data-state="complete"] .ds-step-marker {
+  color: var(--theme-success-soft, #70c691);
+  border-color: currentColor;
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
+.ds-workflow [data-state="complete"]::after { background: var(--theme-success-soft, #70c691); }
+.ds-workflow [data-state="running"] .ds-step-marker {
+  color: var(--theme-on-accent, #24212e);
+  background: var(--theme-accent, #d5c4fa);
+  border-color: var(--theme-accent, #d5c4fa);
+}
+.ds-workflow [data-state="attention"] .ds-step-marker {
+  color: var(--theme-danger, #ff9595);
+  border-color: currentColor;
+}
+.ds-workflow [data-state="unavailable"] .ds-step-marker { border-style: dashed; }
+
+.ds-comparison {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  grid-template-rows: repeat(2,minmax(0,1fr));
+  flex: 1;
+  min-height: 0;
+  gap: 8px;
+}
+.ds-comparison-tile {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  padding: 5px;
+  border: 1px solid var(--theme-border,#363640);
+  border-radius: 6px;
+  gap: 3px;
+}
+.ds-comparison-tile > small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ds-comparison-tile .ds-stage small { text-align: center; padding: 6px; }
+.ds-metadata { flex: 0 0 auto; border: 1px solid var(--theme-border,#363640); border-radius: 6px; padding: 6px 9px; }
+.ds-metadata summary { font-size: 11px; }
+.ds-metadata[open] { max-height: 220px; overflow: auto; }
+.ds-metadata dl { display:grid; grid-template-columns: repeat(auto-fit,minmax(220px,1fr)); gap: 4px 12px; margin: 5px 0; }
+.ds-metadata dl div { border-bottom: 1px solid var(--theme-border,#363640); }
+.ds-metadata dt { font-weight:600; font-size:11px; }
+.ds-metadata dd { margin:0; font-size:12px; }
+
+/* Full acquisition paths must be readable and selectable in batch mode. */
+.ds-output-path, .ds-comparison-tile > small.ds-output-path {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  user-select: text;
+  text-overflow: clip;
+  overflow: visible;
+}
+
+.ds-validation-runs { max-height: 180px; overflow: auto; flex: 0 0 auto; }
+.ds-validation-runs label { display: block; padding: 5px; border-bottom: 1px solid var(--theme-border,#363640); }
+.ds-validation-runs label small { display: block; margin-left: 20px; }
+
+/* Review layouts allocate image space without changing the sampling grid. */
+.ds.ds-review {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  min-height: 0;
+  min-width: 0;
+  gap: 6px;
+}
+.ds-review-toolbar {
+  display: flex;
+  align-items: end;
+  gap: 8px;
+  flex-wrap: wrap;
+  flex: 0 0 auto;
+}
+.ds-review-toolbar label { flex: 0 1 auto; min-width: 100px; }
+.ds-review-toolbar select { margin: 2px 0 0; padding: 4px 8px; }
+.ds-review-toolbar button { margin-left: auto; }
+.ds-review-grid.ds-review-single { grid-template-columns: minmax(0,1fr); grid-template-rows: minmax(0,1fr); }
+.ds-review-grid.ds-review-pair { grid-template-columns: repeat(2,minmax(0,1fr)); grid-template-rows: minmax(0,1fr); }
+.ds.ds-review-expanded {
+  position: fixed;
+  inset: 12px;
+  z-index: 10000;
+  padding: 16px;
+  color: var(--theme-text,#eeeef2);
+  background: var(--theme-bg,#030303);
+  --inspect-label: var(--theme-muted,#a8a8b3);
+  border: 1px solid var(--theme-border,#363640);
+  border-radius: 9px;
+  box-shadow: 0 0 0 100vmax rgba(0,0,0,.7);
+}
+.ds-review > .ds-row label { min-width: 0; }
+.ds-review > .ds-row select { margin: 2px 0; }
+
+.ds-metric-table { border-collapse:collapse; width:100%; font-size:11px; }
+.ds-metric-table th,.ds-metric-table td { text-align:right; padding:4px 6px; border-bottom:1px solid var(--theme-border,#363640); }
+.ds-metric-table th:first-child,.ds-metric-table td:first-child { text-align:left; }
+.ds-metric-table td small { display:block; font-size:10px; }
+
+.ds-batch-report { flex:1 1 0; min-height:0; overflow:auto; padding:4px; }
+.ds-batch-report th { white-space:nowrap; }
+.ds-batch-report th small { display:block; max-width:160px; overflow:hidden; text-overflow:ellipsis; font-weight:normal; }
+.ds .ds-individual-metrics[open] { max-height:min(19vh,160px); flex:0 1 auto; overflow:auto; }
+.ds-review-batch { grid-template-columns:repeat(3,minmax(0,1fr)); grid-template-rows:repeat(2,minmax(0,1fr)); }
+.ds-batch-tile { display:flex; flex-direction:column; min-width:0; min-height:0; }
+.ds-batch-tile > .ds-comparison-tile { flex:1; }
+.ds-batch-tile > small { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }

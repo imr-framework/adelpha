@@ -25,6 +25,8 @@ hiddenimports = [
     "adelpha_runtime",
     "adelpha_runtime.__main__",
     "adelpha_runtime.gateway",
+    "adelpha_runtime.synthseg",
+    "nibabel.processing",
     "adelpha_runtime.registry",
     "uvicorn.logging",
     "uvicorn.loops",
@@ -47,7 +49,7 @@ try:
 except Exception:
     pass
 
-datas = []
+datas = collect_data_files("adelpha_runtime", includes=["tissue_properties/brain/*"])
 # Keep FEM source available to the isolated external Python/Gmsh worker.
 datas.append((str(SIDECAR / "simulation" / "fem"), "simulation/fem"))
 fem_init = SIDECAR / "simulation" / "__init__.py"

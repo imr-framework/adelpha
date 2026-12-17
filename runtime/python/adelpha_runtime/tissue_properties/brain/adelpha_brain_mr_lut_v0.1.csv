@@ -1,0 +1,771 @@
+field_mT,tissue,property,value,unit,status,source_ids,evidence_ids,doi_or_url,alternative_evidence,formula,note
+47,cerebral_white_matter,T1,275,ms,field_proxy,oreilly_webb_2022,oreilly_webb_2022:50:cerebral_white_matter:T1,https://doi.org/10.1002/mrm.29009,,,Nearest verified 50 mT measurement copied to target field; not an exact-field measurement.
+47,cerebral_white_matter,T2,102,ms,field_proxy,oreilly_webb_2022,oreilly_webb_2022:50:cerebral_white_matter:T2,https://doi.org/10.1002/mrm.29009,,,Nearest verified 50 mT measurement copied to target field; not an exact-field measurement.
+47,cerebral_white_matter,T2star,,ms,missing,,,,,,No verified property value selected.
+47,cerebral_white_matter,PD,0.6217,relative_to_CSF,field_proxy,west_2013,west_2013:1500:cerebral_white_matter:PD_percent;west_2013:1500:csf:PD_percent,https://doi.org/10.1371/journal.pone.0074795,,PD=PD_tissue_percent/PD_CSF_percent,Normalized to same-study CSF. Lower fields reuse the 1.5 T ratio as an assumption; not a low-field PD measurement.
+47,cerebral_white_matter,ADC,0.0007,mm2/s,field_proxy,helenius_2002,helenius_2002:1500:cerebral_white_matter:ADC,https://pmc.ncbi.nlm.nih.gov/articles/PMC7975251/,,,"1.5 T scalar ADC transferred assuming comparable diffusion time, b-values and temperature. No target-field measurement."
+47,cerebral_white_matter,susceptibility,,ppm_relative_to_reference,missing,,,,,,No verified property value selected.
+47,cerebral_white_matter,FA,,dimensionless,missing,,,,,,No verified property value selected.
+47,cortical_gray_matter,T1,327,ms,field_proxy,oreilly_webb_2022,oreilly_webb_2022:50:cortical_gray_matter:T1,https://doi.org/10.1002/mrm.29009,,,Nearest verified 50 mT measurement copied to target field; not an exact-field measurement.
+47,cortical_gray_matter,T2,102,ms,field_proxy,oreilly_webb_2022,oreilly_webb_2022:50:cortical_gray_matter:T2,https://doi.org/10.1002/mrm.29009,,,Nearest verified 50 mT measurement copied to target field; not an exact-field measurement.
+47,cortical_gray_matter,T2star,,ms,missing,,,,,,No verified property value selected.
+47,cortical_gray_matter,PD,0.8487,relative_to_CSF,field_proxy,west_2013,west_2013:1500:cortical_gray_matter:PD_percent;west_2013:1500:csf:PD_percent,https://doi.org/10.1371/journal.pone.0074795,,PD=PD_tissue_percent/PD_CSF_percent,Normalized to same-study CSF. Lower fields reuse the 1.5 T ratio as an assumption; not a low-field PD measurement.
+47,cortical_gray_matter,ADC,0.00089,mm2/s,field_proxy,helenius_2002,helenius_2002:1500:cortical_gray_matter:ADC,https://pmc.ncbi.nlm.nih.gov/articles/PMC7975251/,,,"1.5 T scalar ADC transferred assuming comparable diffusion time, b-values and temperature. No target-field measurement."
+47,cortical_gray_matter,susceptibility,,ppm_relative_to_reference,missing,,,,,,No verified property value selected.
+47,cortical_gray_matter,FA,,dimensionless,missing,,,,,,No verified property value selected.
+47,csf,T1,3695,ms,field_proxy,oreilly_webb_2022,oreilly_webb_2022:50:csf:T1,https://doi.org/10.1002/mrm.29009,,,Nearest verified 50 mT measurement copied to target field; not an exact-field measurement.
+47,csf,T2,1584,ms,field_proxy,oreilly_webb_2022,oreilly_webb_2022:50:csf:T2,https://doi.org/10.1002/mrm.29009,,,Nearest verified 50 mT measurement copied to target field; not an exact-field measurement.
+47,csf,T2star,,ms,missing,,,,,,No verified property value selected.
+47,csf,PD,1.0,relative_to_CSF,field_proxy,west_2013,west_2013:1500:csf:PD_percent;west_2013:1500:csf:PD_percent,https://doi.org/10.1371/journal.pone.0074795,,PD=PD_tissue_percent/PD_CSF_percent,Normalized to same-study CSF. Lower fields reuse the 1.5 T ratio as an assumption; not a low-field PD measurement.
+47,csf,ADC,0.00318,mm2/s,secondary_proxy,tofts_2008,tofts_2008:unknown:csf:ADC,https://doi.org/10.1002/mrm.21456,,,"Secondary in-vivo diffusion observation, field not confirmed. Scalar diffusion proxy for CSF, not flow model."
+47,csf,susceptibility,,ppm_relative_to_reference,missing,,,,,,No verified property value selected.
+47,csf,FA,,dimensionless,missing,,,,,,No verified property value selected.
+47,deep_gray_matter,T1,327,ms,anatomical_proxy,oreilly_webb_2022,oreilly_webb_2022:50:cortical_gray_matter:T1,https://doi.org/10.1002/mrm.29009,,,Broad GM used as deep GM proxy; no region-specific low-field measurement selected.
+47,deep_gray_matter,T2,102,ms,anatomical_proxy,oreilly_webb_2022,oreilly_webb_2022:50:cortical_gray_matter:T2,https://doi.org/10.1002/mrm.29009,,,Cortical/broad GM T2 copied as provisional deep GM proxy.
+47,deep_gray_matter,T2star,,ms,missing,,,,,,No verified property value selected.
+47,deep_gray_matter,PD,0.8591,relative_to_CSF,anatomical_proxy,warntjes_2008,warntjes_2008:1500:putamen:PD_per_1000;warntjes_2008:1500:csf:PD_per_1000,https://doi.org/10.1002/mrm.21635,,884/1029,Putamen relative to CSF at 1.5 T; transferred to other field strengths.
+47,deep_gray_matter,ADC,0.00075,mm2/s,field_proxy,helenius_2002,helenius_2002:1500:deep_gray_matter:ADC,https://pmc.ncbi.nlm.nih.gov/articles/PMC7975251/,,,1.5 T basal ganglia ADC transferred as deep GM scalar proxy.
+47,deep_gray_matter,susceptibility,,ppm_relative_to_reference,missing,,,,,,No verified property value selected.
+47,deep_gray_matter,FA,,dimensionless,missing,,,,,,No verified property value selected.
+47,cerebellar_white_matter,T1,275,ms,anatomical_proxy,oreilly_webb_2022,oreilly_webb_2022:50:cerebral_white_matter:T1,https://doi.org/10.1002/mrm.29009,,,cerebral_white_matter surrogate; no verified regional estimate. Underlying status: field_proxy. Explicit opt-in required.
+47,cerebellar_white_matter,T2,102,ms,anatomical_proxy,oreilly_webb_2022,oreilly_webb_2022:50:cerebral_white_matter:T2,https://doi.org/10.1002/mrm.29009,,,cerebral_white_matter surrogate; no verified regional estimate. Underlying status: field_proxy. Explicit opt-in required.
+47,cerebellar_white_matter,T2star,,ms,missing,,,,,,Region-specific measurement not selected.
+47,cerebellar_white_matter,PD,0.6217,relative_to_CSF,anatomical_proxy,west_2013,west_2013:1500:cerebral_white_matter:PD_percent;west_2013:1500:csf:PD_percent,https://doi.org/10.1371/journal.pone.0074795,,,cerebral_white_matter surrogate; no verified regional estimate. Underlying status: field_proxy. Explicit opt-in required.
+47,cerebellar_white_matter,ADC,0.0007,mm2/s,anatomical_proxy,helenius_2002,helenius_2002:1500:cerebral_white_matter:ADC,https://pmc.ncbi.nlm.nih.gov/articles/PMC7975251/,,,cerebral_white_matter surrogate; no verified regional estimate. Underlying status: field_proxy. Explicit opt-in required.
+47,cerebellar_white_matter,susceptibility,,ppm_relative_to_reference,missing,,,,,,Region-specific measurement not selected.
+47,cerebellar_white_matter,FA,,dimensionless,missing,,,,,,Region-specific measurement not selected.
+47,cerebellar_gray_matter,T1,327,ms,anatomical_proxy,oreilly_webb_2022,oreilly_webb_2022:50:cortical_gray_matter:T1,https://doi.org/10.1002/mrm.29009,,,cortical_gray_matter surrogate; no verified regional estimate. Underlying status: field_proxy. Explicit opt-in required.
+47,cerebellar_gray_matter,T2,102,ms,anatomical_proxy,oreilly_webb_2022,oreilly_webb_2022:50:cortical_gray_matter:T2,https://doi.org/10.1002/mrm.29009,,,cortical_gray_matter surrogate; no verified regional estimate. Underlying status: field_proxy. Explicit opt-in required.
+47,cerebellar_gray_matter,T2star,,ms,missing,,,,,,Region-specific measurement not selected.
+47,cerebellar_gray_matter,PD,0.8487,relative_to_CSF,anatomical_proxy,west_2013,west_2013:1500:cortical_gray_matter:PD_percent;west_2013:1500:csf:PD_percent,https://doi.org/10.1371/journal.pone.0074795,,,cortical_gray_matter surrogate; no verified regional estimate. Underlying status: field_proxy. Explicit opt-in required.
+47,cerebellar_gray_matter,ADC,0.00089,mm2/s,anatomical_proxy,helenius_2002,helenius_2002:1500:cortical_gray_matter:ADC,https://pmc.ncbi.nlm.nih.gov/articles/PMC7975251/,,,cortical_gray_matter surrogate; no verified regional estimate. Underlying status: field_proxy. Explicit opt-in required.
+47,cerebellar_gray_matter,susceptibility,,ppm_relative_to_reference,missing,,,,,,Region-specific measurement not selected.
+47,cerebellar_gray_matter,FA,,dimensionless,missing,,,,,,Region-specific measurement not selected.
+47,hippocampus_amygdala,T1,327,ms,anatomical_proxy,oreilly_webb_2022,oreilly_webb_2022:50:cortical_gray_matter:T1,https://doi.org/10.1002/mrm.29009,,,cortical_gray_matter surrogate; no verified regional estimate. Underlying status: field_proxy. Explicit opt-in required.
+47,hippocampus_amygdala,T2,102,ms,anatomical_proxy,oreilly_webb_2022,oreilly_webb_2022:50:cortical_gray_matter:T2,https://doi.org/10.1002/mrm.29009,,,cortical_gray_matter surrogate; no verified regional estimate. Underlying status: field_proxy. Explicit opt-in required.
+47,hippocampus_amygdala,T2star,,ms,missing,,,,,,Region-specific measurement not selected.
+47,hippocampus_amygdala,PD,0.8487,relative_to_CSF,anatomical_proxy,west_2013,west_2013:1500:cortical_gray_matter:PD_percent;west_2013:1500:csf:PD_percent,https://doi.org/10.1371/journal.pone.0074795,,,cortical_gray_matter surrogate; no verified regional estimate. Underlying status: field_proxy. Explicit opt-in required.
+47,hippocampus_amygdala,ADC,0.00089,mm2/s,anatomical_proxy,helenius_2002,helenius_2002:1500:cortical_gray_matter:ADC,https://pmc.ncbi.nlm.nih.gov/articles/PMC7975251/,,,cortical_gray_matter surrogate; no verified regional estimate. Underlying status: field_proxy. Explicit opt-in required.
+47,hippocampus_amygdala,susceptibility,,ppm_relative_to_reference,missing,,,,,,Region-specific measurement not selected.
+47,hippocampus_amygdala,FA,,dimensionless,missing,,,,,,Region-specific measurement not selected.
+47,brainstem,T1,275,ms,anatomical_proxy,oreilly_webb_2022,oreilly_webb_2022:50:cerebral_white_matter:T1,https://doi.org/10.1002/mrm.29009,,,cerebral_white_matter surrogate; no verified regional estimate. Underlying status: field_proxy. Explicit opt-in required.
+47,brainstem,T2,102,ms,anatomical_proxy,oreilly_webb_2022,oreilly_webb_2022:50:cerebral_white_matter:T2,https://doi.org/10.1002/mrm.29009,,,cerebral_white_matter surrogate; no verified regional estimate. Underlying status: field_proxy. Explicit opt-in required.
+47,brainstem,T2star,,ms,missing,,,,,,Region-specific measurement not selected.
+47,brainstem,PD,0.6217,relative_to_CSF,anatomical_proxy,west_2013,west_2013:1500:cerebral_white_matter:PD_percent;west_2013:1500:csf:PD_percent,https://doi.org/10.1371/journal.pone.0074795,,,cerebral_white_matter surrogate; no verified regional estimate. Underlying status: field_proxy. Explicit opt-in required.
+47,brainstem,ADC,0.0007,mm2/s,anatomical_proxy,helenius_2002,helenius_2002:1500:cerebral_white_matter:ADC,https://pmc.ncbi.nlm.nih.gov/articles/PMC7975251/,,,cerebral_white_matter surrogate; no verified regional estimate. Underlying status: field_proxy. Explicit opt-in required.
+47,brainstem,susceptibility,,ppm_relative_to_reference,missing,,,,,,Region-specific measurement not selected.
+47,brainstem,FA,,dimensionless,missing,,,,,,Region-specific measurement not selected.
+47,blood,T1,,ms,missing,,,,,,No verified property value selected.
+47,blood,T2,,ms,missing,,,,,,No verified property value selected.
+47,blood,T2star,,ms,missing,,,,,,No verified property value selected.
+47,blood,PD,,relative_to_CSF,missing,,,,,,No verified property value selected.
+47,blood,ADC,,mm2/s,missing,,,,,,No verified property value selected.
+47,blood,susceptibility,,ppm_relative_to_reference,missing,,,,,,No verified property value selected.
+47,blood,FA,,dimensionless,missing,,,,,,No verified property value selected.
+47,background,T1,,ms,missing,,,,,,Outside simulated tissue; mask out before simulation.
+47,background,T2,,ms,missing,,,,,,Outside simulated tissue; mask out before simulation.
+47,background,T2star,,ms,missing,,,,,,Outside simulated tissue; mask out before simulation.
+47,background,PD,0,relative_to_CSF,mask_convention,,,,,,No MR-visible spins by design; not anatomical characterization.
+47,background,ADC,,mm2/s,missing,,,,,,Outside simulated tissue; mask out before simulation.
+47,background,susceptibility,,ppm_relative_to_reference,missing,,,,,,Outside simulated tissue; mask out before simulation.
+47,background,FA,,dimensionless,missing,,,,,,Outside simulated tissue; mask out before simulation.
+47,unmapped,T1,,ms,missing,,,,,,Unknown label; fail mapping or require user classification.
+47,unmapped,T2,,ms,missing,,,,,,Unknown label; fail mapping or require user classification.
+47,unmapped,T2star,,ms,missing,,,,,,Unknown label; fail mapping or require user classification.
+47,unmapped,PD,,relative_to_CSF,missing,,,,,,Unknown label; fail mapping or require user classification.
+47,unmapped,ADC,,mm2/s,missing,,,,,,Unknown label; fail mapping or require user classification.
+47,unmapped,susceptibility,,ppm_relative_to_reference,missing,,,,,,Unknown label; fail mapping or require user classification.
+47,unmapped,FA,,dimensionless,missing,,,,,,Unknown label; fail mapping or require user classification.
+48,cerebral_white_matter,T1,275,ms,field_proxy,oreilly_webb_2022,oreilly_webb_2022:50:cerebral_white_matter:T1,https://doi.org/10.1002/mrm.29009,,,Nearest verified 50 mT measurement copied to target field; not an exact-field measurement.
+48,cerebral_white_matter,T2,102,ms,field_proxy,oreilly_webb_2022,oreilly_webb_2022:50:cerebral_white_matter:T2,https://doi.org/10.1002/mrm.29009,,,Nearest verified 50 mT measurement copied to target field; not an exact-field measurement.
+48,cerebral_white_matter,T2star,,ms,missing,,,,,,No verified property value selected.
+48,cerebral_white_matter,PD,0.6217,relative_to_CSF,field_proxy,west_2013,west_2013:1500:cerebral_white_matter:PD_percent;west_2013:1500:csf:PD_percent,https://doi.org/10.1371/journal.pone.0074795,,PD=PD_tissue_percent/PD_CSF_percent,Normalized to same-study CSF. Lower fields reuse the 1.5 T ratio as an assumption; not a low-field PD measurement.
+48,cerebral_white_matter,ADC,0.0007,mm2/s,field_proxy,helenius_2002,helenius_2002:1500:cerebral_white_matter:ADC,https://pmc.ncbi.nlm.nih.gov/articles/PMC7975251/,,,"1.5 T scalar ADC transferred assuming comparable diffusion time, b-values and temperature. No target-field measurement."
+48,cerebral_white_matter,susceptibility,,ppm_relative_to_reference,missing,,,,,,No verified property value selected.
+48,cerebral_white_matter,FA,,dimensionless,missing,,,,,,No verified property value selected.
+48,cortical_gray_matter,T1,327,ms,field_proxy,oreilly_webb_2022,oreilly_webb_2022:50:cortical_gray_matter:T1,https://doi.org/10.1002/mrm.29009,,,Nearest verified 50 mT measurement copied to target field; not an exact-field measurement.
+48,cortical_gray_matter,T2,102,ms,field_proxy,oreilly_webb_2022,oreilly_webb_2022:50:cortical_gray_matter:T2,https://doi.org/10.1002/mrm.29009,,,Nearest verified 50 mT measurement copied to target field; not an exact-field measurement.
+48,cortical_gray_matter,T2star,,ms,missing,,,,,,No verified property value selected.
+48,cortical_gray_matter,PD,0.8487,relative_to_CSF,field_proxy,west_2013,west_2013:1500:cortical_gray_matter:PD_percent;west_2013:1500:csf:PD_percent,https://doi.org/10.1371/journal.pone.0074795,,PD=PD_tissue_percent/PD_CSF_percent,Normalized to same-study CSF. Lower fields reuse the 1.5 T ratio as an assumption; not a low-field PD measurement.
+48,cortical_gray_matter,ADC,0.00089,mm2/s,field_proxy,helenius_2002,helenius_2002:1500:cortical_gray_matter:ADC,https://pmc.ncbi.nlm.nih.gov/articles/PMC7975251/,,,"1.5 T scalar ADC transferred assuming comparable diffusion time, b-values and temperature. No target-field measurement."
+48,cortical_gray_matter,susceptibility,,ppm_relative_to_reference,missing,,,,,,No verified property value selected.
+48,cortical_gray_matter,FA,,dimensionless,missing,,,,,,No verified property value selected.
+48,csf,T1,3695,ms,field_proxy,oreilly_webb_2022,oreilly_webb_2022:50:csf:T1,https://doi.org/10.1002/mrm.29009,,,Nearest verified 50 mT measurement copied to target field; not an exact-field measurement.
+48,csf,T2,1584,ms,field_proxy,oreilly_webb_2022,oreilly_webb_2022:50:csf:T2,https://doi.org/10.1002/mrm.29009,,,Nearest verified 50 mT measurement copied to target field; not an exact-field measurement.
+48,csf,T2star,,ms,missing,,,,,,No verified property value selected.
+48,csf,PD,1.0,relative_to_CSF,field_proxy,west_2013,west_2013:1500:csf:PD_percent;west_2013:1500:csf:PD_percent,https://doi.org/10.1371/journal.pone.0074795,,PD=PD_tissue_percent/PD_CSF_percent,Normalized to same-study CSF. Lower fields reuse the 1.5 T ratio as an assumption; not a low-field PD measurement.
+48,csf,ADC,0.00318,mm2/s,secondary_proxy,tofts_2008,tofts_2008:unknown:csf:ADC,https://doi.org/10.1002/mrm.21456,,,"Secondary in-vivo diffusion observation, field not confirmed. Scalar diffusion proxy for CSF, not flow model."
+48,csf,susceptibility,,ppm_relative_to_reference,missing,,,,,,No verified property value selected.
+48,csf,FA,,dimensionless,missing,,,,,,No verified property value selected.
+48,deep_gray_matter,T1,327,ms,anatomical_proxy,oreilly_webb_2022,oreilly_webb_2022:50:cortical_gray_matter:T1,https://doi.org/10.1002/mrm.29009,,,Broad GM used as deep GM proxy; no region-specific low-field measurement selected.
+48,deep_gray_matter,T2,102,ms,anatomical_proxy,oreilly_webb_2022,oreilly_webb_2022:50:cortical_gray_matter:T2,https://doi.org/10.1002/mrm.29009,,,Cortical/broad GM T2 copied as provisional deep GM proxy.
+48,deep_gray_matter,T2star,,ms,missing,,,,,,No verified property value selected.
+48,deep_gray_matter,PD,0.8591,relative_to_CSF,anatomical_proxy,warntjes_2008,warntjes_2008:1500:putamen:PD_per_1000;warntjes_2008:1500:csf:PD_per_1000,https://doi.org/10.1002/mrm.21635,,884/1029,Putamen relative to CSF at 1.5 T; transferred to other field strengths.
+48,deep_gray_matter,ADC,0.00075,mm2/s,field_proxy,helenius_2002,helenius_2002:1500:deep_gray_matter:ADC,https://pmc.ncbi.nlm.nih.gov/articles/PMC7975251/,,,1.5 T basal ganglia ADC transferred as deep GM scalar proxy.
+48,deep_gray_matter,susceptibility,,ppm_relative_to_reference,missing,,,,,,No verified property value selected.
+48,deep_gray_matter,FA,,dimensionless,missing,,,,,,No verified property value selected.
+48,cerebellar_white_matter,T1,275,ms,anatomical_proxy,oreilly_webb_2022,oreilly_webb_2022:50:cerebral_white_matter:T1,https://doi.org/10.1002/mrm.29009,,,cerebral_white_matter surrogate; no verified regional estimate. Underlying status: field_proxy. Explicit opt-in required.
+48,cerebellar_white_matter,T2,102,ms,anatomical_proxy,oreilly_webb_2022,oreilly_webb_2022:50:cerebral_white_matter:T2,https://doi.org/10.1002/mrm.29009,,,cerebral_white_matter surrogate; no verified regional estimate. Underlying status: field_proxy. Explicit opt-in required.
+48,cerebellar_white_matter,T2star,,ms,missing,,,,,,Region-specific measurement not selected.
+48,cerebellar_white_matter,PD,0.6217,relative_to_CSF,anatomical_proxy,west_2013,west_2013:1500:cerebral_white_matter:PD_percent;west_2013:1500:csf:PD_percent,https://doi.org/10.1371/journal.pone.0074795,,,cerebral_white_matter surrogate; no verified regional estimate. Underlying status: field_proxy. Explicit opt-in required.
+48,cerebellar_white_matter,ADC,0.0007,mm2/s,anatomical_proxy,helenius_2002,helenius_2002:1500:cerebral_white_matter:ADC,https://pmc.ncbi.nlm.nih.gov/articles/PMC7975251/,,,cerebral_white_matter surrogate; no verified regional estimate. Underlying status: field_proxy. Explicit opt-in required.
+48,cerebellar_white_matter,susceptibility,,ppm_relative_to_reference,missing,,,,,,Region-specific measurement not selected.
+48,cerebellar_white_matter,FA,,dimensionless,missing,,,,,,Region-specific measurement not selected.
+48,cerebellar_gray_matter,T1,327,ms,anatomical_proxy,oreilly_webb_2022,oreilly_webb_2022:50:cortical_gray_matter:T1,https://doi.org/10.1002/mrm.29009,,,cortical_gray_matter surrogate; no verified regional estimate. Underlying status: field_proxy. Explicit opt-in required.
+48,cerebellar_gray_matter,T2,102,ms,anatomical_proxy,oreilly_webb_2022,oreilly_webb_2022:50:cortical_gray_matter:T2,https://doi.org/10.1002/mrm.29009,,,cortical_gray_matter surrogate; no verified regional estimate. Underlying status: field_proxy. Explicit opt-in required.
+48,cerebellar_gray_matter,T2star,,ms,missing,,,,,,Region-specific measurement not selected.
+48,cerebellar_gray_matter,PD,0.8487,relative_to_CSF,anatomical_proxy,west_2013,west_2013:1500:cortical_gray_matter:PD_percent;west_2013:1500:csf:PD_percent,https://doi.org/10.1371/journal.pone.0074795,,,cortical_gray_matter surrogate; no verified regional estimate. Underlying status: field_proxy. Explicit opt-in required.
+48,cerebellar_gray_matter,ADC,0.00089,mm2/s,anatomical_proxy,helenius_2002,helenius_2002:1500:cortical_gray_matter:ADC,https://pmc.ncbi.nlm.nih.gov/articles/PMC7975251/,,,cortical_gray_matter surrogate; no verified regional estimate. Underlying status: field_proxy. Explicit opt-in required.
+48,cerebellar_gray_matter,susceptibility,,ppm_relative_to_reference,missing,,,,,,Region-specific measurement not selected.
+48,cerebellar_gray_matter,FA,,dimensionless,missing,,,,,,Region-specific measurement not selected.
+48,hippocampus_amygdala,T1,327,ms,anatomical_proxy,oreilly_webb_2022,oreilly_webb_2022:50:cortical_gray_matter:T1,https://doi.org/10.1002/mrm.29009,,,cortical_gray_matter surrogate; no verified regional estimate. Underlying status: field_proxy. Explicit opt-in required.
+48,hippocampus_amygdala,T2,102,ms,anatomical_proxy,oreilly_webb_2022,oreilly_webb_2022:50:cortical_gray_matter:T2,https://doi.org/10.1002/mrm.29009,,,cortical_gray_matter surrogate; no verified regional estimate. Underlying status: field_proxy. Explicit opt-in required.
+48,hippocampus_amygdala,T2star,,ms,missing,,,,,,Region-specific measurement not selected.
+48,hippocampus_amygdala,PD,0.8487,relative_to_CSF,anatomical_proxy,west_2013,west_2013:1500:cortical_gray_matter:PD_percent;west_2013:1500:csf:PD_percent,https://doi.org/10.1371/journal.pone.0074795,,,cortical_gray_matter surrogate; no verified regional estimate. Underlying status: field_proxy. Explicit opt-in required.
+48,hippocampus_amygdala,ADC,0.00089,mm2/s,anatomical_proxy,helenius_2002,helenius_2002:1500:cortical_gray_matter:ADC,https://pmc.ncbi.nlm.nih.gov/articles/PMC7975251/,,,cortical_gray_matter surrogate; no verified regional estimate. Underlying status: field_proxy. Explicit opt-in required.
+48,hippocampus_amygdala,susceptibility,,ppm_relative_to_reference,missing,,,,,,Region-specific measurement not selected.
+48,hippocampus_amygdala,FA,,dimensionless,missing,,,,,,Region-specific measurement not selected.
+48,brainstem,T1,275,ms,anatomical_proxy,oreilly_webb_2022,oreilly_webb_2022:50:cerebral_white_matter:T1,https://doi.org/10.1002/mrm.29009,,,cerebral_white_matter surrogate; no verified regional estimate. Underlying status: field_proxy. Explicit opt-in required.
+48,brainstem,T2,102,ms,anatomical_proxy,oreilly_webb_2022,oreilly_webb_2022:50:cerebral_white_matter:T2,https://doi.org/10.1002/mrm.29009,,,cerebral_white_matter surrogate; no verified regional estimate. Underlying status: field_proxy. Explicit opt-in required.
+48,brainstem,T2star,,ms,missing,,,,,,Region-specific measurement not selected.
+48,brainstem,PD,0.6217,relative_to_CSF,anatomical_proxy,west_2013,west_2013:1500:cerebral_white_matter:PD_percent;west_2013:1500:csf:PD_percent,https://doi.org/10.1371/journal.pone.0074795,,,cerebral_white_matter surrogate; no verified regional estimate. Underlying status: field_proxy. Explicit opt-in required.
+48,brainstem,ADC,0.0007,mm2/s,anatomical_proxy,helenius_2002,helenius_2002:1500:cerebral_white_matter:ADC,https://pmc.ncbi.nlm.nih.gov/articles/PMC7975251/,,,cerebral_white_matter surrogate; no verified regional estimate. Underlying status: field_proxy. Explicit opt-in required.
+48,brainstem,susceptibility,,ppm_relative_to_reference,missing,,,,,,Region-specific measurement not selected.
+48,brainstem,FA,,dimensionless,missing,,,,,,Region-specific measurement not selected.
+48,blood,T1,,ms,missing,,,,,,No verified property value selected.
+48,blood,T2,,ms,missing,,,,,,No verified property value selected.
+48,blood,T2star,,ms,missing,,,,,,No verified property value selected.
+48,blood,PD,,relative_to_CSF,missing,,,,,,No verified property value selected.
+48,blood,ADC,,mm2/s,missing,,,,,,No verified property value selected.
+48,blood,susceptibility,,ppm_relative_to_reference,missing,,,,,,No verified property value selected.
+48,blood,FA,,dimensionless,missing,,,,,,No verified property value selected.
+48,background,T1,,ms,missing,,,,,,Outside simulated tissue; mask out before simulation.
+48,background,T2,,ms,missing,,,,,,Outside simulated tissue; mask out before simulation.
+48,background,T2star,,ms,missing,,,,,,Outside simulated tissue; mask out before simulation.
+48,background,PD,0,relative_to_CSF,mask_convention,,,,,,No MR-visible spins by design; not anatomical characterization.
+48,background,ADC,,mm2/s,missing,,,,,,Outside simulated tissue; mask out before simulation.
+48,background,susceptibility,,ppm_relative_to_reference,missing,,,,,,Outside simulated tissue; mask out before simulation.
+48,background,FA,,dimensionless,missing,,,,,,Outside simulated tissue; mask out before simulation.
+48,unmapped,T1,,ms,missing,,,,,,Unknown label; fail mapping or require user classification.
+48,unmapped,T2,,ms,missing,,,,,,Unknown label; fail mapping or require user classification.
+48,unmapped,T2star,,ms,missing,,,,,,Unknown label; fail mapping or require user classification.
+48,unmapped,PD,,relative_to_CSF,missing,,,,,,Unknown label; fail mapping or require user classification.
+48,unmapped,ADC,,mm2/s,missing,,,,,,Unknown label; fail mapping or require user classification.
+48,unmapped,susceptibility,,ppm_relative_to_reference,missing,,,,,,Unknown label; fail mapping or require user classification.
+48,unmapped,FA,,dimensionless,missing,,,,,,Unknown label; fail mapping or require user classification.
+50,cerebral_white_matter,T1,275,ms,measured,oreilly_webb_2022,oreilly_webb_2022:50:cerebral_white_matter:T1,https://doi.org/10.1002/mrm.29009,,,
+50,cerebral_white_matter,T2,102,ms,measured,oreilly_webb_2022,oreilly_webb_2022:50:cerebral_white_matter:T2,https://doi.org/10.1002/mrm.29009,,,
+50,cerebral_white_matter,T2star,,ms,missing,,,,,,No verified property value selected.
+50,cerebral_white_matter,PD,0.6217,relative_to_CSF,field_proxy,west_2013,west_2013:1500:cerebral_white_matter:PD_percent;west_2013:1500:csf:PD_percent,https://doi.org/10.1371/journal.pone.0074795,,PD=PD_tissue_percent/PD_CSF_percent,Normalized to same-study CSF. Lower fields reuse the 1.5 T ratio as an assumption; not a low-field PD measurement.
+50,cerebral_white_matter,ADC,0.0007,mm2/s,field_proxy,helenius_2002,helenius_2002:1500:cerebral_white_matter:ADC,https://pmc.ncbi.nlm.nih.gov/articles/PMC7975251/,,,"1.5 T scalar ADC transferred assuming comparable diffusion time, b-values and temperature. No target-field measurement."
+50,cerebral_white_matter,susceptibility,,ppm_relative_to_reference,missing,,,,,,No verified property value selected.
+50,cerebral_white_matter,FA,,dimensionless,missing,,,,,,No verified property value selected.
+50,cortical_gray_matter,T1,327,ms,measured,oreilly_webb_2022,oreilly_webb_2022:50:cortical_gray_matter:T1,https://doi.org/10.1002/mrm.29009,,,
+50,cortical_gray_matter,T2,102,ms,measured,oreilly_webb_2022,oreilly_webb_2022:50:cortical_gray_matter:T2,https://doi.org/10.1002/mrm.29009,,,
+50,cortical_gray_matter,T2star,,ms,missing,,,,,,No verified property value selected.
+50,cortical_gray_matter,PD,0.8487,relative_to_CSF,field_proxy,west_2013,west_2013:1500:cortical_gray_matter:PD_percent;west_2013:1500:csf:PD_percent,https://doi.org/10.1371/journal.pone.0074795,,PD=PD_tissue_percent/PD_CSF_percent,Normalized to same-study CSF. Lower fields reuse the 1.5 T ratio as an assumption; not a low-field PD measurement.
+50,cortical_gray_matter,ADC,0.00089,mm2/s,field_proxy,helenius_2002,helenius_2002:1500:cortical_gray_matter:ADC,https://pmc.ncbi.nlm.nih.gov/articles/PMC7975251/,,,"1.5 T scalar ADC transferred assuming comparable diffusion time, b-values and temperature. No target-field measurement."
+50,cortical_gray_matter,susceptibility,,ppm_relative_to_reference,missing,,,,,,No verified property value selected.
+50,cortical_gray_matter,FA,,dimensionless,missing,,,,,,No verified property value selected.
+50,csf,T1,3695,ms,measured,oreilly_webb_2022,oreilly_webb_2022:50:csf:T1,https://doi.org/10.1002/mrm.29009,,,
+50,csf,T2,1584,ms,measured,oreilly_webb_2022,oreilly_webb_2022:50:csf:T2,https://doi.org/10.1002/mrm.29009,,,
+50,csf,T2star,,ms,missing,,,,,,No verified property value selected.
+50,csf,PD,1.0,relative_to_CSF,field_proxy,west_2013,west_2013:1500:csf:PD_percent;west_2013:1500:csf:PD_percent,https://doi.org/10.1371/journal.pone.0074795,,PD=PD_tissue_percent/PD_CSF_percent,Normalized to same-study CSF. Lower fields reuse the 1.5 T ratio as an assumption; not a low-field PD measurement.
+50,csf,ADC,0.00318,mm2/s,secondary_proxy,tofts_2008,tofts_2008:unknown:csf:ADC,https://doi.org/10.1002/mrm.21456,,,"Secondary in-vivo diffusion observation, field not confirmed. Scalar diffusion proxy for CSF, not flow model."
+50,csf,susceptibility,,ppm_relative_to_reference,missing,,,,,,No verified property value selected.
+50,csf,FA,,dimensionless,missing,,,,,,No verified property value selected.
+50,deep_gray_matter,T1,327,ms,anatomical_proxy,oreilly_webb_2022,oreilly_webb_2022:50:cortical_gray_matter:T1,https://doi.org/10.1002/mrm.29009,,,Broad GM used as deep GM proxy; no region-specific low-field measurement selected.
+50,deep_gray_matter,T2,102,ms,anatomical_proxy,oreilly_webb_2022,oreilly_webb_2022:50:cortical_gray_matter:T2,https://doi.org/10.1002/mrm.29009,,,Cortical/broad GM T2 copied as provisional deep GM proxy.
+50,deep_gray_matter,T2star,,ms,missing,,,,,,No verified property value selected.
+50,deep_gray_matter,PD,0.8591,relative_to_CSF,anatomical_proxy,warntjes_2008,warntjes_2008:1500:putamen:PD_per_1000;warntjes_2008:1500:csf:PD_per_1000,https://doi.org/10.1002/mrm.21635,,884/1029,Putamen relative to CSF at 1.5 T; transferred to other field strengths.
+50,deep_gray_matter,ADC,0.00075,mm2/s,field_proxy,helenius_2002,helenius_2002:1500:deep_gray_matter:ADC,https://pmc.ncbi.nlm.nih.gov/articles/PMC7975251/,,,1.5 T basal ganglia ADC transferred as deep GM scalar proxy.
+50,deep_gray_matter,susceptibility,,ppm_relative_to_reference,missing,,,,,,No verified property value selected.
+50,deep_gray_matter,FA,,dimensionless,missing,,,,,,No verified property value selected.
+50,cerebellar_white_matter,T1,275,ms,anatomical_proxy,oreilly_webb_2022,oreilly_webb_2022:50:cerebral_white_matter:T1,https://doi.org/10.1002/mrm.29009,,,cerebral_white_matter surrogate; no verified regional estimate. Underlying status: measured. Explicit opt-in required.
+50,cerebellar_white_matter,T2,102,ms,anatomical_proxy,oreilly_webb_2022,oreilly_webb_2022:50:cerebral_white_matter:T2,https://doi.org/10.1002/mrm.29009,,,cerebral_white_matter surrogate; no verified regional estimate. Underlying status: measured. Explicit opt-in required.
+50,cerebellar_white_matter,T2star,,ms,missing,,,,,,Region-specific measurement not selected.
+50,cerebellar_white_matter,PD,0.6217,relative_to_CSF,anatomical_proxy,west_2013,west_2013:1500:cerebral_white_matter:PD_percent;west_2013:1500:csf:PD_percent,https://doi.org/10.1371/journal.pone.0074795,,,cerebral_white_matter surrogate; no verified regional estimate. Underlying status: field_proxy. Explicit opt-in required.
+50,cerebellar_white_matter,ADC,0.0007,mm2/s,anatomical_proxy,helenius_2002,helenius_2002:1500:cerebral_white_matter:ADC,https://pmc.ncbi.nlm.nih.gov/articles/PMC7975251/,,,cerebral_white_matter surrogate; no verified regional estimate. Underlying status: field_proxy. Explicit opt-in required.
+50,cerebellar_white_matter,susceptibility,,ppm_relative_to_reference,missing,,,,,,Region-specific measurement not selected.
+50,cerebellar_white_matter,FA,,dimensionless,missing,,,,,,Region-specific measurement not selected.
+50,cerebellar_gray_matter,T1,327,ms,anatomical_proxy,oreilly_webb_2022,oreilly_webb_2022:50:cortical_gray_matter:T1,https://doi.org/10.1002/mrm.29009,,,cortical_gray_matter surrogate; no verified regional estimate. Underlying status: measured. Explicit opt-in required.
+50,cerebellar_gray_matter,T2,102,ms,anatomical_proxy,oreilly_webb_2022,oreilly_webb_2022:50:cortical_gray_matter:T2,https://doi.org/10.1002/mrm.29009,,,cortical_gray_matter surrogate; no verified regional estimate. Underlying status: measured. Explicit opt-in required.
+50,cerebellar_gray_matter,T2star,,ms,missing,,,,,,Region-specific measurement not selected.
+50,cerebellar_gray_matter,PD,0.8487,relative_to_CSF,anatomical_proxy,west_2013,west_2013:1500:cortical_gray_matter:PD_percent;west_2013:1500:csf:PD_percent,https://doi.org/10.1371/journal.pone.0074795,,,cortical_gray_matter surrogate; no verified regional estimate. Underlying status: field_proxy. Explicit opt-in required.
+50,cerebellar_gray_matter,ADC,0.00089,mm2/s,anatomical_proxy,helenius_2002,helenius_2002:1500:cortical_gray_matter:ADC,https://pmc.ncbi.nlm.nih.gov/articles/PMC7975251/,,,cortical_gray_matter surrogate; no verified regional estimate. Underlying status: field_proxy. Explicit opt-in required.
+50,cerebellar_gray_matter,susceptibility,,ppm_relative_to_reference,missing,,,,,,Region-specific measurement not selected.
+50,cerebellar_gray_matter,FA,,dimensionless,missing,,,,,,Region-specific measurement not selected.
+50,hippocampus_amygdala,T1,327,ms,anatomical_proxy,oreilly_webb_2022,oreilly_webb_2022:50:cortical_gray_matter:T1,https://doi.org/10.1002/mrm.29009,,,cortical_gray_matter surrogate; no verified regional estimate. Underlying status: measured. Explicit opt-in required.
+50,hippocampus_amygdala,T2,102,ms,anatomical_proxy,oreilly_webb_2022,oreilly_webb_2022:50:cortical_gray_matter:T2,https://doi.org/10.1002/mrm.29009,,,cortical_gray_matter surrogate; no verified regional estimate. Underlying status: measured. Explicit opt-in required.
+50,hippocampus_amygdala,T2star,,ms,missing,,,,,,Region-specific measurement not selected.
+50,hippocampus_amygdala,PD,0.8487,relative_to_CSF,anatomical_proxy,west_2013,west_2013:1500:cortical_gray_matter:PD_percent;west_2013:1500:csf:PD_percent,https://doi.org/10.1371/journal.pone.0074795,,,cortical_gray_matter surrogate; no verified regional estimate. Underlying status: field_proxy. Explicit opt-in required.
+50,hippocampus_amygdala,ADC,0.00089,mm2/s,anatomical_proxy,helenius_2002,helenius_2002:1500:cortical_gray_matter:ADC,https://pmc.ncbi.nlm.nih.gov/articles/PMC7975251/,,,cortical_gray_matter surrogate; no verified regional estimate. Underlying status: field_proxy. Explicit opt-in required.
+50,hippocampus_amygdala,susceptibility,,ppm_relative_to_reference,missing,,,,,,Region-specific measurement not selected.
+50,hippocampus_amygdala,FA,,dimensionless,missing,,,,,,Region-specific measurement not selected.
+50,brainstem,T1,275,ms,anatomical_proxy,oreilly_webb_2022,oreilly_webb_2022:50:cerebral_white_matter:T1,https://doi.org/10.1002/mrm.29009,,,cerebral_white_matter surrogate; no verified regional estimate. Underlying status: measured. Explicit opt-in required.
+50,brainstem,T2,102,ms,anatomical_proxy,oreilly_webb_2022,oreilly_webb_2022:50:cerebral_white_matter:T2,https://doi.org/10.1002/mrm.29009,,,cerebral_white_matter surrogate; no verified regional estimate. Underlying status: measured. Explicit opt-in required.
+50,brainstem,T2star,,ms,missing,,,,,,Region-specific measurement not selected.
+50,brainstem,PD,0.6217,relative_to_CSF,anatomical_proxy,west_2013,west_2013:1500:cerebral_white_matter:PD_percent;west_2013:1500:csf:PD_percent,https://doi.org/10.1371/journal.pone.0074795,,,cerebral_white_matter surrogate; no verified regional estimate. Underlying status: field_proxy. Explicit opt-in required.
+50,brainstem,ADC,0.0007,mm2/s,anatomical_proxy,helenius_2002,helenius_2002:1500:cerebral_white_matter:ADC,https://pmc.ncbi.nlm.nih.gov/articles/PMC7975251/,,,cerebral_white_matter surrogate; no verified regional estimate. Underlying status: field_proxy. Explicit opt-in required.
+50,brainstem,susceptibility,,ppm_relative_to_reference,missing,,,,,,Region-specific measurement not selected.
+50,brainstem,FA,,dimensionless,missing,,,,,,Region-specific measurement not selected.
+50,blood,T1,,ms,missing,,,,,,No verified property value selected.
+50,blood,T2,,ms,missing,,,,,,No verified property value selected.
+50,blood,T2star,,ms,missing,,,,,,No verified property value selected.
+50,blood,PD,,relative_to_CSF,missing,,,,,,No verified property value selected.
+50,blood,ADC,,mm2/s,missing,,,,,,No verified property value selected.
+50,blood,susceptibility,,ppm_relative_to_reference,missing,,,,,,No verified property value selected.
+50,blood,FA,,dimensionless,missing,,,,,,No verified property value selected.
+50,background,T1,,ms,missing,,,,,,Outside simulated tissue; mask out before simulation.
+50,background,T2,,ms,missing,,,,,,Outside simulated tissue; mask out before simulation.
+50,background,T2star,,ms,missing,,,,,,Outside simulated tissue; mask out before simulation.
+50,background,PD,0,relative_to_CSF,mask_convention,,,,,,No MR-visible spins by design; not anatomical characterization.
+50,background,ADC,,mm2/s,missing,,,,,,Outside simulated tissue; mask out before simulation.
+50,background,susceptibility,,ppm_relative_to_reference,missing,,,,,,Outside simulated tissue; mask out before simulation.
+50,background,FA,,dimensionless,missing,,,,,,Outside simulated tissue; mask out before simulation.
+50,unmapped,T1,,ms,missing,,,,,,Unknown label; fail mapping or require user classification.
+50,unmapped,T2,,ms,missing,,,,,,Unknown label; fail mapping or require user classification.
+50,unmapped,T2star,,ms,missing,,,,,,Unknown label; fail mapping or require user classification.
+50,unmapped,PD,,relative_to_CSF,missing,,,,,,Unknown label; fail mapping or require user classification.
+50,unmapped,ADC,,mm2/s,missing,,,,,,Unknown label; fail mapping or require user classification.
+50,unmapped,susceptibility,,ppm_relative_to_reference,missing,,,,,,Unknown label; fail mapping or require user classification.
+50,unmapped,FA,,dimensionless,missing,,,,,,Unknown label; fail mapping or require user classification.
+64,cerebral_white_matter,T1,259,ms,measured,jordanova_2023,jordanova_2023:64:cerebral_white_matter:T1,https://doi.org/10.1007/s10334-023-01095-x,,,Manual ROI; GM broadly defined.
+64,cerebral_white_matter,T2,81.3,ms,measured,jordanova_2023,jordanova_2023:64:cerebral_white_matter:T2,https://doi.org/10.1007/s10334-023-01095-x,,,Manual ROI; GM broadly defined.
+64,cerebral_white_matter,T2star,,ms,missing,,,,,,No verified property value selected.
+64,cerebral_white_matter,PD,0.6217,relative_to_CSF,field_proxy,west_2013,west_2013:1500:cerebral_white_matter:PD_percent;west_2013:1500:csf:PD_percent,https://doi.org/10.1371/journal.pone.0074795,,PD=PD_tissue_percent/PD_CSF_percent,Normalized to same-study CSF. Lower fields reuse the 1.5 T ratio as an assumption; not a low-field PD measurement.
+64,cerebral_white_matter,ADC,0.0007,mm2/s,field_proxy,helenius_2002,helenius_2002:1500:cerebral_white_matter:ADC,https://pmc.ncbi.nlm.nih.gov/articles/PMC7975251/,,,"1.5 T scalar ADC transferred assuming comparable diffusion time, b-values and temperature. No target-field measurement."
+64,cerebral_white_matter,susceptibility,,ppm_relative_to_reference,missing,,,,,,No verified property value selected.
+64,cerebral_white_matter,FA,,dimensionless,missing,,,,,,No verified property value selected.
+64,cortical_gray_matter,T1,393,ms,measured,jordanova_2023,jordanova_2023:64:cortical_gray_matter:T1,https://doi.org/10.1007/s10334-023-01095-x,,,Manual ROI; GM broadly defined.
+64,cortical_gray_matter,T2,108,ms,measured,jordanova_2023,jordanova_2023:64:cortical_gray_matter:T2,https://doi.org/10.1007/s10334-023-01095-x,,,Manual ROI; GM broadly defined.
+64,cortical_gray_matter,T2star,,ms,missing,,,,,,No verified property value selected.
+64,cortical_gray_matter,PD,0.8487,relative_to_CSF,field_proxy,west_2013,west_2013:1500:cortical_gray_matter:PD_percent;west_2013:1500:csf:PD_percent,https://doi.org/10.1371/journal.pone.0074795,,PD=PD_tissue_percent/PD_CSF_percent,Normalized to same-study CSF. Lower fields reuse the 1.5 T ratio as an assumption; not a low-field PD measurement.
+64,cortical_gray_matter,ADC,0.00089,mm2/s,field_proxy,helenius_2002,helenius_2002:1500:cortical_gray_matter:ADC,https://pmc.ncbi.nlm.nih.gov/articles/PMC7975251/,,,"1.5 T scalar ADC transferred assuming comparable diffusion time, b-values and temperature. No target-field measurement."
+64,cortical_gray_matter,susceptibility,,ppm_relative_to_reference,missing,,,,,,No verified property value selected.
+64,cortical_gray_matter,FA,,dimensionless,missing,,,,,,No verified property value selected.
+64,csf,T1,3695,ms,field_proxy,oreilly_webb_2022,oreilly_webb_2022:50:csf:T1,https://doi.org/10.1002/mrm.29009,jordanova_2023:64:csf:T1,,Prefer dedicated long-TR 50 mT CSF measurement as provisional 64 mT proxy; 64 mT measured value retained as alternative due to known bias.
+64,csf,T2,1584,ms,field_proxy,oreilly_webb_2022,oreilly_webb_2022:50:csf:T2,https://doi.org/10.1002/mrm.29009,jordanova_2023:64:csf:T2,,Prefer dedicated long-TR 50 mT CSF measurement as provisional 64 mT proxy; 64 mT measured value retained as alternative due to known bias.
+64,csf,T2star,,ms,missing,,,,,,No verified property value selected.
+64,csf,PD,1.0,relative_to_CSF,field_proxy,west_2013,west_2013:1500:csf:PD_percent;west_2013:1500:csf:PD_percent,https://doi.org/10.1371/journal.pone.0074795,,PD=PD_tissue_percent/PD_CSF_percent,Normalized to same-study CSF. Lower fields reuse the 1.5 T ratio as an assumption; not a low-field PD measurement.
+64,csf,ADC,0.00318,mm2/s,secondary_proxy,tofts_2008,tofts_2008:unknown:csf:ADC,https://doi.org/10.1002/mrm.21456,,,"Secondary in-vivo diffusion observation, field not confirmed. Scalar diffusion proxy for CSF, not flow model."
+64,csf,susceptibility,,ppm_relative_to_reference,missing,,,,,,No verified property value selected.
+64,csf,FA,,dimensionless,missing,,,,,,No verified property value selected.
+64,deep_gray_matter,T1,393,ms,anatomical_proxy,jordanova_2023,jordanova_2023:64:cortical_gray_matter:T1,https://doi.org/10.1007/s10334-023-01095-x,,,Broad GM used as deep GM proxy; no region-specific low-field measurement selected.
+64,deep_gray_matter,T2,108,ms,anatomical_proxy,jordanova_2023,jordanova_2023:64:cortical_gray_matter:T2,https://doi.org/10.1007/s10334-023-01095-x,,,Cortical/broad GM T2 copied as provisional deep GM proxy.
+64,deep_gray_matter,T2star,,ms,missing,,,,,,No verified property value selected.
+64,deep_gray_matter,PD,0.8591,relative_to_CSF,anatomical_proxy,warntjes_2008,warntjes_2008:1500:putamen:PD_per_1000;warntjes_2008:1500:csf:PD_per_1000,https://doi.org/10.1002/mrm.21635,,884/1029,Putamen relative to CSF at 1.5 T; transferred to other field strengths.
+64,deep_gray_matter,ADC,0.00075,mm2/s,field_proxy,helenius_2002,helenius_2002:1500:deep_gray_matter:ADC,https://pmc.ncbi.nlm.nih.gov/articles/PMC7975251/,,,1.5 T basal ganglia ADC transferred as deep GM scalar proxy.
+64,deep_gray_matter,susceptibility,,ppm_relative_to_reference,missing,,,,,,No verified property value selected.
+64,deep_gray_matter,FA,,dimensionless,missing,,,,,,No verified property value selected.
+64,cerebellar_white_matter,T1,259,ms,anatomical_proxy,jordanova_2023,jordanova_2023:64:cerebral_white_matter:T1,https://doi.org/10.1007/s10334-023-01095-x,,,cerebral_white_matter surrogate; no verified regional estimate. Underlying status: measured. Explicit opt-in required.
+64,cerebellar_white_matter,T2,81.3,ms,anatomical_proxy,jordanova_2023,jordanova_2023:64:cerebral_white_matter:T2,https://doi.org/10.1007/s10334-023-01095-x,,,cerebral_white_matter surrogate; no verified regional estimate. Underlying status: measured. Explicit opt-in required.
+64,cerebellar_white_matter,T2star,,ms,missing,,,,,,Region-specific measurement not selected.
+64,cerebellar_white_matter,PD,0.6217,relative_to_CSF,anatomical_proxy,west_2013,west_2013:1500:cerebral_white_matter:PD_percent;west_2013:1500:csf:PD_percent,https://doi.org/10.1371/journal.pone.0074795,,,cerebral_white_matter surrogate; no verified regional estimate. Underlying status: field_proxy. Explicit opt-in required.
+64,cerebellar_white_matter,ADC,0.0007,mm2/s,anatomical_proxy,helenius_2002,helenius_2002:1500:cerebral_white_matter:ADC,https://pmc.ncbi.nlm.nih.gov/articles/PMC7975251/,,,cerebral_white_matter surrogate; no verified regional estimate. Underlying status: field_proxy. Explicit opt-in required.
+64,cerebellar_white_matter,susceptibility,,ppm_relative_to_reference,missing,,,,,,Region-specific measurement not selected.
+64,cerebellar_white_matter,FA,,dimensionless,missing,,,,,,Region-specific measurement not selected.
+64,cerebellar_gray_matter,T1,393,ms,anatomical_proxy,jordanova_2023,jordanova_2023:64:cortical_gray_matter:T1,https://doi.org/10.1007/s10334-023-01095-x,,,cortical_gray_matter surrogate; no verified regional estimate. Underlying status: measured. Explicit opt-in required.
+64,cerebellar_gray_matter,T2,108,ms,anatomical_proxy,jordanova_2023,jordanova_2023:64:cortical_gray_matter:T2,https://doi.org/10.1007/s10334-023-01095-x,,,cortical_gray_matter surrogate; no verified regional estimate. Underlying status: measured. Explicit opt-in required.
+64,cerebellar_gray_matter,T2star,,ms,missing,,,,,,Region-specific measurement not selected.
+64,cerebellar_gray_matter,PD,0.8487,relative_to_CSF,anatomical_proxy,west_2013,west_2013:1500:cortical_gray_matter:PD_percent;west_2013:1500:csf:PD_percent,https://doi.org/10.1371/journal.pone.0074795,,,cortical_gray_matter surrogate; no verified regional estimate. Underlying status: field_proxy. Explicit opt-in required.
+64,cerebellar_gray_matter,ADC,0.00089,mm2/s,anatomical_proxy,helenius_2002,helenius_2002:1500:cortical_gray_matter:ADC,https://pmc.ncbi.nlm.nih.gov/articles/PMC7975251/,,,cortical_gray_matter surrogate; no verified regional estimate. Underlying status: field_proxy. Explicit opt-in required.
+64,cerebellar_gray_matter,susceptibility,,ppm_relative_to_reference,missing,,,,,,Region-specific measurement not selected.
+64,cerebellar_gray_matter,FA,,dimensionless,missing,,,,,,Region-specific measurement not selected.
+64,hippocampus_amygdala,T1,393,ms,anatomical_proxy,jordanova_2023,jordanova_2023:64:cortical_gray_matter:T1,https://doi.org/10.1007/s10334-023-01095-x,,,cortical_gray_matter surrogate; no verified regional estimate. Underlying status: measured. Explicit opt-in required.
+64,hippocampus_amygdala,T2,108,ms,anatomical_proxy,jordanova_2023,jordanova_2023:64:cortical_gray_matter:T2,https://doi.org/10.1007/s10334-023-01095-x,,,cortical_gray_matter surrogate; no verified regional estimate. Underlying status: measured. Explicit opt-in required.
+64,hippocampus_amygdala,T2star,,ms,missing,,,,,,Region-specific measurement not selected.
+64,hippocampus_amygdala,PD,0.8487,relative_to_CSF,anatomical_proxy,west_2013,west_2013:1500:cortical_gray_matter:PD_percent;west_2013:1500:csf:PD_percent,https://doi.org/10.1371/journal.pone.0074795,,,cortical_gray_matter surrogate; no verified regional estimate. Underlying status: field_proxy. Explicit opt-in required.
+64,hippocampus_amygdala,ADC,0.00089,mm2/s,anatomical_proxy,helenius_2002,helenius_2002:1500:cortical_gray_matter:ADC,https://pmc.ncbi.nlm.nih.gov/articles/PMC7975251/,,,cortical_gray_matter surrogate; no verified regional estimate. Underlying status: field_proxy. Explicit opt-in required.
+64,hippocampus_amygdala,susceptibility,,ppm_relative_to_reference,missing,,,,,,Region-specific measurement not selected.
+64,hippocampus_amygdala,FA,,dimensionless,missing,,,,,,Region-specific measurement not selected.
+64,brainstem,T1,259,ms,anatomical_proxy,jordanova_2023,jordanova_2023:64:cerebral_white_matter:T1,https://doi.org/10.1007/s10334-023-01095-x,,,cerebral_white_matter surrogate; no verified regional estimate. Underlying status: measured. Explicit opt-in required.
+64,brainstem,T2,81.3,ms,anatomical_proxy,jordanova_2023,jordanova_2023:64:cerebral_white_matter:T2,https://doi.org/10.1007/s10334-023-01095-x,,,cerebral_white_matter surrogate; no verified regional estimate. Underlying status: measured. Explicit opt-in required.
+64,brainstem,T2star,,ms,missing,,,,,,Region-specific measurement not selected.
+64,brainstem,PD,0.6217,relative_to_CSF,anatomical_proxy,west_2013,west_2013:1500:cerebral_white_matter:PD_percent;west_2013:1500:csf:PD_percent,https://doi.org/10.1371/journal.pone.0074795,,,cerebral_white_matter surrogate; no verified regional estimate. Underlying status: field_proxy. Explicit opt-in required.
+64,brainstem,ADC,0.0007,mm2/s,anatomical_proxy,helenius_2002,helenius_2002:1500:cerebral_white_matter:ADC,https://pmc.ncbi.nlm.nih.gov/articles/PMC7975251/,,,cerebral_white_matter surrogate; no verified regional estimate. Underlying status: field_proxy. Explicit opt-in required.
+64,brainstem,susceptibility,,ppm_relative_to_reference,missing,,,,,,Region-specific measurement not selected.
+64,brainstem,FA,,dimensionless,missing,,,,,,Region-specific measurement not selected.
+64,blood,T1,,ms,missing,,,,,,No verified property value selected.
+64,blood,T2,,ms,missing,,,,,,No verified property value selected.
+64,blood,T2star,,ms,missing,,,,,,No verified property value selected.
+64,blood,PD,,relative_to_CSF,missing,,,,,,No verified property value selected.
+64,blood,ADC,,mm2/s,missing,,,,,,No verified property value selected.
+64,blood,susceptibility,,ppm_relative_to_reference,missing,,,,,,No verified property value selected.
+64,blood,FA,,dimensionless,missing,,,,,,No verified property value selected.
+64,background,T1,,ms,missing,,,,,,Outside simulated tissue; mask out before simulation.
+64,background,T2,,ms,missing,,,,,,Outside simulated tissue; mask out before simulation.
+64,background,T2star,,ms,missing,,,,,,Outside simulated tissue; mask out before simulation.
+64,background,PD,0,relative_to_CSF,mask_convention,,,,,,No MR-visible spins by design; not anatomical characterization.
+64,background,ADC,,mm2/s,missing,,,,,,Outside simulated tissue; mask out before simulation.
+64,background,susceptibility,,ppm_relative_to_reference,missing,,,,,,Outside simulated tissue; mask out before simulation.
+64,background,FA,,dimensionless,missing,,,,,,Outside simulated tissue; mask out before simulation.
+64,unmapped,T1,,ms,missing,,,,,,Unknown label; fail mapping or require user classification.
+64,unmapped,T2,,ms,missing,,,,,,Unknown label; fail mapping or require user classification.
+64,unmapped,T2star,,ms,missing,,,,,,Unknown label; fail mapping or require user classification.
+64,unmapped,PD,,relative_to_CSF,missing,,,,,,Unknown label; fail mapping or require user classification.
+64,unmapped,ADC,,mm2/s,missing,,,,,,Unknown label; fail mapping or require user classification.
+64,unmapped,susceptibility,,ppm_relative_to_reference,missing,,,,,,Unknown label; fail mapping or require user classification.
+64,unmapped,FA,,dimensionless,missing,,,,,,Unknown label; fail mapping or require user classification.
+200,cerebral_white_matter,T1,361,ms,measured,rooney_2007,rooney_2007:200:cerebral_white_matter:T1,https://doi.org/10.1002/mrm.21122,,,
+200,cerebral_white_matter,T2,85.4,ms,interpolated,jordanova_2023;campbell_2019,jordanova_2023:64:cerebral_white_matter:T2;campbell_2019:550:cerebral_white_matter:T2,https://doi.org/10.1007/s10334-023-01095-x;https://doi.org/10.1148/radiol.2019190452,,v=a+(b-a)*ln(B/Ba)/ln(Bb/Ba),Exploratory log-field interpolation across cohorts and acquisition methods; sensitivity analysis required.
+200,cerebral_white_matter,T2star,,ms,missing,,,,,,No verified property value selected.
+200,cerebral_white_matter,PD,0.6217,relative_to_CSF,field_proxy,west_2013,west_2013:1500:cerebral_white_matter:PD_percent;west_2013:1500:csf:PD_percent,https://doi.org/10.1371/journal.pone.0074795,,PD=PD_tissue_percent/PD_CSF_percent,Normalized to same-study CSF. Lower fields reuse the 1.5 T ratio as an assumption; not a low-field PD measurement.
+200,cerebral_white_matter,ADC,0.0007,mm2/s,field_proxy,helenius_2002,helenius_2002:1500:cerebral_white_matter:ADC,https://pmc.ncbi.nlm.nih.gov/articles/PMC7975251/,,,"1.5 T scalar ADC transferred assuming comparable diffusion time, b-values and temperature. No target-field measurement."
+200,cerebral_white_matter,susceptibility,,ppm_relative_to_reference,missing,,,,,,No verified property value selected.
+200,cerebral_white_matter,FA,,dimensionless,missing,,,,,,No verified property value selected.
+200,cortical_gray_matter,T1,635,ms,measured,rooney_2007,rooney_2007:200:cortical_gray_matter:T1,https://doi.org/10.1002/mrm.21122,,,
+200,cortical_gray_matter,T2,110.1,ms,interpolated,jordanova_2023;campbell_2019,jordanova_2023:64:cortical_gray_matter:T2;campbell_2019:550:cortical_gray_matter:T2,https://doi.org/10.1007/s10334-023-01095-x;https://doi.org/10.1148/radiol.2019190452,,v=a+(b-a)*ln(B/Ba)/ln(Bb/Ba),Exploratory log-field interpolation across cohorts and acquisition methods; sensitivity analysis required.
+200,cortical_gray_matter,T2star,,ms,missing,,,,,,No verified property value selected.
+200,cortical_gray_matter,PD,0.8487,relative_to_CSF,field_proxy,west_2013,west_2013:1500:cortical_gray_matter:PD_percent;west_2013:1500:csf:PD_percent,https://doi.org/10.1371/journal.pone.0074795,,PD=PD_tissue_percent/PD_CSF_percent,Normalized to same-study CSF. Lower fields reuse the 1.5 T ratio as an assumption; not a low-field PD measurement.
+200,cortical_gray_matter,ADC,0.00089,mm2/s,field_proxy,helenius_2002,helenius_2002:1500:cortical_gray_matter:ADC,https://pmc.ncbi.nlm.nih.gov/articles/PMC7975251/,,,"1.5 T scalar ADC transferred assuming comparable diffusion time, b-values and temperature. No target-field measurement."
+200,cortical_gray_matter,susceptibility,,ppm_relative_to_reference,missing,,,,,,No verified property value selected.
+200,cortical_gray_matter,FA,,dimensionless,missing,,,,,,No verified property value selected.
+200,csf,T1,4408,ms,measured,rooney_2007,rooney_2007:200:csf:T1,https://doi.org/10.1002/mrm.21122,,,
+200,csf,T2,1584,ms,field_proxy,oreilly_webb_2022,oreilly_webb_2022:50:csf:T2,https://doi.org/10.1002/mrm.29009,,,Dedicated 50 mT CSF measurement reused provisionally. Field dependence is unverified.
+200,csf,T2star,,ms,missing,,,,,,No verified property value selected.
+200,csf,PD,1.0,relative_to_CSF,field_proxy,west_2013,west_2013:1500:csf:PD_percent;west_2013:1500:csf:PD_percent,https://doi.org/10.1371/journal.pone.0074795,,PD=PD_tissue_percent/PD_CSF_percent,Normalized to same-study CSF. Lower fields reuse the 1.5 T ratio as an assumption; not a low-field PD measurement.
+200,csf,ADC,0.00318,mm2/s,secondary_proxy,tofts_2008,tofts_2008:unknown:csf:ADC,https://doi.org/10.1002/mrm.21456,,,"Secondary in-vivo diffusion observation, field not confirmed. Scalar diffusion proxy for CSF, not flow model."
+200,csf,susceptibility,,ppm_relative_to_reference,missing,,,,,,No verified property value selected.
+200,csf,FA,,dimensionless,missing,,,,,,No verified property value selected.
+200,deep_gray_matter,T1,524,ms,anatomical_proxy,rooney_2007,rooney_2007:200:putamen:T1,https://doi.org/10.1002/mrm.21122,,,Putamen measurement used as representative for heterogeneous deep GM.
+200,deep_gray_matter,T2,110.1,ms,anatomical_proxy,jordanova_2023;campbell_2019,jordanova_2023:64:cortical_gray_matter:T2;campbell_2019:550:cortical_gray_matter:T2,https://doi.org/10.1007/s10334-023-01095-x;https://doi.org/10.1148/radiol.2019190452,,,Cortical/broad GM T2 copied as provisional deep GM proxy.
+200,deep_gray_matter,T2star,,ms,missing,,,,,,No verified property value selected.
+200,deep_gray_matter,PD,0.8591,relative_to_CSF,anatomical_proxy,warntjes_2008,warntjes_2008:1500:putamen:PD_per_1000;warntjes_2008:1500:csf:PD_per_1000,https://doi.org/10.1002/mrm.21635,,884/1029,Putamen relative to CSF at 1.5 T; transferred to other field strengths.
+200,deep_gray_matter,ADC,0.00075,mm2/s,field_proxy,helenius_2002,helenius_2002:1500:deep_gray_matter:ADC,https://pmc.ncbi.nlm.nih.gov/articles/PMC7975251/,,,1.5 T basal ganglia ADC transferred as deep GM scalar proxy.
+200,deep_gray_matter,susceptibility,,ppm_relative_to_reference,missing,,,,,,No verified property value selected.
+200,deep_gray_matter,FA,,dimensionless,missing,,,,,,No verified property value selected.
+200,cerebellar_white_matter,T1,361,ms,anatomical_proxy,rooney_2007,rooney_2007:200:cerebral_white_matter:T1,https://doi.org/10.1002/mrm.21122,,,cerebral_white_matter surrogate; no verified regional estimate. Underlying status: measured. Explicit opt-in required.
+200,cerebellar_white_matter,T2,85.4,ms,anatomical_proxy,jordanova_2023;campbell_2019,jordanova_2023:64:cerebral_white_matter:T2;campbell_2019:550:cerebral_white_matter:T2,https://doi.org/10.1007/s10334-023-01095-x;https://doi.org/10.1148/radiol.2019190452,,,cerebral_white_matter surrogate; no verified regional estimate. Underlying status: interpolated. Explicit opt-in required.
+200,cerebellar_white_matter,T2star,,ms,missing,,,,,,Region-specific measurement not selected.
+200,cerebellar_white_matter,PD,0.6217,relative_to_CSF,anatomical_proxy,west_2013,west_2013:1500:cerebral_white_matter:PD_percent;west_2013:1500:csf:PD_percent,https://doi.org/10.1371/journal.pone.0074795,,,cerebral_white_matter surrogate; no verified regional estimate. Underlying status: field_proxy. Explicit opt-in required.
+200,cerebellar_white_matter,ADC,0.0007,mm2/s,anatomical_proxy,helenius_2002,helenius_2002:1500:cerebral_white_matter:ADC,https://pmc.ncbi.nlm.nih.gov/articles/PMC7975251/,,,cerebral_white_matter surrogate; no verified regional estimate. Underlying status: field_proxy. Explicit opt-in required.
+200,cerebellar_white_matter,susceptibility,,ppm_relative_to_reference,missing,,,,,,Region-specific measurement not selected.
+200,cerebellar_white_matter,FA,,dimensionless,missing,,,,,,Region-specific measurement not selected.
+200,cerebellar_gray_matter,T1,635,ms,anatomical_proxy,rooney_2007,rooney_2007:200:cortical_gray_matter:T1,https://doi.org/10.1002/mrm.21122,,,cortical_gray_matter surrogate; no verified regional estimate. Underlying status: measured. Explicit opt-in required.
+200,cerebellar_gray_matter,T2,110.1,ms,anatomical_proxy,jordanova_2023;campbell_2019,jordanova_2023:64:cortical_gray_matter:T2;campbell_2019:550:cortical_gray_matter:T2,https://doi.org/10.1007/s10334-023-01095-x;https://doi.org/10.1148/radiol.2019190452,,,cortical_gray_matter surrogate; no verified regional estimate. Underlying status: interpolated. Explicit opt-in required.
+200,cerebellar_gray_matter,T2star,,ms,missing,,,,,,Region-specific measurement not selected.
+200,cerebellar_gray_matter,PD,0.8487,relative_to_CSF,anatomical_proxy,west_2013,west_2013:1500:cortical_gray_matter:PD_percent;west_2013:1500:csf:PD_percent,https://doi.org/10.1371/journal.pone.0074795,,,cortical_gray_matter surrogate; no verified regional estimate. Underlying status: field_proxy. Explicit opt-in required.
+200,cerebellar_gray_matter,ADC,0.00089,mm2/s,anatomical_proxy,helenius_2002,helenius_2002:1500:cortical_gray_matter:ADC,https://pmc.ncbi.nlm.nih.gov/articles/PMC7975251/,,,cortical_gray_matter surrogate; no verified regional estimate. Underlying status: field_proxy. Explicit opt-in required.
+200,cerebellar_gray_matter,susceptibility,,ppm_relative_to_reference,missing,,,,,,Region-specific measurement not selected.
+200,cerebellar_gray_matter,FA,,dimensionless,missing,,,,,,Region-specific measurement not selected.
+200,hippocampus_amygdala,T1,635,ms,anatomical_proxy,rooney_2007,rooney_2007:200:cortical_gray_matter:T1,https://doi.org/10.1002/mrm.21122,,,cortical_gray_matter surrogate; no verified regional estimate. Underlying status: measured. Explicit opt-in required.
+200,hippocampus_amygdala,T2,110.1,ms,anatomical_proxy,jordanova_2023;campbell_2019,jordanova_2023:64:cortical_gray_matter:T2;campbell_2019:550:cortical_gray_matter:T2,https://doi.org/10.1007/s10334-023-01095-x;https://doi.org/10.1148/radiol.2019190452,,,cortical_gray_matter surrogate; no verified regional estimate. Underlying status: interpolated. Explicit opt-in required.
+200,hippocampus_amygdala,T2star,,ms,missing,,,,,,Region-specific measurement not selected.
+200,hippocampus_amygdala,PD,0.8487,relative_to_CSF,anatomical_proxy,west_2013,west_2013:1500:cortical_gray_matter:PD_percent;west_2013:1500:csf:PD_percent,https://doi.org/10.1371/journal.pone.0074795,,,cortical_gray_matter surrogate; no verified regional estimate. Underlying status: field_proxy. Explicit opt-in required.
+200,hippocampus_amygdala,ADC,0.00089,mm2/s,anatomical_proxy,helenius_2002,helenius_2002:1500:cortical_gray_matter:ADC,https://pmc.ncbi.nlm.nih.gov/articles/PMC7975251/,,,cortical_gray_matter surrogate; no verified regional estimate. Underlying status: field_proxy. Explicit opt-in required.
+200,hippocampus_amygdala,susceptibility,,ppm_relative_to_reference,missing,,,,,,Region-specific measurement not selected.
+200,hippocampus_amygdala,FA,,dimensionless,missing,,,,,,Region-specific measurement not selected.
+200,brainstem,T1,361,ms,anatomical_proxy,rooney_2007,rooney_2007:200:cerebral_white_matter:T1,https://doi.org/10.1002/mrm.21122,,,cerebral_white_matter surrogate; no verified regional estimate. Underlying status: measured. Explicit opt-in required.
+200,brainstem,T2,85.4,ms,anatomical_proxy,jordanova_2023;campbell_2019,jordanova_2023:64:cerebral_white_matter:T2;campbell_2019:550:cerebral_white_matter:T2,https://doi.org/10.1007/s10334-023-01095-x;https://doi.org/10.1148/radiol.2019190452,,,cerebral_white_matter surrogate; no verified regional estimate. Underlying status: interpolated. Explicit opt-in required.
+200,brainstem,T2star,,ms,missing,,,,,,Region-specific measurement not selected.
+200,brainstem,PD,0.6217,relative_to_CSF,anatomical_proxy,west_2013,west_2013:1500:cerebral_white_matter:PD_percent;west_2013:1500:csf:PD_percent,https://doi.org/10.1371/journal.pone.0074795,,,cerebral_white_matter surrogate; no verified regional estimate. Underlying status: field_proxy. Explicit opt-in required.
+200,brainstem,ADC,0.0007,mm2/s,anatomical_proxy,helenius_2002,helenius_2002:1500:cerebral_white_matter:ADC,https://pmc.ncbi.nlm.nih.gov/articles/PMC7975251/,,,cerebral_white_matter surrogate; no verified regional estimate. Underlying status: field_proxy. Explicit opt-in required.
+200,brainstem,susceptibility,,ppm_relative_to_reference,missing,,,,,,Region-specific measurement not selected.
+200,brainstem,FA,,dimensionless,missing,,,,,,Region-specific measurement not selected.
+200,blood,T1,776,ms,measured,rooney_2007,rooney_2007:200:blood:T1,https://doi.org/10.1002/mrm.21122,,,
+200,blood,T2,,ms,missing,,,,,,No verified property value selected.
+200,blood,T2star,,ms,missing,,,,,,No verified property value selected.
+200,blood,PD,,relative_to_CSF,missing,,,,,,No verified property value selected.
+200,blood,ADC,,mm2/s,missing,,,,,,No verified property value selected.
+200,blood,susceptibility,,ppm_relative_to_reference,missing,,,,,,No verified property value selected.
+200,blood,FA,,dimensionless,missing,,,,,,No verified property value selected.
+200,background,T1,,ms,missing,,,,,,Outside simulated tissue; mask out before simulation.
+200,background,T2,,ms,missing,,,,,,Outside simulated tissue; mask out before simulation.
+200,background,T2star,,ms,missing,,,,,,Outside simulated tissue; mask out before simulation.
+200,background,PD,0,relative_to_CSF,mask_convention,,,,,,No MR-visible spins by design; not anatomical characterization.
+200,background,ADC,,mm2/s,missing,,,,,,Outside simulated tissue; mask out before simulation.
+200,background,susceptibility,,ppm_relative_to_reference,missing,,,,,,Outside simulated tissue; mask out before simulation.
+200,background,FA,,dimensionless,missing,,,,,,Outside simulated tissue; mask out before simulation.
+200,unmapped,T1,,ms,missing,,,,,,Unknown label; fail mapping or require user classification.
+200,unmapped,T2,,ms,missing,,,,,,Unknown label; fail mapping or require user classification.
+200,unmapped,T2star,,ms,missing,,,,,,Unknown label; fail mapping or require user classification.
+200,unmapped,PD,,relative_to_CSF,missing,,,,,,Unknown label; fail mapping or require user classification.
+200,unmapped,ADC,,mm2/s,missing,,,,,,Unknown label; fail mapping or require user classification.
+200,unmapped,susceptibility,,ppm_relative_to_reference,missing,,,,,,Unknown label; fail mapping or require user classification.
+200,unmapped,FA,,dimensionless,missing,,,,,,Unknown label; fail mapping or require user classification.
+300,cerebral_white_matter,T1,413.9,ms,interpolated,rooney_2007;campbell_2019,rooney_2007:200:cerebral_white_matter:T1;campbell_2019:550:cerebral_white_matter:T1,https://doi.org/10.1002/mrm.21122;https://doi.org/10.1148/radiol.2019190452,,v=a+(b-a)*ln(B/Ba)/ln(Bb/Ba),Exploratory log-field interpolation between different protocols and cohorts; not a validated tissue model.
+300,cerebral_white_matter,T2,86.8,ms,interpolated,jordanova_2023;campbell_2019,jordanova_2023:64:cerebral_white_matter:T2;campbell_2019:550:cerebral_white_matter:T2,https://doi.org/10.1007/s10334-023-01095-x;https://doi.org/10.1148/radiol.2019190452,,v=a+(b-a)*ln(B/Ba)/ln(Bb/Ba),Exploratory log-field interpolation across cohorts and acquisition methods; sensitivity analysis required.
+300,cerebral_white_matter,T2star,,ms,missing,,,,,,No verified property value selected.
+300,cerebral_white_matter,PD,0.6217,relative_to_CSF,field_proxy,west_2013,west_2013:1500:cerebral_white_matter:PD_percent;west_2013:1500:csf:PD_percent,https://doi.org/10.1371/journal.pone.0074795,,PD=PD_tissue_percent/PD_CSF_percent,Normalized to same-study CSF. Lower fields reuse the 1.5 T ratio as an assumption; not a low-field PD measurement.
+300,cerebral_white_matter,ADC,0.0007,mm2/s,field_proxy,helenius_2002,helenius_2002:1500:cerebral_white_matter:ADC,https://pmc.ncbi.nlm.nih.gov/articles/PMC7975251/,,,"1.5 T scalar ADC transferred assuming comparable diffusion time, b-values and temperature. No target-field measurement."
+300,cerebral_white_matter,susceptibility,,ppm_relative_to_reference,missing,,,,,,No verified property value selected.
+300,cerebral_white_matter,FA,,dimensionless,missing,,,,,,No verified property value selected.
+300,cortical_gray_matter,T1,667.9,ms,interpolated,rooney_2007;campbell_2019,rooney_2007:200:cortical_gray_matter:T1;campbell_2019:550:cortical_gray_matter:T1,https://doi.org/10.1002/mrm.21122;https://doi.org/10.1148/radiol.2019190452,,v=a+(b-a)*ln(B/Ba)/ln(Bb/Ba),Exploratory log-field interpolation between different protocols and cohorts; not a validated tissue model.
+300,cortical_gray_matter,T2,110.9,ms,interpolated,jordanova_2023;campbell_2019,jordanova_2023:64:cortical_gray_matter:T2;campbell_2019:550:cortical_gray_matter:T2,https://doi.org/10.1007/s10334-023-01095-x;https://doi.org/10.1148/radiol.2019190452,,v=a+(b-a)*ln(B/Ba)/ln(Bb/Ba),Exploratory log-field interpolation across cohorts and acquisition methods; sensitivity analysis required.
+300,cortical_gray_matter,T2star,,ms,missing,,,,,,No verified property value selected.
+300,cortical_gray_matter,PD,0.8487,relative_to_CSF,field_proxy,west_2013,west_2013:1500:cortical_gray_matter:PD_percent;west_2013:1500:csf:PD_percent,https://doi.org/10.1371/journal.pone.0074795,,PD=PD_tissue_percent/PD_CSF_percent,Normalized to same-study CSF. Lower fields reuse the 1.5 T ratio as an assumption; not a low-field PD measurement.
+300,cortical_gray_matter,ADC,0.00089,mm2/s,field_proxy,helenius_2002,helenius_2002:1500:cortical_gray_matter:ADC,https://pmc.ncbi.nlm.nih.gov/articles/PMC7975251/,,,"1.5 T scalar ADC transferred assuming comparable diffusion time, b-values and temperature. No target-field measurement."
+300,cortical_gray_matter,susceptibility,,ppm_relative_to_reference,missing,,,,,,No verified property value selected.
+300,cortical_gray_matter,FA,,dimensionless,missing,,,,,,No verified property value selected.
+300,csf,T1,4300,ms,published_pooled_model,rooney_2007,rooney_2007:unknown:csf:T1,https://doi.org/10.1002/mrm.21122,,,Published pooled 0.2–7 T mean used as constant.
+300,csf,T2,1584,ms,field_proxy,oreilly_webb_2022,oreilly_webb_2022:50:csf:T2,https://doi.org/10.1002/mrm.29009,,,Dedicated 50 mT CSF measurement reused provisionally. Field dependence is unverified.
+300,csf,T2star,,ms,missing,,,,,,No verified property value selected.
+300,csf,PD,1.0,relative_to_CSF,field_proxy,west_2013,west_2013:1500:csf:PD_percent;west_2013:1500:csf:PD_percent,https://doi.org/10.1371/journal.pone.0074795,,PD=PD_tissue_percent/PD_CSF_percent,Normalized to same-study CSF. Lower fields reuse the 1.5 T ratio as an assumption; not a low-field PD measurement.
+300,csf,ADC,0.00318,mm2/s,secondary_proxy,tofts_2008,tofts_2008:unknown:csf:ADC,https://doi.org/10.1002/mrm.21456,,,"Secondary in-vivo diffusion observation, field not confirmed. Scalar diffusion proxy for CSF, not flow model."
+300,csf,susceptibility,,ppm_relative_to_reference,missing,,,,,,No verified property value selected.
+300,csf,FA,,dimensionless,missing,,,,,,No verified property value selected.
+300,deep_gray_matter,T1,545.0,ms,published_model,rooney_2007,rooney_2007:200:putamen:T1;rooney_2007:1500:putamen:T1,https://doi.org/10.1002/mrm.21122,,T1_ms=857*(B0_T)^0.376,Rooney Fig 6 internal GM fit (putamen); proxy for heterogeneous deep GM. Valid fit range 0.2–7 T.
+300,deep_gray_matter,T2,110.9,ms,anatomical_proxy,jordanova_2023;campbell_2019,jordanova_2023:64:cortical_gray_matter:T2;campbell_2019:550:cortical_gray_matter:T2,https://doi.org/10.1007/s10334-023-01095-x;https://doi.org/10.1148/radiol.2019190452,,,Cortical/broad GM T2 copied as provisional deep GM proxy.
+300,deep_gray_matter,T2star,,ms,missing,,,,,,No verified property value selected.
+300,deep_gray_matter,PD,0.8591,relative_to_CSF,anatomical_proxy,warntjes_2008,warntjes_2008:1500:putamen:PD_per_1000;warntjes_2008:1500:csf:PD_per_1000,https://doi.org/10.1002/mrm.21635,,884/1029,Putamen relative to CSF at 1.5 T; transferred to other field strengths.
+300,deep_gray_matter,ADC,0.00075,mm2/s,field_proxy,helenius_2002,helenius_2002:1500:deep_gray_matter:ADC,https://pmc.ncbi.nlm.nih.gov/articles/PMC7975251/,,,1.5 T basal ganglia ADC transferred as deep GM scalar proxy.
+300,deep_gray_matter,susceptibility,,ppm_relative_to_reference,missing,,,,,,No verified property value selected.
+300,deep_gray_matter,FA,,dimensionless,missing,,,,,,No verified property value selected.
+300,cerebellar_white_matter,T1,413.9,ms,anatomical_proxy,rooney_2007;campbell_2019,rooney_2007:200:cerebral_white_matter:T1;campbell_2019:550:cerebral_white_matter:T1,https://doi.org/10.1002/mrm.21122;https://doi.org/10.1148/radiol.2019190452,,,cerebral_white_matter surrogate; no verified regional estimate. Underlying status: interpolated. Explicit opt-in required.
+300,cerebellar_white_matter,T2,86.8,ms,anatomical_proxy,jordanova_2023;campbell_2019,jordanova_2023:64:cerebral_white_matter:T2;campbell_2019:550:cerebral_white_matter:T2,https://doi.org/10.1007/s10334-023-01095-x;https://doi.org/10.1148/radiol.2019190452,,,cerebral_white_matter surrogate; no verified regional estimate. Underlying status: interpolated. Explicit opt-in required.
+300,cerebellar_white_matter,T2star,,ms,missing,,,,,,Region-specific measurement not selected.
+300,cerebellar_white_matter,PD,0.6217,relative_to_CSF,anatomical_proxy,west_2013,west_2013:1500:cerebral_white_matter:PD_percent;west_2013:1500:csf:PD_percent,https://doi.org/10.1371/journal.pone.0074795,,,cerebral_white_matter surrogate; no verified regional estimate. Underlying status: field_proxy. Explicit opt-in required.
+300,cerebellar_white_matter,ADC,0.0007,mm2/s,anatomical_proxy,helenius_2002,helenius_2002:1500:cerebral_white_matter:ADC,https://pmc.ncbi.nlm.nih.gov/articles/PMC7975251/,,,cerebral_white_matter surrogate; no verified regional estimate. Underlying status: field_proxy. Explicit opt-in required.
+300,cerebellar_white_matter,susceptibility,,ppm_relative_to_reference,missing,,,,,,Region-specific measurement not selected.
+300,cerebellar_white_matter,FA,,dimensionless,missing,,,,,,Region-specific measurement not selected.
+300,cerebellar_gray_matter,T1,667.9,ms,anatomical_proxy,rooney_2007;campbell_2019,rooney_2007:200:cortical_gray_matter:T1;campbell_2019:550:cortical_gray_matter:T1,https://doi.org/10.1002/mrm.21122;https://doi.org/10.1148/radiol.2019190452,,,cortical_gray_matter surrogate; no verified regional estimate. Underlying status: interpolated. Explicit opt-in required.
+300,cerebellar_gray_matter,T2,110.9,ms,anatomical_proxy,jordanova_2023;campbell_2019,jordanova_2023:64:cortical_gray_matter:T2;campbell_2019:550:cortical_gray_matter:T2,https://doi.org/10.1007/s10334-023-01095-x;https://doi.org/10.1148/radiol.2019190452,,,cortical_gray_matter surrogate; no verified regional estimate. Underlying status: interpolated. Explicit opt-in required.
+300,cerebellar_gray_matter,T2star,,ms,missing,,,,,,Region-specific measurement not selected.
+300,cerebellar_gray_matter,PD,0.8487,relative_to_CSF,anatomical_proxy,west_2013,west_2013:1500:cortical_gray_matter:PD_percent;west_2013:1500:csf:PD_percent,https://doi.org/10.1371/journal.pone.0074795,,,cortical_gray_matter surrogate; no verified regional estimate. Underlying status: field_proxy. Explicit opt-in required.
+300,cerebellar_gray_matter,ADC,0.00089,mm2/s,anatomical_proxy,helenius_2002,helenius_2002:1500:cortical_gray_matter:ADC,https://pmc.ncbi.nlm.nih.gov/articles/PMC7975251/,,,cortical_gray_matter surrogate; no verified regional estimate. Underlying status: field_proxy. Explicit opt-in required.
+300,cerebellar_gray_matter,susceptibility,,ppm_relative_to_reference,missing,,,,,,Region-specific measurement not selected.
+300,cerebellar_gray_matter,FA,,dimensionless,missing,,,,,,Region-specific measurement not selected.
+300,hippocampus_amygdala,T1,667.9,ms,anatomical_proxy,rooney_2007;campbell_2019,rooney_2007:200:cortical_gray_matter:T1;campbell_2019:550:cortical_gray_matter:T1,https://doi.org/10.1002/mrm.21122;https://doi.org/10.1148/radiol.2019190452,,,cortical_gray_matter surrogate; no verified regional estimate. Underlying status: interpolated. Explicit opt-in required.
+300,hippocampus_amygdala,T2,110.9,ms,anatomical_proxy,jordanova_2023;campbell_2019,jordanova_2023:64:cortical_gray_matter:T2;campbell_2019:550:cortical_gray_matter:T2,https://doi.org/10.1007/s10334-023-01095-x;https://doi.org/10.1148/radiol.2019190452,,,cortical_gray_matter surrogate; no verified regional estimate. Underlying status: interpolated. Explicit opt-in required.
+300,hippocampus_amygdala,T2star,,ms,missing,,,,,,Region-specific measurement not selected.
+300,hippocampus_amygdala,PD,0.8487,relative_to_CSF,anatomical_proxy,west_2013,west_2013:1500:cortical_gray_matter:PD_percent;west_2013:1500:csf:PD_percent,https://doi.org/10.1371/journal.pone.0074795,,,cortical_gray_matter surrogate; no verified regional estimate. Underlying status: field_proxy. Explicit opt-in required.
+300,hippocampus_amygdala,ADC,0.00089,mm2/s,anatomical_proxy,helenius_2002,helenius_2002:1500:cortical_gray_matter:ADC,https://pmc.ncbi.nlm.nih.gov/articles/PMC7975251/,,,cortical_gray_matter surrogate; no verified regional estimate. Underlying status: field_proxy. Explicit opt-in required.
+300,hippocampus_amygdala,susceptibility,,ppm_relative_to_reference,missing,,,,,,Region-specific measurement not selected.
+300,hippocampus_amygdala,FA,,dimensionless,missing,,,,,,Region-specific measurement not selected.
+300,brainstem,T1,413.9,ms,anatomical_proxy,rooney_2007;campbell_2019,rooney_2007:200:cerebral_white_matter:T1;campbell_2019:550:cerebral_white_matter:T1,https://doi.org/10.1002/mrm.21122;https://doi.org/10.1148/radiol.2019190452,,,cerebral_white_matter surrogate; no verified regional estimate. Underlying status: interpolated. Explicit opt-in required.
+300,brainstem,T2,86.8,ms,anatomical_proxy,jordanova_2023;campbell_2019,jordanova_2023:64:cerebral_white_matter:T2;campbell_2019:550:cerebral_white_matter:T2,https://doi.org/10.1007/s10334-023-01095-x;https://doi.org/10.1148/radiol.2019190452,,,cerebral_white_matter surrogate; no verified regional estimate. Underlying status: interpolated. Explicit opt-in required.
+300,brainstem,T2star,,ms,missing,,,,,,Region-specific measurement not selected.
+300,brainstem,PD,0.6217,relative_to_CSF,anatomical_proxy,west_2013,west_2013:1500:cerebral_white_matter:PD_percent;west_2013:1500:csf:PD_percent,https://doi.org/10.1371/journal.pone.0074795,,,cerebral_white_matter surrogate; no verified regional estimate. Underlying status: field_proxy. Explicit opt-in required.
+300,brainstem,ADC,0.0007,mm2/s,anatomical_proxy,helenius_2002,helenius_2002:1500:cerebral_white_matter:ADC,https://pmc.ncbi.nlm.nih.gov/articles/PMC7975251/,,,cerebral_white_matter surrogate; no verified regional estimate. Underlying status: field_proxy. Explicit opt-in required.
+300,brainstem,susceptibility,,ppm_relative_to_reference,missing,,,,,,Region-specific measurement not selected.
+300,brainstem,FA,,dimensionless,missing,,,,,,Region-specific measurement not selected.
+300,blood,T1,896.5,ms,published_model,rooney_2007,rooney_2007:200:blood:T1;rooney_2007:1500:blood:T1,https://doi.org/10.1002/mrm.21122,,T1_ms=1350*(B0_T)^0.340,"Sagittal sinus blood fit, 0.2–7 T; oxygenation and hematocrit not individualized."
+300,blood,T2,,ms,missing,,,,,,No verified property value selected.
+300,blood,T2star,,ms,missing,,,,,,No verified property value selected.
+300,blood,PD,,relative_to_CSF,missing,,,,,,No verified property value selected.
+300,blood,ADC,,mm2/s,missing,,,,,,No verified property value selected.
+300,blood,susceptibility,,ppm_relative_to_reference,missing,,,,,,No verified property value selected.
+300,blood,FA,,dimensionless,missing,,,,,,No verified property value selected.
+300,background,T1,,ms,missing,,,,,,Outside simulated tissue; mask out before simulation.
+300,background,T2,,ms,missing,,,,,,Outside simulated tissue; mask out before simulation.
+300,background,T2star,,ms,missing,,,,,,Outside simulated tissue; mask out before simulation.
+300,background,PD,0,relative_to_CSF,mask_convention,,,,,,No MR-visible spins by design; not anatomical characterization.
+300,background,ADC,,mm2/s,missing,,,,,,Outside simulated tissue; mask out before simulation.
+300,background,susceptibility,,ppm_relative_to_reference,missing,,,,,,Outside simulated tissue; mask out before simulation.
+300,background,FA,,dimensionless,missing,,,,,,Outside simulated tissue; mask out before simulation.
+300,unmapped,T1,,ms,missing,,,,,,Unknown label; fail mapping or require user classification.
+300,unmapped,T2,,ms,missing,,,,,,Unknown label; fail mapping or require user classification.
+300,unmapped,T2star,,ms,missing,,,,,,Unknown label; fail mapping or require user classification.
+300,unmapped,PD,,relative_to_CSF,missing,,,,,,Unknown label; fail mapping or require user classification.
+300,unmapped,ADC,,mm2/s,missing,,,,,,Unknown label; fail mapping or require user classification.
+300,unmapped,susceptibility,,ppm_relative_to_reference,missing,,,,,,Unknown label; fail mapping or require user classification.
+300,unmapped,FA,,dimensionless,missing,,,,,,Unknown label; fail mapping or require user classification.
+500,cerebral_white_matter,T1,480.6,ms,interpolated,rooney_2007;campbell_2019,rooney_2007:200:cerebral_white_matter:T1;campbell_2019:550:cerebral_white_matter:T1,https://doi.org/10.1002/mrm.21122;https://doi.org/10.1148/radiol.2019190452,,v=a+(b-a)*ln(B/Ba)/ln(Bb/Ba),Exploratory log-field interpolation between different protocols and cohorts; not a validated tissue model.
+500,cerebral_white_matter,T2,88.7,ms,interpolated,jordanova_2023;campbell_2019,jordanova_2023:64:cerebral_white_matter:T2;campbell_2019:550:cerebral_white_matter:T2,https://doi.org/10.1007/s10334-023-01095-x;https://doi.org/10.1148/radiol.2019190452,,v=a+(b-a)*ln(B/Ba)/ln(Bb/Ba),Exploratory log-field interpolation across cohorts and acquisition methods; sensitivity analysis required.
+500,cerebral_white_matter,T2star,78,ms,measured,halder_2024,halder_2024:500:cerebral_white_matter:T2star,https://doi.org/10.58530/2024/2683,,,Conference abstract only; independent T2 measurement.
+500,cerebral_white_matter,PD,0.6217,relative_to_CSF,field_proxy,west_2013,west_2013:1500:cerebral_white_matter:PD_percent;west_2013:1500:csf:PD_percent,https://doi.org/10.1371/journal.pone.0074795,,PD=PD_tissue_percent/PD_CSF_percent,Normalized to same-study CSF. Lower fields reuse the 1.5 T ratio as an assumption; not a low-field PD measurement.
+500,cerebral_white_matter,ADC,0.0007,mm2/s,field_proxy,helenius_2002,helenius_2002:1500:cerebral_white_matter:ADC,https://pmc.ncbi.nlm.nih.gov/articles/PMC7975251/,,,"1.5 T scalar ADC transferred assuming comparable diffusion time, b-values and temperature. No target-field measurement."
+500,cerebral_white_matter,susceptibility,,ppm_relative_to_reference,missing,,,,,,No verified property value selected.
+500,cerebral_white_matter,FA,,dimensionless,missing,,,,,,No verified property value selected.
+500,cortical_gray_matter,T1,709.3,ms,interpolated,rooney_2007;campbell_2019,rooney_2007:200:cortical_gray_matter:T1;campbell_2019:550:cortical_gray_matter:T1,https://doi.org/10.1002/mrm.21122;https://doi.org/10.1148/radiol.2019190452,,v=a+(b-a)*ln(B/Ba)/ln(Bb/Ba),Exploratory log-field interpolation between different protocols and cohorts; not a validated tissue model.
+500,cortical_gray_matter,T2,111.8,ms,interpolated,jordanova_2023;campbell_2019,jordanova_2023:64:cortical_gray_matter:T2;campbell_2019:550:cortical_gray_matter:T2,https://doi.org/10.1007/s10334-023-01095-x;https://doi.org/10.1148/radiol.2019190452,,v=a+(b-a)*ln(B/Ba)/ln(Bb/Ba),Exploratory log-field interpolation across cohorts and acquisition methods; sensitivity analysis required.
+500,cortical_gray_matter,T2star,86,ms,measured,halder_2024,halder_2024:500:cortical_gray_matter:T2star,https://doi.org/10.58530/2024/2683,,,Conference abstract only; independent T2 measurement.
+500,cortical_gray_matter,PD,0.8487,relative_to_CSF,field_proxy,west_2013,west_2013:1500:cortical_gray_matter:PD_percent;west_2013:1500:csf:PD_percent,https://doi.org/10.1371/journal.pone.0074795,,PD=PD_tissue_percent/PD_CSF_percent,Normalized to same-study CSF. Lower fields reuse the 1.5 T ratio as an assumption; not a low-field PD measurement.
+500,cortical_gray_matter,ADC,0.00089,mm2/s,field_proxy,helenius_2002,helenius_2002:1500:cortical_gray_matter:ADC,https://pmc.ncbi.nlm.nih.gov/articles/PMC7975251/,,,"1.5 T scalar ADC transferred assuming comparable diffusion time, b-values and temperature. No target-field measurement."
+500,cortical_gray_matter,susceptibility,,ppm_relative_to_reference,missing,,,,,,No verified property value selected.
+500,cortical_gray_matter,FA,,dimensionless,missing,,,,,,No verified property value selected.
+500,csf,T1,4300,ms,published_pooled_model,rooney_2007,rooney_2007:unknown:csf:T1,https://doi.org/10.1002/mrm.21122,,,Published pooled 0.2–7 T mean used as constant.
+500,csf,T2,1584,ms,field_proxy,oreilly_webb_2022,oreilly_webb_2022:50:csf:T2,https://doi.org/10.1002/mrm.29009,,,Dedicated 50 mT CSF measurement reused provisionally. Field dependence is unverified.
+500,csf,T2star,,ms,missing,,,,,,No verified property value selected.
+500,csf,PD,1.0,relative_to_CSF,field_proxy,west_2013,west_2013:1500:csf:PD_percent;west_2013:1500:csf:PD_percent,https://doi.org/10.1371/journal.pone.0074795,,PD=PD_tissue_percent/PD_CSF_percent,Normalized to same-study CSF. Lower fields reuse the 1.5 T ratio as an assumption; not a low-field PD measurement.
+500,csf,ADC,0.00318,mm2/s,secondary_proxy,tofts_2008,tofts_2008:unknown:csf:ADC,https://doi.org/10.1002/mrm.21456,,,"Secondary in-vivo diffusion observation, field not confirmed. Scalar diffusion proxy for CSF, not flow model."
+500,csf,susceptibility,,ppm_relative_to_reference,missing,,,,,,No verified property value selected.
+500,csf,FA,,dimensionless,missing,,,,,,No verified property value selected.
+500,deep_gray_matter,T1,660.4,ms,published_model,rooney_2007,rooney_2007:200:putamen:T1;rooney_2007:1500:putamen:T1,https://doi.org/10.1002/mrm.21122,,T1_ms=857*(B0_T)^0.376,Rooney Fig 6 internal GM fit (putamen); proxy for heterogeneous deep GM. Valid fit range 0.2–7 T.
+500,deep_gray_matter,T2,111.8,ms,anatomical_proxy,jordanova_2023;campbell_2019,jordanova_2023:64:cortical_gray_matter:T2;campbell_2019:550:cortical_gray_matter:T2,https://doi.org/10.1007/s10334-023-01095-x;https://doi.org/10.1148/radiol.2019190452,,,Cortical/broad GM T2 copied as provisional deep GM proxy.
+500,deep_gray_matter,T2star,,ms,missing,,,,,,No verified property value selected.
+500,deep_gray_matter,PD,0.8591,relative_to_CSF,anatomical_proxy,warntjes_2008,warntjes_2008:1500:putamen:PD_per_1000;warntjes_2008:1500:csf:PD_per_1000,https://doi.org/10.1002/mrm.21635,,884/1029,Putamen relative to CSF at 1.5 T; transferred to other field strengths.
+500,deep_gray_matter,ADC,0.00075,mm2/s,field_proxy,helenius_2002,helenius_2002:1500:deep_gray_matter:ADC,https://pmc.ncbi.nlm.nih.gov/articles/PMC7975251/,,,1.5 T basal ganglia ADC transferred as deep GM scalar proxy.
+500,deep_gray_matter,susceptibility,,ppm_relative_to_reference,missing,,,,,,No verified property value selected.
+500,deep_gray_matter,FA,,dimensionless,missing,,,,,,No verified property value selected.
+500,cerebellar_white_matter,T1,480.6,ms,anatomical_proxy,rooney_2007;campbell_2019,rooney_2007:200:cerebral_white_matter:T1;campbell_2019:550:cerebral_white_matter:T1,https://doi.org/10.1002/mrm.21122;https://doi.org/10.1148/radiol.2019190452,,,cerebral_white_matter surrogate; no verified regional estimate. Underlying status: interpolated. Explicit opt-in required.
+500,cerebellar_white_matter,T2,88.7,ms,anatomical_proxy,jordanova_2023;campbell_2019,jordanova_2023:64:cerebral_white_matter:T2;campbell_2019:550:cerebral_white_matter:T2,https://doi.org/10.1007/s10334-023-01095-x;https://doi.org/10.1148/radiol.2019190452,,,cerebral_white_matter surrogate; no verified regional estimate. Underlying status: interpolated. Explicit opt-in required.
+500,cerebellar_white_matter,T2star,,ms,missing,,,,,,Region-specific measurement not selected.
+500,cerebellar_white_matter,PD,0.6217,relative_to_CSF,anatomical_proxy,west_2013,west_2013:1500:cerebral_white_matter:PD_percent;west_2013:1500:csf:PD_percent,https://doi.org/10.1371/journal.pone.0074795,,,cerebral_white_matter surrogate; no verified regional estimate. Underlying status: field_proxy. Explicit opt-in required.
+500,cerebellar_white_matter,ADC,0.0007,mm2/s,anatomical_proxy,helenius_2002,helenius_2002:1500:cerebral_white_matter:ADC,https://pmc.ncbi.nlm.nih.gov/articles/PMC7975251/,,,cerebral_white_matter surrogate; no verified regional estimate. Underlying status: field_proxy. Explicit opt-in required.
+500,cerebellar_white_matter,susceptibility,,ppm_relative_to_reference,missing,,,,,,Region-specific measurement not selected.
+500,cerebellar_white_matter,FA,,dimensionless,missing,,,,,,Region-specific measurement not selected.
+500,cerebellar_gray_matter,T1,709.3,ms,anatomical_proxy,rooney_2007;campbell_2019,rooney_2007:200:cortical_gray_matter:T1;campbell_2019:550:cortical_gray_matter:T1,https://doi.org/10.1002/mrm.21122;https://doi.org/10.1148/radiol.2019190452,,,cortical_gray_matter surrogate; no verified regional estimate. Underlying status: interpolated. Explicit opt-in required.
+500,cerebellar_gray_matter,T2,111.8,ms,anatomical_proxy,jordanova_2023;campbell_2019,jordanova_2023:64:cortical_gray_matter:T2;campbell_2019:550:cortical_gray_matter:T2,https://doi.org/10.1007/s10334-023-01095-x;https://doi.org/10.1148/radiol.2019190452,,,cortical_gray_matter surrogate; no verified regional estimate. Underlying status: interpolated. Explicit opt-in required.
+500,cerebellar_gray_matter,T2star,,ms,missing,,,,,,Region-specific measurement not selected.
+500,cerebellar_gray_matter,PD,0.8487,relative_to_CSF,anatomical_proxy,west_2013,west_2013:1500:cortical_gray_matter:PD_percent;west_2013:1500:csf:PD_percent,https://doi.org/10.1371/journal.pone.0074795,,,cortical_gray_matter surrogate; no verified regional estimate. Underlying status: field_proxy. Explicit opt-in required.
+500,cerebellar_gray_matter,ADC,0.00089,mm2/s,anatomical_proxy,helenius_2002,helenius_2002:1500:cortical_gray_matter:ADC,https://pmc.ncbi.nlm.nih.gov/articles/PMC7975251/,,,cortical_gray_matter surrogate; no verified regional estimate. Underlying status: field_proxy. Explicit opt-in required.
+500,cerebellar_gray_matter,susceptibility,,ppm_relative_to_reference,missing,,,,,,Region-specific measurement not selected.
+500,cerebellar_gray_matter,FA,,dimensionless,missing,,,,,,Region-specific measurement not selected.
+500,hippocampus_amygdala,T1,709.3,ms,anatomical_proxy,rooney_2007;campbell_2019,rooney_2007:200:cortical_gray_matter:T1;campbell_2019:550:cortical_gray_matter:T1,https://doi.org/10.1002/mrm.21122;https://doi.org/10.1148/radiol.2019190452,,,cortical_gray_matter surrogate; no verified regional estimate. Underlying status: interpolated. Explicit opt-in required.
+500,hippocampus_amygdala,T2,111.8,ms,anatomical_proxy,jordanova_2023;campbell_2019,jordanova_2023:64:cortical_gray_matter:T2;campbell_2019:550:cortical_gray_matter:T2,https://doi.org/10.1007/s10334-023-01095-x;https://doi.org/10.1148/radiol.2019190452,,,cortical_gray_matter surrogate; no verified regional estimate. Underlying status: interpolated. Explicit opt-in required.
+500,hippocampus_amygdala,T2star,,ms,missing,,,,,,Region-specific measurement not selected.
+500,hippocampus_amygdala,PD,0.8487,relative_to_CSF,anatomical_proxy,west_2013,west_2013:1500:cortical_gray_matter:PD_percent;west_2013:1500:csf:PD_percent,https://doi.org/10.1371/journal.pone.0074795,,,cortical_gray_matter surrogate; no verified regional estimate. Underlying status: field_proxy. Explicit opt-in required.
+500,hippocampus_amygdala,ADC,0.00089,mm2/s,anatomical_proxy,helenius_2002,helenius_2002:1500:cortical_gray_matter:ADC,https://pmc.ncbi.nlm.nih.gov/articles/PMC7975251/,,,cortical_gray_matter surrogate; no verified regional estimate. Underlying status: field_proxy. Explicit opt-in required.
+500,hippocampus_amygdala,susceptibility,,ppm_relative_to_reference,missing,,,,,,Region-specific measurement not selected.
+500,hippocampus_amygdala,FA,,dimensionless,missing,,,,,,Region-specific measurement not selected.
+500,brainstem,T1,480.6,ms,anatomical_proxy,rooney_2007;campbell_2019,rooney_2007:200:cerebral_white_matter:T1;campbell_2019:550:cerebral_white_matter:T1,https://doi.org/10.1002/mrm.21122;https://doi.org/10.1148/radiol.2019190452,,,cerebral_white_matter surrogate; no verified regional estimate. Underlying status: interpolated. Explicit opt-in required.
+500,brainstem,T2,88.7,ms,anatomical_proxy,jordanova_2023;campbell_2019,jordanova_2023:64:cerebral_white_matter:T2;campbell_2019:550:cerebral_white_matter:T2,https://doi.org/10.1007/s10334-023-01095-x;https://doi.org/10.1148/radiol.2019190452,,,cerebral_white_matter surrogate; no verified regional estimate. Underlying status: interpolated. Explicit opt-in required.
+500,brainstem,T2star,,ms,missing,,,,,,Region-specific measurement not selected.
+500,brainstem,PD,0.6217,relative_to_CSF,anatomical_proxy,west_2013,west_2013:1500:cerebral_white_matter:PD_percent;west_2013:1500:csf:PD_percent,https://doi.org/10.1371/journal.pone.0074795,,,cerebral_white_matter surrogate; no verified regional estimate. Underlying status: field_proxy. Explicit opt-in required.
+500,brainstem,ADC,0.0007,mm2/s,anatomical_proxy,helenius_2002,helenius_2002:1500:cerebral_white_matter:ADC,https://pmc.ncbi.nlm.nih.gov/articles/PMC7975251/,,,cerebral_white_matter surrogate; no verified regional estimate. Underlying status: field_proxy. Explicit opt-in required.
+500,brainstem,susceptibility,,ppm_relative_to_reference,missing,,,,,,Region-specific measurement not selected.
+500,brainstem,FA,,dimensionless,missing,,,,,,Region-specific measurement not selected.
+500,blood,T1,1066.6,ms,published_model,rooney_2007,rooney_2007:200:blood:T1;rooney_2007:1500:blood:T1,https://doi.org/10.1002/mrm.21122,,T1_ms=1350*(B0_T)^0.340,"Sagittal sinus blood fit, 0.2–7 T; oxygenation and hematocrit not individualized."
+500,blood,T2,,ms,missing,,,,,,No verified property value selected.
+500,blood,T2star,,ms,missing,,,,,,No verified property value selected.
+500,blood,PD,,relative_to_CSF,missing,,,,,,No verified property value selected.
+500,blood,ADC,,mm2/s,missing,,,,,,No verified property value selected.
+500,blood,susceptibility,,ppm_relative_to_reference,missing,,,,,,No verified property value selected.
+500,blood,FA,,dimensionless,missing,,,,,,No verified property value selected.
+500,background,T1,,ms,missing,,,,,,Outside simulated tissue; mask out before simulation.
+500,background,T2,,ms,missing,,,,,,Outside simulated tissue; mask out before simulation.
+500,background,T2star,,ms,missing,,,,,,Outside simulated tissue; mask out before simulation.
+500,background,PD,0,relative_to_CSF,mask_convention,,,,,,No MR-visible spins by design; not anatomical characterization.
+500,background,ADC,,mm2/s,missing,,,,,,Outside simulated tissue; mask out before simulation.
+500,background,susceptibility,,ppm_relative_to_reference,missing,,,,,,Outside simulated tissue; mask out before simulation.
+500,background,FA,,dimensionless,missing,,,,,,Outside simulated tissue; mask out before simulation.
+500,unmapped,T1,,ms,missing,,,,,,Unknown label; fail mapping or require user classification.
+500,unmapped,T2,,ms,missing,,,,,,Unknown label; fail mapping or require user classification.
+500,unmapped,T2star,,ms,missing,,,,,,Unknown label; fail mapping or require user classification.
+500,unmapped,PD,,relative_to_CSF,missing,,,,,,Unknown label; fail mapping or require user classification.
+500,unmapped,ADC,,mm2/s,missing,,,,,,Unknown label; fail mapping or require user classification.
+500,unmapped,susceptibility,,ppm_relative_to_reference,missing,,,,,,Unknown label; fail mapping or require user classification.
+500,unmapped,FA,,dimensionless,missing,,,,,,Unknown label; fail mapping or require user classification.
+550,cerebral_white_matter,T1,493,ms,measured,campbell_2019,campbell_2019:550:cerebral_white_matter:T1,https://doi.org/10.1148/radiol.2019190452,campbell_2021:550:cerebral_white_matter:T1,,
+550,cerebral_white_matter,T2,89,ms,measured,campbell_2019,campbell_2019:550:cerebral_white_matter:T2,https://doi.org/10.1148/radiol.2019190452,campbell_2021:550:cerebral_white_matter:T2,,
+550,cerebral_white_matter,T2star,72,ms,measured,campbell_2019,campbell_2019:550:cerebral_white_matter:T2star,https://doi.org/10.1148/radiol.2019190452,,,
+550,cerebral_white_matter,PD,0.6217,relative_to_CSF,field_proxy,west_2013,west_2013:1500:cerebral_white_matter:PD_percent;west_2013:1500:csf:PD_percent,https://doi.org/10.1371/journal.pone.0074795,,PD=PD_tissue_percent/PD_CSF_percent,Normalized to same-study CSF. Lower fields reuse the 1.5 T ratio as an assumption; not a low-field PD measurement.
+550,cerebral_white_matter,ADC,0.0007,mm2/s,field_proxy,helenius_2002,helenius_2002:1500:cerebral_white_matter:ADC,https://pmc.ncbi.nlm.nih.gov/articles/PMC7975251/,,,"1.5 T scalar ADC transferred assuming comparable diffusion time, b-values and temperature. No target-field measurement."
+550,cerebral_white_matter,susceptibility,,ppm_relative_to_reference,missing,,,,,,No verified property value selected.
+550,cerebral_white_matter,FA,,dimensionless,missing,,,,,,No verified property value selected.
+550,cortical_gray_matter,T1,717,ms,measured,campbell_2019,campbell_2019:550:cortical_gray_matter:T1,https://doi.org/10.1148/radiol.2019190452,campbell_2021:550:cortical_gray_matter:T1,,
+550,cortical_gray_matter,T2,112,ms,measured,campbell_2019,campbell_2019:550:cortical_gray_matter:T2,https://doi.org/10.1148/radiol.2019190452,campbell_2021:550:cortical_gray_matter:T2,,
+550,cortical_gray_matter,T2star,86,ms,measured,campbell_2019,campbell_2019:550:cortical_gray_matter:T2star,https://doi.org/10.1148/radiol.2019190452,,,
+550,cortical_gray_matter,PD,0.8487,relative_to_CSF,field_proxy,west_2013,west_2013:1500:cortical_gray_matter:PD_percent;west_2013:1500:csf:PD_percent,https://doi.org/10.1371/journal.pone.0074795,,PD=PD_tissue_percent/PD_CSF_percent,Normalized to same-study CSF. Lower fields reuse the 1.5 T ratio as an assumption; not a low-field PD measurement.
+550,cortical_gray_matter,ADC,0.00089,mm2/s,field_proxy,helenius_2002,helenius_2002:1500:cortical_gray_matter:ADC,https://pmc.ncbi.nlm.nih.gov/articles/PMC7975251/,,,"1.5 T scalar ADC transferred assuming comparable diffusion time, b-values and temperature. No target-field measurement."
+550,cortical_gray_matter,susceptibility,,ppm_relative_to_reference,missing,,,,,,No verified property value selected.
+550,cortical_gray_matter,FA,,dimensionless,missing,,,,,,No verified property value selected.
+550,csf,T1,4300,ms,published_pooled_model,rooney_2007,rooney_2007:unknown:csf:T1,https://doi.org/10.1002/mrm.21122,campbell_2021:550:csf:T1,,Published pooled 0.2–7 T mean used as constant.
+550,csf,T2,1584,ms,field_proxy,oreilly_webb_2022,oreilly_webb_2022:50:csf:T2,https://doi.org/10.1002/mrm.29009,campbell_2021:550:csf:T2,,Dedicated 50 mT CSF measurement reused provisionally. Field dependence is unverified.
+550,csf,T2star,,ms,missing,,,,,,No verified property value selected.
+550,csf,PD,1.0,relative_to_CSF,field_proxy,west_2013,west_2013:1500:csf:PD_percent;west_2013:1500:csf:PD_percent,https://doi.org/10.1371/journal.pone.0074795,,PD=PD_tissue_percent/PD_CSF_percent,Normalized to same-study CSF. Lower fields reuse the 1.5 T ratio as an assumption; not a low-field PD measurement.
+550,csf,ADC,0.00318,mm2/s,secondary_proxy,tofts_2008,tofts_2008:unknown:csf:ADC,https://doi.org/10.1002/mrm.21456,,,"Secondary in-vivo diffusion observation, field not confirmed. Scalar diffusion proxy for CSF, not flow model."
+550,csf,susceptibility,,ppm_relative_to_reference,missing,,,,,,No verified property value selected.
+550,csf,FA,,dimensionless,missing,,,,,,No verified property value selected.
+550,deep_gray_matter,T1,684.5,ms,published_model,rooney_2007,rooney_2007:200:putamen:T1;rooney_2007:1500:putamen:T1,https://doi.org/10.1002/mrm.21122,,T1_ms=857*(B0_T)^0.376,Rooney Fig 6 internal GM fit (putamen); proxy for heterogeneous deep GM. Valid fit range 0.2–7 T.
+550,deep_gray_matter,T2,112,ms,anatomical_proxy,campbell_2019,campbell_2019:550:cortical_gray_matter:T2,https://doi.org/10.1148/radiol.2019190452,,,Cortical/broad GM T2 copied as provisional deep GM proxy.
+550,deep_gray_matter,T2star,,ms,missing,,,,,,No verified property value selected.
+550,deep_gray_matter,PD,0.8591,relative_to_CSF,anatomical_proxy,warntjes_2008,warntjes_2008:1500:putamen:PD_per_1000;warntjes_2008:1500:csf:PD_per_1000,https://doi.org/10.1002/mrm.21635,,884/1029,Putamen relative to CSF at 1.5 T; transferred to other field strengths.
+550,deep_gray_matter,ADC,0.00075,mm2/s,field_proxy,helenius_2002,helenius_2002:1500:deep_gray_matter:ADC,https://pmc.ncbi.nlm.nih.gov/articles/PMC7975251/,,,1.5 T basal ganglia ADC transferred as deep GM scalar proxy.
+550,deep_gray_matter,susceptibility,,ppm_relative_to_reference,missing,,,,,,No verified property value selected.
+550,deep_gray_matter,FA,,dimensionless,missing,,,,,,No verified property value selected.
+550,cerebellar_white_matter,T1,493,ms,anatomical_proxy,campbell_2019,campbell_2019:550:cerebral_white_matter:T1,https://doi.org/10.1148/radiol.2019190452,,,cerebral_white_matter surrogate; no verified regional estimate. Underlying status: measured. Explicit opt-in required.
+550,cerebellar_white_matter,T2,89,ms,anatomical_proxy,campbell_2019,campbell_2019:550:cerebral_white_matter:T2,https://doi.org/10.1148/radiol.2019190452,,,cerebral_white_matter surrogate; no verified regional estimate. Underlying status: measured. Explicit opt-in required.
+550,cerebellar_white_matter,T2star,,ms,missing,,,,,,Region-specific measurement not selected.
+550,cerebellar_white_matter,PD,0.6217,relative_to_CSF,anatomical_proxy,west_2013,west_2013:1500:cerebral_white_matter:PD_percent;west_2013:1500:csf:PD_percent,https://doi.org/10.1371/journal.pone.0074795,,,cerebral_white_matter surrogate; no verified regional estimate. Underlying status: field_proxy. Explicit opt-in required.
+550,cerebellar_white_matter,ADC,0.0007,mm2/s,anatomical_proxy,helenius_2002,helenius_2002:1500:cerebral_white_matter:ADC,https://pmc.ncbi.nlm.nih.gov/articles/PMC7975251/,,,cerebral_white_matter surrogate; no verified regional estimate. Underlying status: field_proxy. Explicit opt-in required.
+550,cerebellar_white_matter,susceptibility,,ppm_relative_to_reference,missing,,,,,,Region-specific measurement not selected.
+550,cerebellar_white_matter,FA,,dimensionless,missing,,,,,,Region-specific measurement not selected.
+550,cerebellar_gray_matter,T1,717,ms,anatomical_proxy,campbell_2019,campbell_2019:550:cortical_gray_matter:T1,https://doi.org/10.1148/radiol.2019190452,,,cortical_gray_matter surrogate; no verified regional estimate. Underlying status: measured. Explicit opt-in required.
+550,cerebellar_gray_matter,T2,112,ms,anatomical_proxy,campbell_2019,campbell_2019:550:cortical_gray_matter:T2,https://doi.org/10.1148/radiol.2019190452,,,cortical_gray_matter surrogate; no verified regional estimate. Underlying status: measured. Explicit opt-in required.
+550,cerebellar_gray_matter,T2star,,ms,missing,,,,,,Region-specific measurement not selected.
+550,cerebellar_gray_matter,PD,0.8487,relative_to_CSF,anatomical_proxy,west_2013,west_2013:1500:cortical_gray_matter:PD_percent;west_2013:1500:csf:PD_percent,https://doi.org/10.1371/journal.pone.0074795,,,cortical_gray_matter surrogate; no verified regional estimate. Underlying status: field_proxy. Explicit opt-in required.
+550,cerebellar_gray_matter,ADC,0.00089,mm2/s,anatomical_proxy,helenius_2002,helenius_2002:1500:cortical_gray_matter:ADC,https://pmc.ncbi.nlm.nih.gov/articles/PMC7975251/,,,cortical_gray_matter surrogate; no verified regional estimate. Underlying status: field_proxy. Explicit opt-in required.
+550,cerebellar_gray_matter,susceptibility,,ppm_relative_to_reference,missing,,,,,,Region-specific measurement not selected.
+550,cerebellar_gray_matter,FA,,dimensionless,missing,,,,,,Region-specific measurement not selected.
+550,hippocampus_amygdala,T1,717,ms,anatomical_proxy,campbell_2019,campbell_2019:550:cortical_gray_matter:T1,https://doi.org/10.1148/radiol.2019190452,,,cortical_gray_matter surrogate; no verified regional estimate. Underlying status: measured. Explicit opt-in required.
+550,hippocampus_amygdala,T2,112,ms,anatomical_proxy,campbell_2019,campbell_2019:550:cortical_gray_matter:T2,https://doi.org/10.1148/radiol.2019190452,,,cortical_gray_matter surrogate; no verified regional estimate. Underlying status: measured. Explicit opt-in required.
+550,hippocampus_amygdala,T2star,,ms,missing,,,,,,Region-specific measurement not selected.
+550,hippocampus_amygdala,PD,0.8487,relative_to_CSF,anatomical_proxy,west_2013,west_2013:1500:cortical_gray_matter:PD_percent;west_2013:1500:csf:PD_percent,https://doi.org/10.1371/journal.pone.0074795,,,cortical_gray_matter surrogate; no verified regional estimate. Underlying status: field_proxy. Explicit opt-in required.
+550,hippocampus_amygdala,ADC,0.00089,mm2/s,anatomical_proxy,helenius_2002,helenius_2002:1500:cortical_gray_matter:ADC,https://pmc.ncbi.nlm.nih.gov/articles/PMC7975251/,,,cortical_gray_matter surrogate; no verified regional estimate. Underlying status: field_proxy. Explicit opt-in required.
+550,hippocampus_amygdala,susceptibility,,ppm_relative_to_reference,missing,,,,,,Region-specific measurement not selected.
+550,hippocampus_amygdala,FA,,dimensionless,missing,,,,,,Region-specific measurement not selected.
+550,brainstem,T1,493,ms,anatomical_proxy,campbell_2019,campbell_2019:550:cerebral_white_matter:T1,https://doi.org/10.1148/radiol.2019190452,,,cerebral_white_matter surrogate; no verified regional estimate. Underlying status: measured. Explicit opt-in required.
+550,brainstem,T2,89,ms,anatomical_proxy,campbell_2019,campbell_2019:550:cerebral_white_matter:T2,https://doi.org/10.1148/radiol.2019190452,,,cerebral_white_matter surrogate; no verified regional estimate. Underlying status: measured. Explicit opt-in required.
+550,brainstem,T2star,,ms,missing,,,,,,Region-specific measurement not selected.
+550,brainstem,PD,0.6217,relative_to_CSF,anatomical_proxy,west_2013,west_2013:1500:cerebral_white_matter:PD_percent;west_2013:1500:csf:PD_percent,https://doi.org/10.1371/journal.pone.0074795,,,cerebral_white_matter surrogate; no verified regional estimate. Underlying status: field_proxy. Explicit opt-in required.
+550,brainstem,ADC,0.0007,mm2/s,anatomical_proxy,helenius_2002,helenius_2002:1500:cerebral_white_matter:ADC,https://pmc.ncbi.nlm.nih.gov/articles/PMC7975251/,,,cerebral_white_matter surrogate; no verified regional estimate. Underlying status: field_proxy. Explicit opt-in required.
+550,brainstem,susceptibility,,ppm_relative_to_reference,missing,,,,,,Region-specific measurement not selected.
+550,brainstem,FA,,dimensionless,missing,,,,,,Region-specific measurement not selected.
+550,blood,T1,1101.7,ms,published_model,rooney_2007,rooney_2007:200:blood:T1;rooney_2007:1500:blood:T1,https://doi.org/10.1002/mrm.21122,,T1_ms=1350*(B0_T)^0.340,"Sagittal sinus blood fit, 0.2–7 T; oxygenation and hematocrit not individualized."
+550,blood,T2,,ms,missing,,,,,,No verified property value selected.
+550,blood,T2star,,ms,missing,,,,,,No verified property value selected.
+550,blood,PD,,relative_to_CSF,missing,,,,,,No verified property value selected.
+550,blood,ADC,,mm2/s,missing,,,,,,No verified property value selected.
+550,blood,susceptibility,,ppm_relative_to_reference,missing,,,,,,No verified property value selected.
+550,blood,FA,,dimensionless,missing,,,,,,No verified property value selected.
+550,background,T1,,ms,missing,,,,,,Outside simulated tissue; mask out before simulation.
+550,background,T2,,ms,missing,,,,,,Outside simulated tissue; mask out before simulation.
+550,background,T2star,,ms,missing,,,,,,Outside simulated tissue; mask out before simulation.
+550,background,PD,0,relative_to_CSF,mask_convention,,,,,,No MR-visible spins by design; not anatomical characterization.
+550,background,ADC,,mm2/s,missing,,,,,,Outside simulated tissue; mask out before simulation.
+550,background,susceptibility,,ppm_relative_to_reference,missing,,,,,,Outside simulated tissue; mask out before simulation.
+550,background,FA,,dimensionless,missing,,,,,,Outside simulated tissue; mask out before simulation.
+550,unmapped,T1,,ms,missing,,,,,,Unknown label; fail mapping or require user classification.
+550,unmapped,T2,,ms,missing,,,,,,Unknown label; fail mapping or require user classification.
+550,unmapped,T2star,,ms,missing,,,,,,Unknown label; fail mapping or require user classification.
+550,unmapped,PD,,relative_to_CSF,missing,,,,,,Unknown label; fail mapping or require user classification.
+550,unmapped,ADC,,mm2/s,missing,,,,,,Unknown label; fail mapping or require user classification.
+550,unmapped,susceptibility,,ppm_relative_to_reference,missing,,,,,,Unknown label; fail mapping or require user classification.
+550,unmapped,FA,,dimensionless,missing,,,,,,Unknown label; fail mapping or require user classification.
+1500,cerebral_white_matter,T1,656,ms,measured,rooney_2007,rooney_2007:1500:cerebral_white_matter:T1,https://doi.org/10.1002/mrm.21122,west_2013:1500:cerebral_white_matter:R1,,
+1500,cerebral_white_matter,T2,77.9,ms,derived_measurement,west_2013,west_2013:1500:cerebral_white_matter:R2,https://doi.org/10.1371/journal.pone.0074795,,T_ms=1000/R_s^-1,"Reciprocal of mean relaxation rate, not mean of individual relaxation times. Original variability retained in observation."
+1500,cerebral_white_matter,T2star,54.0,ms,secondary_proxy,campbell_2019,campbell_2019:1500:cerebral_white_matter:T2star_range,https://doi.org/10.1148/radiol.2019190452,,(lower+upper)/2,Midpoint of secondary literature range; not an original measurement.
+1500,cerebral_white_matter,PD,0.6217,relative_to_CSF,derived_measurement,west_2013,west_2013:1500:cerebral_white_matter:PD_percent;west_2013:1500:csf:PD_percent,https://doi.org/10.1371/journal.pone.0074795,,PD=PD_tissue_percent/PD_CSF_percent,Normalized to same-study CSF. Lower fields reuse the 1.5 T ratio as an assumption; not a low-field PD measurement.
+1500,cerebral_white_matter,ADC,0.0007,mm2/s,measured,helenius_2002,helenius_2002:1500:cerebral_white_matter:ADC,https://pmc.ncbi.nlm.nih.gov/articles/PMC7975251/,,,
+1500,cerebral_white_matter,susceptibility,,ppm_relative_to_reference,missing,,,,,,No verified property value selected.
+1500,cerebral_white_matter,FA,,dimensionless,missing,,,,,,No verified property value selected.
+1500,cortical_gray_matter,T1,1188,ms,measured,rooney_2007,rooney_2007:1500:cortical_gray_matter:T1,https://doi.org/10.1002/mrm.21122,west_2013:1500:cortical_gray_matter:R1,,
+1500,cortical_gray_matter,T2,97.2,ms,derived_measurement,west_2013,west_2013:1500:cortical_gray_matter:R2,https://doi.org/10.1371/journal.pone.0074795,,T_ms=1000/R_s^-1,"Reciprocal of mean relaxation rate, not mean of individual relaxation times. Original variability retained in observation."
+1500,cortical_gray_matter,T2star,73.0,ms,secondary_proxy,campbell_2019,campbell_2019:1500:cortical_gray_matter:T2star_range,https://doi.org/10.1148/radiol.2019190452,,(lower+upper)/2,Midpoint of secondary literature range; not an original measurement.
+1500,cortical_gray_matter,PD,0.8487,relative_to_CSF,derived_measurement,west_2013,west_2013:1500:cortical_gray_matter:PD_percent;west_2013:1500:csf:PD_percent,https://doi.org/10.1371/journal.pone.0074795,,PD=PD_tissue_percent/PD_CSF_percent,Normalized to same-study CSF. Lower fields reuse the 1.5 T ratio as an assumption; not a low-field PD measurement.
+1500,cortical_gray_matter,ADC,0.00089,mm2/s,measured,helenius_2002,helenius_2002:1500:cortical_gray_matter:ADC,https://pmc.ncbi.nlm.nih.gov/articles/PMC7975251/,,,
+1500,cortical_gray_matter,susceptibility,,ppm_relative_to_reference,missing,,,,,,No verified property value selected.
+1500,cortical_gray_matter,FA,,dimensionless,missing,,,,,,No verified property value selected.
+1500,csf,T1,4070,ms,measured,rooney_2007,rooney_2007:1500:csf:T1,https://doi.org/10.1002/mrm.21122,west_2013:1500:csf:R1,,
+1500,csf,T2,1149.4,ms,derived_measurement,west_2013,west_2013:1500:csf:R2,https://doi.org/10.1371/journal.pone.0074795,,T_ms=1000/R_s^-1,"Reciprocal of mean relaxation rate, not mean of individual relaxation times. Original variability retained in observation."
+1500,csf,T2star,,ms,missing,,,,,,No verified property value selected.
+1500,csf,PD,1.0,relative_to_CSF,derived_measurement,west_2013,west_2013:1500:csf:PD_percent;west_2013:1500:csf:PD_percent,https://doi.org/10.1371/journal.pone.0074795,,PD=PD_tissue_percent/PD_CSF_percent,Normalized to same-study CSF. Lower fields reuse the 1.5 T ratio as an assumption; not a low-field PD measurement.
+1500,csf,ADC,0.00318,mm2/s,secondary_proxy,tofts_2008,tofts_2008:unknown:csf:ADC,https://doi.org/10.1002/mrm.21456,,,"Secondary in-vivo diffusion observation, field not confirmed. Scalar diffusion proxy for CSF, not flow model."
+1500,csf,susceptibility,,ppm_relative_to_reference,missing,,,,,,No verified property value selected.
+1500,csf,FA,,dimensionless,missing,,,,,,No verified property value selected.
+1500,deep_gray_matter,T1,981,ms,anatomical_proxy,rooney_2007,rooney_2007:1500:putamen:T1,https://doi.org/10.1002/mrm.21122,,,Putamen measurement used as representative for heterogeneous deep GM.
+1500,deep_gray_matter,T2,75,ms,anatomical_proxy,warntjes_2008,warntjes_2008:1500:putamen:T2,https://doi.org/10.1002/mrm.21635,,,Putamen used as deep GM proxy.
+1500,deep_gray_matter,T2star,,ms,missing,,,,,,No verified property value selected.
+1500,deep_gray_matter,PD,0.8591,relative_to_CSF,anatomical_proxy,warntjes_2008,warntjes_2008:1500:putamen:PD_per_1000;warntjes_2008:1500:csf:PD_per_1000,https://doi.org/10.1002/mrm.21635,,884/1029,Putamen relative to CSF at 1.5 T; transferred to other field strengths.
+1500,deep_gray_matter,ADC,0.00075,mm2/s,measured,helenius_2002,helenius_2002:1500:deep_gray_matter:ADC,https://pmc.ncbi.nlm.nih.gov/articles/PMC7975251/,,,
+1500,deep_gray_matter,susceptibility,,ppm_relative_to_reference,missing,,,,,,No verified property value selected.
+1500,deep_gray_matter,FA,,dimensionless,missing,,,,,,No verified property value selected.
+1500,cerebellar_white_matter,T1,656,ms,anatomical_proxy,rooney_2007,rooney_2007:1500:cerebral_white_matter:T1,https://doi.org/10.1002/mrm.21122,,,cerebral_white_matter surrogate; no verified regional estimate. Underlying status: measured. Explicit opt-in required.
+1500,cerebellar_white_matter,T2,77.9,ms,anatomical_proxy,west_2013,west_2013:1500:cerebral_white_matter:R2,https://doi.org/10.1371/journal.pone.0074795,,,cerebral_white_matter surrogate; no verified regional estimate. Underlying status: derived_measurement. Explicit opt-in required.
+1500,cerebellar_white_matter,T2star,,ms,missing,,,,,,Region-specific measurement not selected.
+1500,cerebellar_white_matter,PD,0.6217,relative_to_CSF,anatomical_proxy,west_2013,west_2013:1500:cerebral_white_matter:PD_percent;west_2013:1500:csf:PD_percent,https://doi.org/10.1371/journal.pone.0074795,,,cerebral_white_matter surrogate; no verified regional estimate. Underlying status: derived_measurement. Explicit opt-in required.
+1500,cerebellar_white_matter,ADC,0.0007,mm2/s,anatomical_proxy,helenius_2002,helenius_2002:1500:cerebral_white_matter:ADC,https://pmc.ncbi.nlm.nih.gov/articles/PMC7975251/,,,cerebral_white_matter surrogate; no verified regional estimate. Underlying status: measured. Explicit opt-in required.
+1500,cerebellar_white_matter,susceptibility,,ppm_relative_to_reference,missing,,,,,,Region-specific measurement not selected.
+1500,cerebellar_white_matter,FA,,dimensionless,missing,,,,,,Region-specific measurement not selected.
+1500,cerebellar_gray_matter,T1,1188,ms,anatomical_proxy,rooney_2007,rooney_2007:1500:cortical_gray_matter:T1,https://doi.org/10.1002/mrm.21122,,,cortical_gray_matter surrogate; no verified regional estimate. Underlying status: measured. Explicit opt-in required.
+1500,cerebellar_gray_matter,T2,97.2,ms,anatomical_proxy,west_2013,west_2013:1500:cortical_gray_matter:R2,https://doi.org/10.1371/journal.pone.0074795,,,cortical_gray_matter surrogate; no verified regional estimate. Underlying status: derived_measurement. Explicit opt-in required.
+1500,cerebellar_gray_matter,T2star,,ms,missing,,,,,,Region-specific measurement not selected.
+1500,cerebellar_gray_matter,PD,0.8487,relative_to_CSF,anatomical_proxy,west_2013,west_2013:1500:cortical_gray_matter:PD_percent;west_2013:1500:csf:PD_percent,https://doi.org/10.1371/journal.pone.0074795,,,cortical_gray_matter surrogate; no verified regional estimate. Underlying status: derived_measurement. Explicit opt-in required.
+1500,cerebellar_gray_matter,ADC,0.00089,mm2/s,anatomical_proxy,helenius_2002,helenius_2002:1500:cortical_gray_matter:ADC,https://pmc.ncbi.nlm.nih.gov/articles/PMC7975251/,,,cortical_gray_matter surrogate; no verified regional estimate. Underlying status: measured. Explicit opt-in required.
+1500,cerebellar_gray_matter,susceptibility,,ppm_relative_to_reference,missing,,,,,,Region-specific measurement not selected.
+1500,cerebellar_gray_matter,FA,,dimensionless,missing,,,,,,Region-specific measurement not selected.
+1500,hippocampus_amygdala,T1,1188,ms,anatomical_proxy,rooney_2007,rooney_2007:1500:cortical_gray_matter:T1,https://doi.org/10.1002/mrm.21122,,,cortical_gray_matter surrogate; no verified regional estimate. Underlying status: measured. Explicit opt-in required.
+1500,hippocampus_amygdala,T2,97.2,ms,anatomical_proxy,west_2013,west_2013:1500:cortical_gray_matter:R2,https://doi.org/10.1371/journal.pone.0074795,,,cortical_gray_matter surrogate; no verified regional estimate. Underlying status: derived_measurement. Explicit opt-in required.
+1500,hippocampus_amygdala,T2star,,ms,missing,,,,,,Region-specific measurement not selected.
+1500,hippocampus_amygdala,PD,0.8487,relative_to_CSF,anatomical_proxy,west_2013,west_2013:1500:cortical_gray_matter:PD_percent;west_2013:1500:csf:PD_percent,https://doi.org/10.1371/journal.pone.0074795,,,cortical_gray_matter surrogate; no verified regional estimate. Underlying status: derived_measurement. Explicit opt-in required.
+1500,hippocampus_amygdala,ADC,0.00089,mm2/s,anatomical_proxy,helenius_2002,helenius_2002:1500:cortical_gray_matter:ADC,https://pmc.ncbi.nlm.nih.gov/articles/PMC7975251/,,,cortical_gray_matter surrogate; no verified regional estimate. Underlying status: measured. Explicit opt-in required.
+1500,hippocampus_amygdala,susceptibility,,ppm_relative_to_reference,missing,,,,,,Region-specific measurement not selected.
+1500,hippocampus_amygdala,FA,,dimensionless,missing,,,,,,Region-specific measurement not selected.
+1500,brainstem,T1,656,ms,anatomical_proxy,rooney_2007,rooney_2007:1500:cerebral_white_matter:T1,https://doi.org/10.1002/mrm.21122,,,cerebral_white_matter surrogate; no verified regional estimate. Underlying status: measured. Explicit opt-in required.
+1500,brainstem,T2,77.9,ms,anatomical_proxy,west_2013,west_2013:1500:cerebral_white_matter:R2,https://doi.org/10.1371/journal.pone.0074795,,,cerebral_white_matter surrogate; no verified regional estimate. Underlying status: derived_measurement. Explicit opt-in required.
+1500,brainstem,T2star,,ms,missing,,,,,,Region-specific measurement not selected.
+1500,brainstem,PD,0.6217,relative_to_CSF,anatomical_proxy,west_2013,west_2013:1500:cerebral_white_matter:PD_percent;west_2013:1500:csf:PD_percent,https://doi.org/10.1371/journal.pone.0074795,,,cerebral_white_matter surrogate; no verified regional estimate. Underlying status: derived_measurement. Explicit opt-in required.
+1500,brainstem,ADC,0.0007,mm2/s,anatomical_proxy,helenius_2002,helenius_2002:1500:cerebral_white_matter:ADC,https://pmc.ncbi.nlm.nih.gov/articles/PMC7975251/,,,cerebral_white_matter surrogate; no verified regional estimate. Underlying status: measured. Explicit opt-in required.
+1500,brainstem,susceptibility,,ppm_relative_to_reference,missing,,,,,,Region-specific measurement not selected.
+1500,brainstem,FA,,dimensionless,missing,,,,,,Region-specific measurement not selected.
+1500,blood,T1,1540,ms,measured,rooney_2007,rooney_2007:1500:blood:T1,https://doi.org/10.1002/mrm.21122,,,
+1500,blood,T2,,ms,missing,,,,,,No verified property value selected.
+1500,blood,T2star,,ms,missing,,,,,,No verified property value selected.
+1500,blood,PD,,relative_to_CSF,missing,,,,,,No verified property value selected.
+1500,blood,ADC,,mm2/s,missing,,,,,,No verified property value selected.
+1500,blood,susceptibility,,ppm_relative_to_reference,missing,,,,,,No verified property value selected.
+1500,blood,FA,,dimensionless,missing,,,,,,No verified property value selected.
+1500,background,T1,,ms,missing,,,,,,Outside simulated tissue; mask out before simulation.
+1500,background,T2,,ms,missing,,,,,,Outside simulated tissue; mask out before simulation.
+1500,background,T2star,,ms,missing,,,,,,Outside simulated tissue; mask out before simulation.
+1500,background,PD,0,relative_to_CSF,mask_convention,,,,,,No MR-visible spins by design; not anatomical characterization.
+1500,background,ADC,,mm2/s,missing,,,,,,Outside simulated tissue; mask out before simulation.
+1500,background,susceptibility,,ppm_relative_to_reference,missing,,,,,,Outside simulated tissue; mask out before simulation.
+1500,background,FA,,dimensionless,missing,,,,,,Outside simulated tissue; mask out before simulation.
+1500,unmapped,T1,,ms,missing,,,,,,Unknown label; fail mapping or require user classification.
+1500,unmapped,T2,,ms,missing,,,,,,Unknown label; fail mapping or require user classification.
+1500,unmapped,T2star,,ms,missing,,,,,,Unknown label; fail mapping or require user classification.
+1500,unmapped,PD,,relative_to_CSF,missing,,,,,,Unknown label; fail mapping or require user classification.
+1500,unmapped,ADC,,mm2/s,missing,,,,,,Unknown label; fail mapping or require user classification.
+1500,unmapped,susceptibility,,ppm_relative_to_reference,missing,,,,,,Unknown label; fail mapping or require user classification.
+1500,unmapped,FA,,dimensionless,missing,,,,,,Unknown label; fail mapping or require user classification.
+3000,cerebral_white_matter,T1,968.47,ms,measured,pfirrmann_2025,pfirrmann_2025:3000:cerebral_white_matter:T1,https://doi.org/10.1111/jon.70074,west_2013:3000:cerebral_white_matter:R1,,
+3000,cerebral_white_matter,T2,72.7,ms,derived_measurement,west_2013,west_2013:3000:cerebral_white_matter:R2,https://doi.org/10.1371/journal.pone.0074795,,T_ms=1000/R_s^-1,"Reciprocal of mean relaxation rate, not mean of individual relaxation times. Original variability retained in observation."
+3000,cerebral_white_matter,T2star,53.62,ms,measured,pfirrmann_2025,pfirrmann_2025:3000:cerebral_white_matter:T2star,https://doi.org/10.1111/jon.70074,,,
+3000,cerebral_white_matter,PD,0.6949,relative_to_CSF,derived_measurement,west_2013,west_2013:3000:cerebral_white_matter:PD_percent;west_2013:3000:csf:PD_percent,https://doi.org/10.1371/journal.pone.0074795,,PD=PD_tissue_percent/PD_CSF_percent,Normalized to same-study CSF. Lower fields reuse the 1.5 T ratio as an assumption; not a low-field PD measurement.
+3000,cerebral_white_matter,ADC,0.00079,mm2/s,measured,pfirrmann_2025,pfirrmann_2025:3000:cerebral_white_matter:ADC,https://doi.org/10.1111/jon.70074,,,
+3000,cerebral_white_matter,susceptibility,,ppm_relative_to_reference,missing,,,,,,No verified property value selected.
+3000,cerebral_white_matter,FA,,dimensionless,missing,,,,,,No verified property value selected.
+3000,cortical_gray_matter,T1,1338.04,ms,measured,pfirrmann_2025,pfirrmann_2025:3000:cortical_gray_matter:T1,https://doi.org/10.1111/jon.70074,west_2013:3000:cortical_gray_matter:R1,,
+3000,cortical_gray_matter,T2,93.5,ms,derived_measurement,west_2013,west_2013:3000:cortical_gray_matter:R2,https://doi.org/10.1371/journal.pone.0074795,,T_ms=1000/R_s^-1,"Reciprocal of mean relaxation rate, not mean of individual relaxation times. Original variability retained in observation."
+3000,cortical_gray_matter,T2star,63.39,ms,measured,pfirrmann_2025,pfirrmann_2025:3000:cortical_gray_matter:T2star,https://doi.org/10.1111/jon.70074,,,
+3000,cortical_gray_matter,PD,0.9203,relative_to_CSF,derived_measurement,west_2013,west_2013:3000:cortical_gray_matter:PD_percent;west_2013:3000:csf:PD_percent,https://doi.org/10.1371/journal.pone.0074795,,PD=PD_tissue_percent/PD_CSF_percent,Normalized to same-study CSF. Lower fields reuse the 1.5 T ratio as an assumption; not a low-field PD measurement.
+3000,cortical_gray_matter,ADC,0.00095,mm2/s,measured,pfirrmann_2025,pfirrmann_2025:3000:cortical_gray_matter:ADC,https://doi.org/10.1111/jon.70074,,,
+3000,cortical_gray_matter,susceptibility,,ppm_relative_to_reference,missing,,,,,,No verified property value selected.
+3000,cortical_gray_matter,FA,,dimensionless,missing,,,,,,No verified property value selected.
+3000,csf,T1,4300,ms,published_pooled_model,rooney_2007,rooney_2007:unknown:csf:T1,https://doi.org/10.1002/mrm.21122,west_2013:3000:csf:R1,,Pooled field-independent CSF estimate across 0.2–7 T; no exact 3 T value from that study.
+3000,csf,T2,1265.8,ms,derived_measurement,west_2013,west_2013:3000:csf:R2,https://doi.org/10.1371/journal.pone.0074795,,T_ms=1000/R_s^-1,"Reciprocal of mean relaxation rate, not mean of individual relaxation times. Original variability retained in observation."
+3000,csf,T2star,,ms,missing,,,,,,No verified property value selected.
+3000,csf,PD,1.0,relative_to_CSF,derived_measurement,west_2013,west_2013:3000:csf:PD_percent;west_2013:3000:csf:PD_percent,https://doi.org/10.1371/journal.pone.0074795,,PD=PD_tissue_percent/PD_CSF_percent,Normalized to same-study CSF. Lower fields reuse the 1.5 T ratio as an assumption; not a low-field PD measurement.
+3000,csf,ADC,0.00318,mm2/s,secondary_proxy,tofts_2008,tofts_2008:unknown:csf:ADC,https://doi.org/10.1002/mrm.21456,,,"Secondary in-vivo diffusion observation, field not confirmed. Scalar diffusion proxy for CSF, not flow model."
+3000,csf,susceptibility,,ppm_relative_to_reference,missing,,,,,,No verified property value selected.
+3000,csf,FA,,dimensionless,missing,,,,,,No verified property value selected.
+3000,deep_gray_matter,T1,1087.24,ms,measured,pfirrmann_2025,pfirrmann_2025:3000:deep_gray_matter:T1,https://doi.org/10.1111/jon.70074,,,
+3000,deep_gray_matter,T2,93.5,ms,anatomical_proxy,west_2013,west_2013:3000:cortical_gray_matter:R2,https://doi.org/10.1371/journal.pone.0074795,,,Cortical/broad GM T2 copied as provisional deep GM proxy.
+3000,deep_gray_matter,T2star,54.53,ms,measured,pfirrmann_2025,pfirrmann_2025:3000:deep_gray_matter:T2star,https://doi.org/10.1111/jon.70074,,,
+3000,deep_gray_matter,PD,0.8591,relative_to_CSF,anatomical_proxy,warntjes_2008,warntjes_2008:1500:putamen:PD_per_1000;warntjes_2008:1500:csf:PD_per_1000,https://doi.org/10.1002/mrm.21635,,884/1029,Putamen relative to CSF at 1.5 T; transferred to other field strengths.
+3000,deep_gray_matter,ADC,0.00085,mm2/s,measured,pfirrmann_2025,pfirrmann_2025:3000:deep_gray_matter:ADC,https://doi.org/10.1111/jon.70074,,,
+3000,deep_gray_matter,susceptibility,,ppm_relative_to_reference,missing,,,,,,No verified property value selected.
+3000,deep_gray_matter,FA,,dimensionless,missing,,,,,,No verified property value selected.
+3000,cerebellar_white_matter,T1,968.47,ms,anatomical_proxy,pfirrmann_2025,pfirrmann_2025:3000:cerebral_white_matter:T1,https://doi.org/10.1111/jon.70074,,,cerebral_white_matter surrogate; no verified regional estimate. Underlying status: measured. Explicit opt-in required.
+3000,cerebellar_white_matter,T2,72.7,ms,anatomical_proxy,west_2013,west_2013:3000:cerebral_white_matter:R2,https://doi.org/10.1371/journal.pone.0074795,,,cerebral_white_matter surrogate; no verified regional estimate. Underlying status: derived_measurement. Explicit opt-in required.
+3000,cerebellar_white_matter,T2star,,ms,missing,,,,,,Region-specific measurement not selected.
+3000,cerebellar_white_matter,PD,0.6949,relative_to_CSF,anatomical_proxy,west_2013,west_2013:3000:cerebral_white_matter:PD_percent;west_2013:3000:csf:PD_percent,https://doi.org/10.1371/journal.pone.0074795,,,cerebral_white_matter surrogate; no verified regional estimate. Underlying status: derived_measurement. Explicit opt-in required.
+3000,cerebellar_white_matter,ADC,0.00079,mm2/s,anatomical_proxy,pfirrmann_2025,pfirrmann_2025:3000:cerebral_white_matter:ADC,https://doi.org/10.1111/jon.70074,,,cerebral_white_matter surrogate; no verified regional estimate. Underlying status: measured. Explicit opt-in required.
+3000,cerebellar_white_matter,susceptibility,,ppm_relative_to_reference,missing,,,,,,Region-specific measurement not selected.
+3000,cerebellar_white_matter,FA,,dimensionless,missing,,,,,,Region-specific measurement not selected.
+3000,cerebellar_gray_matter,T1,1338.04,ms,anatomical_proxy,pfirrmann_2025,pfirrmann_2025:3000:cortical_gray_matter:T1,https://doi.org/10.1111/jon.70074,,,cortical_gray_matter surrogate; no verified regional estimate. Underlying status: measured. Explicit opt-in required.
+3000,cerebellar_gray_matter,T2,93.5,ms,anatomical_proxy,west_2013,west_2013:3000:cortical_gray_matter:R2,https://doi.org/10.1371/journal.pone.0074795,,,cortical_gray_matter surrogate; no verified regional estimate. Underlying status: derived_measurement. Explicit opt-in required.
+3000,cerebellar_gray_matter,T2star,,ms,missing,,,,,,Region-specific measurement not selected.
+3000,cerebellar_gray_matter,PD,0.9203,relative_to_CSF,anatomical_proxy,west_2013,west_2013:3000:cortical_gray_matter:PD_percent;west_2013:3000:csf:PD_percent,https://doi.org/10.1371/journal.pone.0074795,,,cortical_gray_matter surrogate; no verified regional estimate. Underlying status: derived_measurement. Explicit opt-in required.
+3000,cerebellar_gray_matter,ADC,0.00095,mm2/s,anatomical_proxy,pfirrmann_2025,pfirrmann_2025:3000:cortical_gray_matter:ADC,https://doi.org/10.1111/jon.70074,,,cortical_gray_matter surrogate; no verified regional estimate. Underlying status: measured. Explicit opt-in required.
+3000,cerebellar_gray_matter,susceptibility,,ppm_relative_to_reference,missing,,,,,,Region-specific measurement not selected.
+3000,cerebellar_gray_matter,FA,,dimensionless,missing,,,,,,Region-specific measurement not selected.
+3000,hippocampus_amygdala,T1,1338.04,ms,anatomical_proxy,pfirrmann_2025,pfirrmann_2025:3000:cortical_gray_matter:T1,https://doi.org/10.1111/jon.70074,,,cortical_gray_matter surrogate; no verified regional estimate. Underlying status: measured. Explicit opt-in required.
+3000,hippocampus_amygdala,T2,93.5,ms,anatomical_proxy,west_2013,west_2013:3000:cortical_gray_matter:R2,https://doi.org/10.1371/journal.pone.0074795,,,cortical_gray_matter surrogate; no verified regional estimate. Underlying status: derived_measurement. Explicit opt-in required.
+3000,hippocampus_amygdala,T2star,,ms,missing,,,,,,Region-specific measurement not selected.
+3000,hippocampus_amygdala,PD,0.9203,relative_to_CSF,anatomical_proxy,west_2013,west_2013:3000:cortical_gray_matter:PD_percent;west_2013:3000:csf:PD_percent,https://doi.org/10.1371/journal.pone.0074795,,,cortical_gray_matter surrogate; no verified regional estimate. Underlying status: derived_measurement. Explicit opt-in required.
+3000,hippocampus_amygdala,ADC,0.00095,mm2/s,anatomical_proxy,pfirrmann_2025,pfirrmann_2025:3000:cortical_gray_matter:ADC,https://doi.org/10.1111/jon.70074,,,cortical_gray_matter surrogate; no verified regional estimate. Underlying status: measured. Explicit opt-in required.
+3000,hippocampus_amygdala,susceptibility,,ppm_relative_to_reference,missing,,,,,,Region-specific measurement not selected.
+3000,hippocampus_amygdala,FA,,dimensionless,missing,,,,,,Region-specific measurement not selected.
+3000,brainstem,T1,968.47,ms,anatomical_proxy,pfirrmann_2025,pfirrmann_2025:3000:cerebral_white_matter:T1,https://doi.org/10.1111/jon.70074,,,cerebral_white_matter surrogate; no verified regional estimate. Underlying status: measured. Explicit opt-in required.
+3000,brainstem,T2,72.7,ms,anatomical_proxy,west_2013,west_2013:3000:cerebral_white_matter:R2,https://doi.org/10.1371/journal.pone.0074795,,,cerebral_white_matter surrogate; no verified regional estimate. Underlying status: derived_measurement. Explicit opt-in required.
+3000,brainstem,T2star,,ms,missing,,,,,,Region-specific measurement not selected.
+3000,brainstem,PD,0.6949,relative_to_CSF,anatomical_proxy,west_2013,west_2013:3000:cerebral_white_matter:PD_percent;west_2013:3000:csf:PD_percent,https://doi.org/10.1371/journal.pone.0074795,,,cerebral_white_matter surrogate; no verified regional estimate. Underlying status: derived_measurement. Explicit opt-in required.
+3000,brainstem,ADC,0.00079,mm2/s,anatomical_proxy,pfirrmann_2025,pfirrmann_2025:3000:cerebral_white_matter:ADC,https://doi.org/10.1111/jon.70074,,,cerebral_white_matter surrogate; no verified regional estimate. Underlying status: measured. Explicit opt-in required.
+3000,brainstem,susceptibility,,ppm_relative_to_reference,missing,,,,,,Region-specific measurement not selected.
+3000,brainstem,FA,,dimensionless,missing,,,,,,Region-specific measurement not selected.
+3000,blood,T1,1961.3,ms,published_model,rooney_2007,rooney_2007:200:blood:T1;rooney_2007:1500:blood:T1,https://doi.org/10.1002/mrm.21122,,T1_ms=1350*(B0_T)^0.340,"Sagittal sinus blood fit, 0.2–7 T; oxygenation and hematocrit not individualized."
+3000,blood,T2,,ms,missing,,,,,,No verified property value selected.
+3000,blood,T2star,,ms,missing,,,,,,No verified property value selected.
+3000,blood,PD,,relative_to_CSF,missing,,,,,,No verified property value selected.
+3000,blood,ADC,,mm2/s,missing,,,,,,No verified property value selected.
+3000,blood,susceptibility,,ppm_relative_to_reference,missing,,,,,,No verified property value selected.
+3000,blood,FA,,dimensionless,missing,,,,,,No verified property value selected.
+3000,background,T1,,ms,missing,,,,,,Outside simulated tissue; mask out before simulation.
+3000,background,T2,,ms,missing,,,,,,Outside simulated tissue; mask out before simulation.
+3000,background,T2star,,ms,missing,,,,,,Outside simulated tissue; mask out before simulation.
+3000,background,PD,0,relative_to_CSF,mask_convention,,,,,,No MR-visible spins by design; not anatomical characterization.
+3000,background,ADC,,mm2/s,missing,,,,,,Outside simulated tissue; mask out before simulation.
+3000,background,susceptibility,,ppm_relative_to_reference,missing,,,,,,Outside simulated tissue; mask out before simulation.
+3000,background,FA,,dimensionless,missing,,,,,,Outside simulated tissue; mask out before simulation.
+3000,unmapped,T1,,ms,missing,,,,,,Unknown label; fail mapping or require user classification.
+3000,unmapped,T2,,ms,missing,,,,,,Unknown label; fail mapping or require user classification.
+3000,unmapped,T2star,,ms,missing,,,,,,Unknown label; fail mapping or require user classification.
+3000,unmapped,PD,,relative_to_CSF,missing,,,,,,Unknown label; fail mapping or require user classification.
+3000,unmapped,ADC,,mm2/s,missing,,,,,,Unknown label; fail mapping or require user classification.
+3000,unmapped,susceptibility,,ppm_relative_to_reference,missing,,,,,,Unknown label; fail mapping or require user classification.
+3000,unmapped,FA,,dimensionless,missing,,,,,,Unknown label; fail mapping or require user classification.

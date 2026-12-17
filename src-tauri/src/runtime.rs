@@ -330,7 +330,9 @@ fn bundled_supervisor_dirs(resource: &std::path::Path) -> [PathBuf; 2] {
     ]
 }
 
-fn resolve_supervisor(app: &AppHandle) -> Result<(PathBuf, Vec<String>, PathBuf), String> {
+pub(crate) fn resolve_supervisor(
+    app: &AppHandle,
+) -> Result<(PathBuf, Vec<String>, PathBuf), String> {
     // `tauri dev` copies resources into target/debug, including a leftover
     // frozen sidecar. Always prefer the repo venv there so ADK can spawn
     // with a real interpreter (`python -c` / `adk`). Set ADELPHA_USE_FROZEN=1

@@ -1,6 +1,6 @@
 import type { ScannerHardware } from "../../desktop/dtamRuntime";
 import { saveBlob } from "../../desktop/saveFile";
-import { apiRoot, runtimeFetch, withToken } from "../../desktop/runtime";
+import { apiRoot, runtimeFetch, withToken, isTauri } from "../../desktop/runtime";
 import type {
   ExamResponse,
   HealthResponse,
@@ -591,6 +591,43 @@ export async function validateMagnetStudy(request: MagnetStudyRequest): Promise<
     headers: { "content-type": "application/json" },
     body: JSON.stringify(request),
   });
+}
+
+export type SubjectSimulationLevel = "L0" | "L1" | "L2" | "L3";
+
+export type SubjectMr0Request = Mr0Request & {
+  orientation: "Axial"; trajectory: "Cartesian";
+  slab_fov_mm: number; center_echo: number; custom_seq_b64?: string; inspect_only?: boolean;
+  subject_model: { subject: string; sha256: string; seg_run: string; tissue_run: string; level: SubjectSimulationLevel };
+};
+
+export type SubjectMr0Result = {
+  ok: true; run: string; output_folder: string; matrix: number;
+  field_mT: number; level: SubjectSimulationLevel; image: Mr0Image | null;
+  trajectory?: "cartesian_3d" | "raw"; adc_samples?: number;
+  slices: number; slab_fov_mm: number; echo_spacing_ms: number | null; effective_te_ms: number | null; etl: number | null; center_echo: number | null;
+};
+
+export type SubjectSeqInspection = {adc_samples:number;duration_s:number;trajectory:"cartesian_3d"|"raw";peak_b1_ut:number;declared_fov_mm?:number[];geometry_warning?:string;gradients:Record<string,{max_mt_m:number;slew_t_m_s:number}>};
+async function subjectMr0Fetch<T>(request: SubjectMr0Request): Promise<T> {
+  // Subject paths must never be sent to an environment-configured remote API.
+  const root = apiRoot();
+  if (!isTauri() || !/^http:\/\/(127\.0\.0\.1|localhost):[0-9]+$/.test(root))
+    throw new Error("Subject acquisition requires the local Adelpha desktop runtime.");
+  const res = await runtimeFetch(root + "/api/mri/mr0/simulate", {
+    method: "POST", headers: {"content-type":"application/json"},
+    body: JSON.stringify({suite:"low-field", ...request}), cache:"no-store", redirect:"error",
+  });
+  if (!res.ok) throw new Error(await readError(res));
+  return res.json() as Promise<T>;
+}
+
+export function simulateSubjectMr0(request: SubjectMr0Request): Promise<SubjectMr0Result> {
+  return subjectMr0Fetch(request);
+}
+export async function inspectSubjectMr0(request: SubjectMr0Request): Promise<SubjectSeqInspection> {
+  const result = await subjectMr0Fetch<{ok:true;inspection:SubjectSeqInspection}>({...request,inspect_only:true});
+  return result.inspection;
 }
 
 export async function simulateMr0(request: Mr0Request): Promise<Mr0Simulation> {

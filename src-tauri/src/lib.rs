@@ -1,5 +1,8 @@
 mod pty;
 mod runtime;
+mod synthseg;
+mod tissue;
+mod validation;
 
 use std::sync::Arc;
 
@@ -44,6 +47,10 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            synthseg::segment_anatomy,
+            synthseg::check_synthseg,
+            tissue::build_tissue_model,
+            validation::reference_validation,
             runtime::runtime_status,
             runtime::runtime_restart,
             runtime::export_diagnostics,

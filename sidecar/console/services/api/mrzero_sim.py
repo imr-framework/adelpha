@@ -22,6 +22,7 @@ PHANTOM_URL = "https://github.com/MRsources/MRzero-Core/raw/main/documentation/p
 VOLUME_PHANTOM_URL = "https://raw.githubusercontent.com/MRsources/MRzero-Core/main/documentation/playground_mr0/subject05.npz"
 DEFAULT_FOV_MM = 220.0
 DEFAULT_MATRIX = 32
+SUBJECT_MAX_VOXELS = 1_048_576
 
 DEFAULTS = {
     "sequence": "se_2D",
@@ -175,6 +176,8 @@ def low_field_request(body: dict | None) -> dict:
         request["slices"] = int(slices)
     else:
         request["etl"] = 1
+    if "subject_model" in payload:
+        request["subject_model"] = _subject_request(payload, request)
     return request
 
 
@@ -184,6 +187,11 @@ def run_suite(suite: str, body: dict | None = None) -> dict:
     request = low_field_request(body)
     try:
         return _run_mr0_worker(request)
+    except Exception:
+        import logging
+
+        logging.getLogger(__name__).exception("MRZero simulation worker failed")
+        raise
     finally:
         import gc
 
@@ -251,22 +259,32 @@ def _run_mr0_worker(request: dict) -> dict:
         env["PYTHONPATH"] = ""
         env["MPLBACKEND"] = "Agg"
         env["MPLCONFIGDIR"] = str(Path(tmp) / "mpl")
-        proc = subprocess.run(
-            _worker_command(params, result),
-            check=False,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.PIPE,
-            text=True,
-            env=env,
-            timeout=600,
-            cwd=tmp,
-        )
+        try:
+            proc = subprocess.run(
+                _worker_command(params, result),
+                check=False,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.PIPE,
+                text=True,
+                env=env,
+                timeout=1800 if "subject_model" in request else 600,
+                cwd=tmp,
+            )
+        except subprocess.TimeoutExpired as exc:
+            raise RuntimeError(
+                f"MRZero worker exceeded {exc.timeout:g} seconds; reduce volume or echo train complexity and retry."
+            ) from exc
         if not result.exists():
             detail = (proc.stderr or "MRZero simulation failed.").strip()
-            raise RuntimeError(detail[-800:])
+            raise RuntimeError(
+                f"MRZero worker exited with code {proc.returncode}: {detail[-8000:]}"
+            )
         payload = json.loads(result.read_text(encoding="utf-8"))
     if not payload.get("ok"):
-        raise RuntimeError(str(payload.get("error") or "MRZero simulation failed."))
+        raise RuntimeError(
+            str(payload.get("error") or "MRZero simulation failed.")
+            + ("\n" + payload["traceback"] if payload.get("traceback") else "")
+        )
     return payload
 
 
@@ -340,13 +358,39 @@ def _readout(
     raise ValueError("TE is shorter than this spin echo allows. Raise TE.")
 
 
+def _phase_encode_groups(samples, slices, etl, center_echo=None):
+    profile_count = samples * slices
+    groups = [
+        list(range(start, min(profile_count, start + etl)))
+        for start in range(0, profile_count, etl)
+    ]
+    if center_echo is not None:
+        # Rotate each full linear train by the same offset so central ky/kz
+        # occurs at the requested echo. No duplicate or missing profiles.
+        center_line = (slices // 2) * samples + samples // 2
+        shift = (center_line % etl - (center_echo - 1)) % etl
+        groups = [group[shift:] + group[:shift] for group in groups]
+        # A final partial train is valid. If the center lies in a short train,
+        # swap it into a full train's requested echo slot when necessary.
+        containing = next(group for group in groups if center_line in group)
+        slot = center_echo - 1
+        if len(containing) > slot:
+            index = containing.index(center_line)
+            containing[index], containing[slot] = containing[slot], containing[index]
+        else:
+            full = next(group for group in groups if len(group) > slot)
+            index = containing.index(center_line)
+            containing[index], full[slot] = full[slot], containing[index]
+    return groups
+
+
 def _build_sequence(request: dict):
     pp = _import_pypulseq()
 
     samples = request["matrix"]
     fov = request["fov_mm"] * 1e-3
     slices = request["slices"]
-    slab_fov = fov / 2  # Match the console 3D TSE encoding geometry.
+    slab_fov = request.get("slab_fov_mm", request["fov_mm"] / 2) * 1e-3
     te = float(request["te_ms"]) * 1e-3
     tr = float(request["tr_ms"]) * 1e-3
     etl = int(request["etl"])
@@ -421,16 +465,12 @@ def _build_sequence(request: dict):
     spoil = pp.make_trapezoid(channel="z", area=16 * samples / fov, system=systems["z"])
     seq = pp.Sequence(system)
     pe_order: list[int] = []
-    profile_count = samples * slices
-    groups = [
-        range(start, min(profile_count, start + etl))
-        for start in range(0, profile_count, etl)
-    ]
+    groups = _phase_encode_groups(samples, slices, etl, request.get("center_echo"))
     excite = float(rf90.delay) + float(getattr(rf90, "shape_dur", rf90.t[-1])) / 2
     refocus = float(rf180.delay) + float(getattr(rf180, "shape_dur", rf180.t[-1])) / 2
     read_center = float(gx.rise_time) + float(gx.flat_time) / 2
 
-    def play(lines: range, record: bool) -> None:
+    def play(lines: range | list[int], record: bool) -> None:
         clock = 0.0
 
         def add(*events):
@@ -561,7 +601,494 @@ def _reconstruct(np, samples, pe_order: list[int], samples_n: int, slices: int):
     return magnitude, [round(float(value) / peak, 4) for value in echo]
 
 
+def _subject_request(payload, request):
+    """Validate the deliberately narrow first subject-specific acquisition."""
+    import re
+
+    subject = payload.get("subject_model")
+    if not isinstance(subject, dict):
+        raise TypeError("Invalid subject model.")
+    path = Path(str(subject.get("subject", "")))
+    if not path.is_absolute() or path.name != "subject.json":
+        raise ValueError("Select a saved subject.json.")
+    for key, pattern in (
+        ("sha256", "[0-9a-f]{64}"),
+        ("seg_run", "synthseg-[0-9a-f]{32}"),
+        ("tissue_run", "tissue-[0-9a-f]{32}"),
+    ):
+        if not re.fullmatch(pattern, str(subject.get(key, ""))):
+            raise ValueError(f"Invalid subject model {key}.")
+    if subject.get("level") not in ("L0", "L1", "L2", "L3"):
+        raise ValueError(
+            "Choose L0–L3. L4 requires multi-component complex signal simulation and is not implemented."
+        )
+    if payload.get("custom_seq_b64") is not None:
+        import base64
+        import binascii
+
+        encoded = payload["custom_seq_b64"]
+        if not isinstance(encoded, str) or len(encoded) > 12_000_000:
+            raise ValueError("Pulseq file exceeds the size limit.")
+        try:
+            raw = base64.b64decode(encoded, validate=True)
+        except (ValueError, binascii.Error) as exc:
+            raise ValueError("Invalid Pulseq file encoding.") from exc
+        if not raw or len(raw) > 8_000_000:
+            raise ValueError("Pulseq file must contain 1–8000000 bytes.")
+        slab = float(payload.get("slab_fov_mm", 0))
+        if (
+            subject.get("level") not in ("L0", "L1", "L2", "L3")
+            or request["sequence"] != "tse_3D"
+            or payload.get("orientation") != "Axial"
+            or request["matrix"] < 8
+            or request["slices"] < 2
+            or request["matrix"] ** 2 * request["slices"] > SUBJECT_MAX_VOXELS
+            or not math.isfinite(slab)
+            or slab <= 0
+        ):
+            raise ValueError(
+                "Custom Pulseq requires explicit axial phantom geometry (matrix ≥8, partitions ≥2, at most 1048576 voxels)."
+            )
+        request["slab_fov_mm"] = slab
+        request["custom_seq_b64"] = encoded
+        request["inspect_only"] = payload.get("inspect_only") is True
+        return {
+            key: str(subject[key])
+            for key in ("subject", "sha256", "seg_run", "tissue_run", "level")
+        }
+    if (
+        request["sequence"] != "tse_3D"
+        or subject.get("level") not in ("L0", "L1", "L2", "L3")
+        or request["slices"] < 2
+        or request["matrix"] ** 2 * request["slices"] > SUBJECT_MAX_VOXELS
+        or payload.get("averages", 1) != 1
+        or payload.get("orientation") != "Axial"
+        or payload.get("trajectory") != "Cartesian"
+        or not 0 < float(payload.get("te_ms", 0)) < float(payload.get("tr_ms", 0))
+        or not math.isfinite(float(payload.get("tr_ms", 0)))
+        or "total_bandwidth_hz" not in request
+    ):
+        raise ValueError(
+            "Subject baseline supports L0–L3 axial Cartesian 3D TSE, one average, matrix ≥8, partitions ≥2, at most 1048576 voxels, valid echo spacing/TR."
+        )
+    # Subject protocols are not silently clamped to the legacy phantom ranges.
+    request["te_ms"] = float(payload["te_ms"])
+    request["tr_ms"] = float(payload["tr_ms"])
+    etl = float(payload.get("etl", 0))
+    if not etl.is_integer() or not 2 <= etl <= 256:
+        raise ValueError(
+            "ETL must be an integer from 2 to 256 (worker resource guard)."
+        )
+    request["etl"] = int(etl)
+    slab = float(payload.get("slab_fov_mm", 0))
+    echo = float(payload.get("center_echo", 0))
+    if (
+        not math.isfinite(slab)
+        or slab <= 0
+        or not echo.is_integer()
+        or not 1 <= echo <= min(request["etl"], request["matrix"] * request["slices"])
+    ):
+        raise ValueError("Choose a positive slab FOV and center echo within ETL.")
+    if request["tr_ms"] <= request["te_ms"] * min(
+        request["etl"], request["matrix"] * request["slices"]
+    ):
+        raise ValueError("TR must exceed the echo train duration.")
+    request["slab_fov_mm"] = slab
+    request["center_echo"] = int(echo)
+    return {
+        key: str(subject[key])
+        for key in ("subject", "sha256", "seg_run", "tissue_run", "level")
+    }
+
+
+def _subject_maps(request):
+    """Read checked selected-level maps and sample the centered axial volume in physical mm."""
+    import hashlib
+
+    import nibabel as nib
+    import numpy as np
+    from nibabel.processing import resample_from_to
+
+    selected = request["subject_model"]
+    subject = Path(selected["subject"])
+
+    def checked(path):
+        if path.is_symlink() or not path.is_file():
+            raise ValueError("Missing or linked subject model file.")
+        return path
+
+    def read(path):
+        return json.loads(checked(path).read_text(encoding="utf-8"))
+
+    def verify(path, expected):
+        h = hashlib.sha256()
+        with checked(path).open("rb") as stream:
+            for block in iter(lambda: stream.read(1024 * 1024), b""):
+                h.update(block)
+        if h.hexdigest() != expected:
+            raise ValueError("Subject model checksum mismatch.")
+
+    doc = read(subject)
+    if (
+        doc.get("schema_version") != "1.0"
+        or doc["input"]["sha256"] != selected["sha256"]
+    ):
+        raise ValueError("Subject changed. Reopen and regenerate the tissue model.")
+    verify(Path(doc["input"]["path"]), selected["sha256"])
+    root = subject.parent
+    seg = read(root / f"adelpha-synthseg-{selected['sha256']}.json")
+    if seg["run"] != selected["seg_run"]:
+        raise ValueError("Segmentation changed.")
+    pointer = read(root / f"adelpha-tissue-{selected['seg_run']}.json")
+    folder = root / selected["tissue_run"]
+    if folder.is_symlink():
+        raise ValueError("Linked tissue folder is not supported.")
+    report = read(folder / "provenance.json")
+    if (
+        report != pointer
+        or report.get("schema") != "adelpha-tissue-b1-v1"
+        or report.get("run") != selected["tissue_run"]
+        or report.get("seg_run") != selected["seg_run"]
+        or report.get("input_sha256") != selected["sha256"]
+    ):
+        raise ValueError("Tissue model changed. Reopen the subject.")
+    if not math.isclose(report["field_mT"], 1000 * request["b0_t"], abs_tol=1e-8):
+        raise ValueError("Tissue field must match the active scanner field.")
+    maps = {}
+    target = None
+    for prop in ("PD", "T1", "T2", "ADC"):
+        name = f"{selected['level']}_{prop}.nii.gz"
+        path = folder / name
+        verify(path, report["sha256"][name])
+        img = nib.load(path)
+        if (
+            list(img.shape) != report["dims"]
+            or not np.isfinite(img.affine).all()
+            or not np.allclose(img.affine, report["affine"])
+            or img.header.get_xyzt_units()[0] != "mm"
+        ):
+            raise ValueError("Tissue map geometry mismatch.")
+        if target is None:
+            center = nib.affines.apply_affine(img.affine, (np.array(img.shape) - 1) / 2)
+            n = request["matrix"]
+            pitch = request["fov_mm"] / n
+            # A scanner-centred FFT grid, aligned to subject RAS axes. No stretching.
+            target = np.diag(
+                [pitch, pitch, request["slab_fov_mm"] / request["slices"], 1.0]
+            )
+            target[:3, 3] = center - target[:3, :3] @ [
+                n // 2,
+                n // 2,
+                request["slices"] // 2,
+            ]
+        values = np.asarray(
+            resample_from_to(
+                img,
+                ((request["matrix"], request["matrix"], request["slices"]), target),
+                order=0,
+            ).dataobj,
+            dtype=np.float32,
+        )
+        if not np.isfinite(values).all() or np.any(values < 0):
+            raise ValueError("Invalid quantitative tissue map.")
+        maps[prop] = values
+    mask = maps["PD"] > 1e-6
+    if not mask.any() or np.any(maps["T1"][mask] <= 0) or np.any(maps["T2"][mask] <= 0):
+        raise ValueError("No valid tissue in the volume; check FOV.")
+    return maps, target, report
+
+
+def _subject_phantom(mr0, np, maps, target, path):
+    """Use the stable NPZ phantom loader, not the analytical signal maps."""
+    pd = maps["PD"]
+    active = pd > 1e-6
+    np.savez(
+        path,
+        PD_map=pd,
+        T1_map=np.where(active, maps["T1"] / 1000, 1),
+        T2_map=np.where(active, maps["T2"] / 1000, 0.1),
+        D_map=maps["ADC"] * 1000,  # MRZero uses 10^-3 mm²/s.
+        T2dash_map=np.full_like(pd, 1000),  # Near-ideal, no measured T2'.
+        B0_map=np.zeros_like(pd),
+        B1_map=np.ones_like(pd),
+        FOV=np.array(pd.shape) * np.diag(target)[:3] / 1000,
+    )
+    return mr0.VoxelGridPhantom.load(str(path))
+
+
+def _subject_reconstruct(np, ktraj, signal, fov_mm, slab_fov_mm, n, slices):
+    """Bin by physical Cartesian coordinates, preserving phase-encode sign."""
+    xyz = ktraj[:, :3] * (np.array([fov_mm, fov_mm, slab_fov_mm]) / 1000)
+    offset = xyz - xyz.min(axis=0)
+    bins = np.rint(offset).astype(int)
+    if (
+        not np.allclose(offset, bins, atol=0.05, rtol=0)
+        or np.any(bins < 0)
+        or np.any(bins >= np.array([n, n, slices]))
+        or np.unique(bins, axis=0).shape[0] != n * n * slices
+    ):
+        raise ValueError("Imported ADC trajectory is not a complete Cartesian grid.")
+    kspace = np.zeros((n, n, slices), dtype=np.complex64)
+    kspace[bins[:, 0], bins[:, 1], bins[:, 2]] = signal
+    image = np.abs(np.fft.fftshift(np.fft.ifftn(np.fft.ifftshift(kspace)))).astype(
+        np.float32
+    )
+    return kspace, image
+
+
+def _inspect_custom_seq(np, seq, request):
+    """Inspect waveform limits without invoking hardware or changing the file."""
+    ok, problems = seq.check_timing()
+    if not ok:
+        raise ValueError(f"Pulseq timing check failed: {problems}")
+    gamma = float(seq.system.gamma)
+    hardware = request["scanner_hardware"]
+    waves = seq.waveforms_and_times()[0]
+    peaks = {}
+    for axis, wave in zip("xyz", waves[:3], strict=True):
+        if wave.size:
+            t, g = np.asarray(wave[0]).real, np.asarray(wave[1]).real
+            if not np.isfinite(t).all() or not np.isfinite(g).all():
+                raise ValueError("Nonfinite gradient waveform.")
+            dt, dg = np.diff(t), np.diff(g)
+            if np.any(dt < 0) or np.any((dt == 0) & (np.abs(dg) > 1e-6)):
+                raise ValueError("Discontinuous gradient waveform.")
+            slew = np.max(np.abs(dg[dt > 0] / dt[dt > 0]), initial=0) / gamma
+            peak = np.max(np.abs(g), initial=0) / gamma * 1000
+        else:
+            peak = slew = 0.0
+        limits = hardware["gradients"][axis]
+        if peak > limits["max_mt_m"] * 1.001 or slew > limits["slew_t_m_s"] * 1.001:
+            raise ValueError(f"Pulseq exceeds {axis.upper()} gradient or slew limit.")
+        peaks[axis] = {"max_mt_m": float(peak), "slew_t_m_s": float(slew)}
+    rf = 0.0
+    for idx in seq.block_events:
+        pulse = getattr(seq.get_block(idx), "rf", None)
+        if pulse is not None:
+            values = np.abs(pulse.signal)
+            if not np.isfinite(values).all():
+                raise ValueError("Nonfinite RF waveform.")
+            rf = max(rf, float(values.max(initial=0)) / gamma * 1e6)
+    if rf > hardware["rf"]["max_b1_ut"] * 1.001:
+        raise ValueError("Pulseq exceeds scanner RF amplitude limit.")
+    reference, *_ = seq.calculate_kspace()
+    if (
+        reference.shape[1] < 1
+        or reference.shape[1] > 1_000_000
+        or not np.isfinite(reference).all()
+    ):
+        raise ValueError("Pulseq must have 1–1000000 finite ADC samples.")
+    info = {
+        "adc_samples": int(reference.shape[1]),
+        "duration_s": float(seq.duration()[0]),
+        "gradients": peaks,
+        "peak_b1_ut": rf,
+    }
+    definitions = getattr(seq, "definitions", {})
+    declared = definitions.get("FOV")
+    if isinstance(declared, (list, tuple, np.ndarray)):
+        fov = np.asarray(declared, dtype=float)
+        if fov.shape == (3,) and np.isfinite(fov).all() and np.all(fov > 0):
+            info["declared_fov_mm"] = (fov * 1000).tolist()
+    return reference, info
+
+
+def _custom_grid_kind(np, ktraj, request):
+    """Only complete 3D Cartesian grids receive an automatic FFT."""
+    n, z = request["matrix"], request["slices"]
+    if ktraj.shape[0] != n * n * z:
+        return "raw"
+    try:
+        _subject_reconstruct(
+            np,
+            ktraj,
+            np.zeros(ktraj.shape[0], dtype=np.complex64),
+            request["fov_mm"],
+            request["slab_fov_mm"],
+            n,
+            z,
+        )
+    except ValueError:
+        return "raw"
+    # Do not silently reconstruct a shifted phase-encode grid, or partial data.
+    scaled = (
+        ktraj[:, :3]
+        * np.array([request["fov_mm"], request["fov_mm"], request["slab_fov_mm"]])
+        / 1000
+    )
+    if np.any(np.abs(scaled.min(axis=0) + np.array([n // 2, n // 2, z // 2])) > 0.55):
+        return "raw"
+    return "cartesian_3d"
+
+
+def _subject_acquisition(request):
+    """Baseline: actual Pulseq -> MRZero -> complex samples -> Cartesian FFT."""
+    import base64
+    import hashlib
+    import uuid
+
+    import MRzeroCore as mr0
+    import nibabel as nib
+    import numpy as np
+    import torch
+
+    custom = "custom_seq_b64" in request
+    if not request.get("inspect_only"):
+        maps, affine, report = _subject_maps(request)
+    if not custom:
+        seq, pe_order, bandwidth = _build_sequence(request)
+    else:
+        pe_order, bandwidth = [], None
+    n = request["matrix"]
+    slices = request["slices"]
+    root = Path(request["subject_model"]["subject"]).parent
+    run = "acquisition-" + uuid.uuid4().hex
+    with tempfile.TemporaryDirectory(dir=root, prefix=".acquisition-") as tmp:
+        work = Path(tmp)
+        path = work / "acquisition.seq"
+        if custom:
+            path.write_bytes(base64.b64decode(request["custom_seq_b64"], validate=True))
+            pp = _import_pypulseq()
+            seq = pp.Sequence()
+            seq.read(str(path))
+            reference, inspection = _inspect_custom_seq(np, seq, request)
+        else:
+            seq.write(str(path))
+            reference, *_ = seq.calculate_kspace()
+            inspection = {}
+        imported = mr0.Sequence.import_file(str(path))
+        ktraj = imported.get_kspace().detach().cpu().numpy()
+        if ktraj.shape != (reference.shape[1], 4) or not np.allclose(
+            ktraj[:, :3], reference.T, atol=0.03, rtol=1e-4
+        ):
+            raise ValueError(
+                "Imported Pulseq trajectory differs from the PyPulseq trajectory."
+            )
+        # Cross-check the zero ky/kz line in the imported trajectory against the
+        # chosen echo slot; the readout center itself may lie between ADC samples.
+        kind = _custom_grid_kind(np, ktraj, request) if custom else "cartesian_3d"
+        if (
+            custom
+            and "declared_fov_mm" in inspection
+            and not np.allclose(
+                inspection["declared_fov_mm"],
+                [request["fov_mm"], request["fov_mm"], request["slab_fov_mm"]],
+                rtol=0.01,
+                atol=0.1,
+            )
+        ):
+            kind = "raw"
+            inspection["geometry_warning"] = (
+                "Declared Pulseq FOV differs from the confirmed geometry."
+            )
+        if request.get("inspect_only"):
+            return {"ok": True, "inspection": {**inspection, "trajectory": kind}}
+        center_lines = np.flatnonzero(np.all(np.abs(ktraj[::n, 1:3]) < 0.03, axis=1))
+        if not custom and (
+            center_lines.size != 1
+            or int(center_lines[0]) % request["etl"] != request["center_echo"] - 1
+        ):
+            raise ValueError("Imported center phase line is not at the requested echo.")
+        phantom = _subject_phantom(mr0, np, maps, affine, work / "phantom.npz")
+        with torch.no_grad():
+            signal = _simulate_once(mr0, imported, phantom)
+        if signal.size != ktraj.shape[0] or not np.isfinite(signal).all():
+            raise ValueError("Invalid MRZero ADC samples.")
+        np.save(work / "signal.npy", signal)
+        np.save(work / "trajectory.npy", ktraj)
+        # Scanner-local affine only until orientation/registration validation.
+        local = affine.copy()
+        local[:3, 3] = -local[:3, :3] @ [n // 2, n // 2, slices // 2]
+        preview = None
+        if kind == "cartesian_3d":
+            kspace, image = _subject_reconstruct(
+                np, ktraj, signal, request["fov_mm"], request["slab_fov_mm"], n, slices
+            )
+            np.save(work / "kspace.npy", kspace)
+            img = nib.Nifti1Image(image, local)
+            img.header.set_xyzt_units("mm")
+            nib.save(img, work / "reconstructed.nii.gz")
+            preview = _image(image.transpose(2, 1, 0), n)
+        effective_te = None if custom else request["center_echo"] * request["te_ms"]
+        payload = {
+            "ok": True,
+            "run": run,
+            "output_folder": str(root / run),
+            "matrix": n,
+            "field_mT": report["field_mT"],
+            "level": request["subject_model"]["level"],
+            "image": preview,
+            "trajectory": kind,
+            "adc_samples": int(signal.size),
+            "slices": slices,
+            "slab_fov_mm": request["slab_fov_mm"],
+            "echo_spacing_ms": None if custom else request["te_ms"],
+            "effective_te_ms": effective_te,
+            "etl": None if custom else request["etl"],
+            "center_echo": None if custom else request["center_echo"],
+        }
+        (work / "provenance.json").write_text(
+            json.dumps(
+                {
+                    "schema": "adelpha-subject-acquisition-v1",
+                    "run": run,
+                    "request": {
+                        k: v
+                        for k, v in request.items()
+                        if k != "custom_seq_b64"
+                        and (
+                            not custom
+                            or k
+                            in {
+                                "subject_model",
+                                "b0_t",
+                                "scanner_hardware",
+                                "matrix",
+                                "slices",
+                                "fov_mm",
+                                "slab_fov_mm",
+                            }
+                        )
+                    },
+                    "sequence_source": "custom" if custom else "built-in 3D TSE",
+                    "level": request["subject_model"]["level"],
+                    "tissue_run": report["run"],
+                    "source_sampling_affine_mm": affine.tolist(),
+                    "reconstruction_affine_mm": local.tolist(),
+                    "effective_bandwidth_hz": bandwidth,
+                    "phase_encode_order": pe_order,
+                    "effective_te_ms": effective_te,
+                    "trajectory": kind,
+                    "inspection": inspection,
+                    "echo_ordering": "from imported file"
+                    if custom
+                    else "linear ky/kz, cyclic echo-slot rotation",
+                    "sequence_sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+                    "versions": {
+                        module.__name__: str(getattr(module, "__version__", "unknown"))
+                        for module in (mr0, np, nib, torch)
+                    },
+                    "source_map_sha256": {
+                        key: report["sha256"][key]
+                        for key in (
+                            f"{request['subject_model']['level']}_{p}.nii.gz"
+                            for p in ("PD", "T1", "T2", "ADC")
+                        )
+                    },
+                    "assumptions": "centered axial volume; nearest-neighbour maps; RF from Pulseq (built-in RF nonselective); ideal B0/B1; single coil; T2prime=1000 s; no noise; unregistered scanner grid",
+                },
+                indent=2,
+            ),
+            encoding="utf-8",
+        )
+        (work / "preview.json").write_text(json.dumps(payload), encoding="utf-8")
+        work.rename(root / run)
+    return payload
+
+
 def simulate(request: dict) -> dict:
+    if "subject_model" in request:
+        return _subject_acquisition(request)
     import time
 
     import MRzeroCore as mr0
@@ -651,7 +1178,13 @@ def main() -> None:
         request = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
         payload = simulate(request)
     except Exception as exc:  # noqa: BLE001 - Return failures across the worker JSON boundary.
-        payload = {"ok": False, "error": str(exc)}
+        import traceback
+
+        payload = {
+            "ok": False,
+            "error": f"{type(exc).__name__}: {exc}",
+            "traceback": traceback.format_exc(),
+        }
     finally:
         import gc
 

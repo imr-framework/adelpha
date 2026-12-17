@@ -1,0 +1,58 @@
+.ds .seg-box {
+  margin: 12px 0;
+  padding: 12px;
+  border: 1px solid var(--theme-border, #393942);
+  border-radius: 8px;
+  background: var(--theme-surface, #16161a);
+}
+.seg-box .ds-row {
+  justify-content: space-between;
+}
+.seg-box p {
+  margin: 6px 0;
+}
+.seg-box button,
+.seg-box progress,
+.seg-box input {
+  display: block;
+  width: 100%;
+  margin: 8px 0;
+}
+.seg-box label {
+  display: block;
+  margin-top: 12px;
+}
+.seg-box .seg-key {
+  display: flex;
+  gap: 5px 12px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  margin: 10px 0;
+}
+.seg-key i {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+  margin-right: 5px;
+}
+
+.seg-metrics div {
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--theme-border, #393942);
+  padding: 5px 0;
+}
+.seg-metrics dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.seg-box .seg-save-required {
+  padding: 9px 10px;
+  border: 1px solid var(--theme-accent, #d5c4fa);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--theme-accent, #d5c4fa) 10%, transparent);
+  color: var(--theme-text, #ededf2);
+}
