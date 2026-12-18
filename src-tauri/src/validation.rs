@@ -21,6 +21,8 @@ pub async fn reference_validation(
     metrics: Option<String>,
     saved_metrics: Option<String>,
     export_report: Option<ValidationExport>,
+    degrade: Option<serde_json::Value>,
+    dicom_import: Option<serde_json::Value>,
 ) -> Result<serde_json::Value, String> {
     let (exe, mut args, cwd) = crate::runtime::resolve_supervisor(&app)?;
     if args.last().map(String::as_str) == Some("--dev") {
@@ -34,6 +36,12 @@ pub async fn reference_validation(
         .arg("--subject")
         .arg(subject)
         .kill_on_drop(true);
+    if let Some(options) = dicom_import {
+        command.arg("--dicom-import").arg(options.to_string());
+    }
+    if let Some(options) = degrade {
+        command.arg("--degrade").arg(options.to_string());
+    }
     if let Some(runs) = runs {
         command.arg("--runs").arg(
             serde_json::to_string(&runs).map_err(|e| format!("Invalid acquisition list: {e}"))?,

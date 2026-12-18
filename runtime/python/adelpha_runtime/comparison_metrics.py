@@ -131,7 +131,9 @@ def correlation_length(image, roi, axis, spacing):
     return None
 
 
-def evaluate_arrays(reference, simulation, mask, labels, wm, spacing, data_range):
+def evaluate_arrays(
+    reference, simulation, mask, labels, wm, spacing, data_range, *, tissue_metrics=True
+):
     if (
         not mask.any()
         or not np.isfinite(reference[mask]).all()
@@ -165,82 +167,83 @@ def evaluate_arrays(reference, simulation, mask, labels, wm, spacing, data_range
             paired=value(wasserstein_distance(r, s)),
         ),
     ]
-    ref, sim = (
-        tissue_summary(reference, labels, mask, wm),
-        tissue_summary(simulation, labels, mask, wm),
-    )
-    for name in ("WM", "GM", "CSF"):
-        a, sa, count = ref[name]
-        b, sb, _ = sim[name]
-        rows.append(
-            row(
-                name + " mean signal",
-                "normalized signal",
-                a,
-                b,
-                note=f"{count} fixed anatomical ROI voxels",
-            )
+    if tissue_metrics:
+        ref, sim = (
+            tissue_summary(reference, labels, mask, wm),
+            tissue_summary(simulation, labels, mask, wm),
         )
-        rows.append(
-            row(
-                name + " intensity CV",
-                "%",
-                None if a is None else ratio(100 * sa, a),
-                None if b is None else ratio(100 * sb, b),
-                note="Tissue variation, not receiver noise",
+        for name in ("WM", "GM", "CSF"):
+            a, sa, count = ref[name]
+            b, sb, _ = sim[name]
+            rows.append(
+                row(
+                    name + " mean signal",
+                    "normalized signal",
+                    a,
+                    b,
+                    note=f"{count} fixed anatomical ROI voxels",
+                )
             )
-        )
+            rows.append(
+                row(
+                    name + " intensity CV",
+                    "%",
+                    None if a is None else ratio(100 * sa, a),
+                    None if b is None else ratio(100 * sb, b),
+                    note="Tissue variation, not receiver noise",
+                )
+            )
 
-    def contrast(t, a, b):
-        x, y = t[a][0], t[b][0]
-        return None if x is None or y is None else ratio(100 * (x - y), x + y)
+        def contrast(t, a, b):
+            x, y = t[a][0], t[b][0]
+            return None if x is None or y is None else ratio(100 * (x - y), x + y)
 
-    def tissue_ratio(t, a, b):
-        x, y = t[a][0], t[b][0]
-        return None if x is None or y is None else ratio(x, y)
+        def tissue_ratio(t, a, b):
+            x, y = t[a][0], t[b][0]
+            return None if x is None or y is None else ratio(x, y)
 
-    def cjv(t):
-        a, sa, _ = t["WM"]
-        b, sb, _ = t["GM"]
-        return None if a is None or b is None else ratio(sa + sb, abs(a - b))
+        def cjv(t):
+            a, sa, _ = t["WM"]
+            b, sb, _ = t["GM"]
+            return None if a is None or b is None else ratio(sa + sb, abs(a - b))
 
-    for a, b in (("WM", "GM"), ("CSF", "WM")):
-        rows.append(
-            row(
-                a + "/" + b + " signal ratio",
-                "unitless",
-                tissue_ratio(ref, a, b),
-                tissue_ratio(sim, a, b),
+        for a, b in (("WM", "GM"), ("CSF", "WM")):
+            rows.append(
+                row(
+                    a + "/" + b + " signal ratio",
+                    "unitless",
+                    tissue_ratio(ref, a, b),
+                    tissue_ratio(sim, a, b),
+                )
             )
-        )
-        rows.append(
-            row(
-                a + "−" + b + " signed contrast",
-                "%",
-                contrast(ref, a, b),
-                contrast(sim, a, b),
+            rows.append(
+                row(
+                    a + "−" + b + " signed contrast",
+                    "%",
+                    contrast(ref, a, b),
+                    contrast(sim, a, b),
+                )
             )
-        )
-    rows.append(row("WM/GM CJV", "unitless", cjv(ref), cjv(sim)))
-    for i, axis in enumerate("XYZ"):
-        rows.append(
-            row(
-                "WM " + axis + " lag-1 correlation",
-                "unitless",
-                correlation_at_lag(reference, wm, i, 1),
-                correlation_at_lag(simulation, wm, i, 1),
-                note=f"Lag {spacing[i]:.3g} mm; texture, not noise",
+        rows.append(row("WM/GM CJV", "unitless", cjv(ref), cjv(sim)))
+        for i, axis in enumerate("XYZ"):
+            rows.append(
+                row(
+                    "WM " + axis + " lag-1 correlation",
+                    "unitless",
+                    correlation_at_lag(reference, wm, i, 1),
+                    correlation_at_lag(simulation, wm, i, 1),
+                    note=f"Lag {spacing[i]:.3g} mm; texture, not noise",
+                )
             )
-        )
-        rows.append(
-            row(
-                "WM " + axis + " correlation length",
-                "mm",
-                correlation_length(reference, wm, i, spacing[i]),
-                correlation_length(simulation, wm, i, spacing[i]),
-                note="First 1/e crossing, up to 20 mm; unavailable if not bracketed",
+            rows.append(
+                row(
+                    "WM " + axis + " correlation length",
+                    "mm",
+                    correlation_length(reference, wm, i, spacing[i]),
+                    correlation_length(simulation, wm, i, spacing[i]),
+                    note="First 1/e crossing, up to 20 mm; unavailable if not bracketed",
+                )
             )
-        )
     for name, unit, note in [
         ("TRE", "mm", "Independent landmarks not supplied"),
         ("ASSD", "mm", "Independent matched masks not supplied"),
@@ -266,14 +269,22 @@ def evaluate(subject, comparison):
     record = reopen(subject, comparison)
     root = Path(record["folder"])
     shape = tuple(record["shape"])
-    grid = np.asarray(record["grid_affine_mm"])
-    spacing = np.asarray(record["spacing"])
+    grid = np.asarray(record["grid_affine_mm"], dtype=float)
+    axes = grid[:3, :3]
+    spacing = np.linalg.norm(axes, axis=0)
+    saved_spacing = np.asarray(record["spacing"], dtype=float)
     if (
-        spacing.shape != (3,)
-        or not np.allclose(spacing, np.diag(grid)[:3])
+        saved_spacing.shape != (3,)
+        or not np.isfinite(spacing).all()
         or np.any(spacing <= 0)
+        or not np.allclose(saved_spacing, spacing, atol=1e-5, rtol=0)
     ):
         raise ValueError("Invalid comparison spacing.")
+    unit_axes = axes / spacing
+    if not np.allclose(unit_axes.T @ unit_axes, np.eye(3), atol=1e-5, rtol=0):
+        raise ValueError(
+            "Physical-distance metrics require an orthogonal comparison grid."
+        )
 
     def load(name):
         image = nib.load(root / name)
@@ -347,7 +358,14 @@ def evaluate(subject, comparison):
         for image in record["images"][1:]:
             s = load(image["normalized"])
             rows = geometry_rows + evaluate_arrays(
-                r, s, mask, labels, wm, spacing, data_range
+                r,
+                s,
+                mask,
+                labels,
+                wm,
+                spacing,
+                data_range,
+                tissue_metrics=record.get("method") != "t2w-degradation",
             )
             key = image["id"]
             err = np.zeros(shape, dtype=np.float32)
@@ -380,7 +398,9 @@ def evaluate(subject, comparison):
             "reference_data_range": data_range,
             "residual_display_peak": max(peak, 1e-6),
             "results": results,
-            "limitations": "Source-derived ROIs; apparent texture on resampled grid, not true noise or native PSF. No additional fitting.",
+            "limitations": record["limitations"]
+            if record.get("method") == "t2w-degradation"
+            else "Source-derived ROIs; apparent texture on resampled grid, not true noise or native PSF. No additional fitting.",
         }
         with (work / "metrics.csv").open("w", newline="", encoding="utf-8") as stream:
             writer = csv.DictWriter(

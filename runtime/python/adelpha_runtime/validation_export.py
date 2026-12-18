@@ -177,9 +177,14 @@ def _report(comparison, metrics, ranking, panels, provenance):
                 " × ".join(f"{v:.4g}" for v in comparison["spacing"]),
             ),
             ("Common grid coverage (%)", comparison["valid_grid_percent"]),
-            ("Brain evaluation voxels", metrics["brain_voxels"]),
-            ("WM normalization voxels", metrics["wm_voxels"]),
-            ("WM normalization", comparison["normalization"]),
+            ("Evaluation voxels", metrics["brain_voxels"]),
+            (
+                "WM normalization voxels",
+                metrics["wm_voxels"]
+                if comparison.get("method") != "t2w-degradation"
+                else "Unavailable",
+            ),
+            ("Intensity normalization", comparison["normalization"]),
             ("Interpolation", comparison["interpolation"]),
         ],
     )
@@ -230,9 +235,13 @@ def _report(comparison, metrics, ranking, panels, provenance):
     return f"""<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'">
     <title>Adelpha baseline validation</title><style>{styles}</style><main>
-    <header><h1>Adelpha baseline validation</h1><p>Physics-based comparison · {
-        esc(provenance["exported_utc"])
-    }</p>
+    <header><h1>Adelpha baseline validation</h1><p>{
+        esc(
+            "T2w image degradation comparison"
+            if comparison.get("method") == "t2w-degradation"
+            else "Physics-based comparison"
+        )
+    } · {esc(provenance["exported_utc"])}</p>
     <code>{esc(provenance["comparison_id"])}</code></header>
     <section><nav><a href="#validation">Validation</a><a href="#images">Axial comparison</a><a href="#ranking">Ranking</a><a href="#metrics">Metrics</a><a href="#provenance">Provenance</a></nav></section>
     <section id="validation"><h2>Validation and comparison setup</h2>{summary}<p>{
@@ -388,20 +397,22 @@ def export(subject, metrics_path, destination, options):
             {
                 "id": run,
                 "level": acquisition["level"],
-                "sequence": acquisition["sequence_source"],
+                "sequence": acquisition.get("sequence_source", request.get("sequence")),
                 "b0_t": request.get("b0_t"),
                 "tr_ms": request.get("tr_ms"),
                 "echo_spacing_ms": request.get("te_ms"),
                 "etl": request.get("etl"),
                 "effective_te_ms": acquisition.get("effective_te_ms"),
                 "bandwidth_hz": acquisition.get("effective_bandwidth_hz"),
-                "assumptions": acquisition.get("assumptions"),
+                "assumptions": acquisition.get(
+                    "assumptions", acquisition.get("noise_model")
+                ),
             }
         )
-        for name, sha in {
-            **hashes,
-            "acquisition.seq": acquisition["sequence_sha256"],
-        }.items():
+        artifacts = dict(hashes)
+        if acquisition.get("schema") != "adelpha-t2w-degradation-v1":
+            artifacts["acquisition.seq"] = acquisition["sequence_sha256"]
+        for name, sha in artifacts.items():
             path = run_folder / name
             if (
                 name
