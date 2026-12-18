@@ -14,6 +14,7 @@ from .reference_validation import digest, subject_doc
 
 def run(subject, options):
     import nibabel as nib
+    from nibabel.processing import resample_from_to
 
     checkout = Path(__file__).resolve().parents[3] / "external" / "LFsim"
     if not (checkout / "lfsim_t2w.py").is_file():
@@ -147,5 +148,21 @@ def run(subject, options):
         (work / "provenance.json").write_text(
             json.dumps(provenance, indent=2), encoding="utf-8"
         )
+        sampled = resample_from_to(
+            source, (clean.shape, affine), order=1
+        ).get_fdata(dtype=np.float32)
+        for name, values in (("input", sampled), ("simulation", simulated)):
+            peak = max(float(np.percentile(values, 99.5)), 1e-6)
+            pixels = np.rint(255 * np.clip(values / peak, 0, 1)).astype(np.uint8)
+            (work / f"{name}_preview.u8").write_bytes(pixels.tobytes(order="F"))
         work.rename(final)
-    return {"run": run_id, "path": str(final / "reconstructed.nii.gz")}
+    return {
+        "run": run_id,
+        "path": str(final / "reconstructed.nii.gz"),
+        "preview": {
+            "input": str(final / "input_preview.u8"),
+            "simulation": str(final / "simulation_preview.u8"),
+            "shape": list(clean.shape),
+            "spacing": resolution.tolist(),
+        },
+    }

@@ -219,7 +219,7 @@ export function useDataset(scanner?: {label: string; fieldT: number; hardware:Sc
   const [targetFieldMt, setTargetFieldMt] = useState("47");
   const [assumedSnr, setAssumedSnr] = useState("");
   const [targetSpacing, setTargetSpacing] = useState(["1.72", "1.72", "5.00"]);
-  const [degraded, setDegraded] = useState<{ key: string; scan: Scan }>();
+  const [degraded, setDegraded] = useState<{ key: string; scan: Scan; pair?: DegradationPair }>();
   const degradationKey = JSON.stringify([saved, input?.sha256, ref?.sha256, targetSpacing, noiseDir, targetFieldMt, assumedSnr]);
   const dirty = Boolean(input && (!base || !saved || !matches()));
   const degradedScan = degraded?.key === degradationKey && !dirty ? degraded.scan : undefined;
@@ -719,11 +719,20 @@ export function useDataset(scanner?: {label: string; fieldT: number; hardware:Sc
   </section>;
   const degradationAction = <button type="button" className="mr0-run" disabled={!degradationReady}
     onClick={() => void task("Running T2w degradation", async () => {
-      const result = await invoke<{path: string}>("reference_validation", {
+      const result = await invoke<{path: string; preview?: DegradationPreviewFiles}>("reference_validation", {
         subject: saved, runs: null, degrade: { resolution: targetSpacing.map(Number), noiseDir: noiseEnabled ? noiseDir.trim() || null : null,
           targetFieldMt: Number(targetFieldMt), assumedSnr: assumedSnr.trim() ? Number(assumedSnr) : null },
       });
-      setDegraded({ key: degradationKey, scan: await load(result.path) });
+      const scan = await load(result.path);
+      let pair: DegradationPair | undefined;
+      if (result.preview) {
+        const { input: sourcePath, simulation, shape, spacing } = result.preview;
+        const [sourcePixels, simulationPixels] = await Promise.all([readFile(sourcePath), readFile(simulation)]);
+        if ([sourcePixels, simulationPixels].some(bytes => bytes.length !== shape.reduce((a, b) => a * b, 1)))
+          throw Error("Invalid degradation preview dimensions.");
+        pair = { shape, spacing, sourcePixels, simulationPixels };
+      }
+      setDegraded({ key: degradationKey, scan, pair });
       setViewerTab("simulation");
     })}>{busy === "Running T2w degradation" ? "Degrading image…" : t1Smoke ? "Run T1w smoke test" : "Run T2w degradation"}</button>;
   const active = acquisitionVisible||validationVisible?undefined:showRef ? ref : modelVisible ? model.preview : input;
@@ -885,8 +894,8 @@ export function useDataset(scanner?: {label: string; fieldT: number; hardware:Sc
         {showRef&&ref&&<ScanMetadata scan={ref} label="Reference"/>}
         {modelVisible && model.selector}
         {!degradation&&acquisitionVisible&&<label>Simulation result<select value={viewLevel} onChange={e=>setViewLevel(e.target.value as SubjectSimulationLevel|"all")}><option value="all">All levels · comparison</option>{simulationLevels.map(l=><option key={l} value={l}>{l} · {levelLabels[l]}{results[l]?" (complete)":" (not run)"}</option>)}<option disabled value="L4">L4 · Multi-component (pending)</option></select></label>}
-        {saved&&ref&&<div style={{display:validationVisible?"contents":"none"}}><ValidationPreview key={saved+":"+input?.sha256+":"+ref.sha256+":"+degradation} degradation={degradation} subject={saved} reference={ref} busy={busy} dirty={dirty} task={task} onRegistration={setRegistration} onProgress={setValidationProgress}/></div>}
-        {validationVisible ? null : acquisitionVisible && degradation ? (degradedScan ? <Preview scan={degradedScan} positions={positions.current} opacity={0}/> : <div className="mrzero-placeholder">{busy || "Run T2w degradation to preview the result."}</div>) : acquisitionVisible ? (viewLevel==="all"?<ComparisonPreview key={acqKey} levels={simulationLevels} results={results} activeLevel={busy==="Running MRZero simulation"?activeLevel:undefined}/>:acqResult?(acqResult.image?<AcquisitionPreview key={acqResult.run} result={acqResult}/>:<div className="mrzero-placeholder">MRZero completed: {acqResult.adc_samples} complex ADC samples. No automatic reconstruction for this trajectory. Saved: {acqResult.output_folder}</div>):<div className="mrzero-placeholder">{busy||"No MRZero result for this level and acquisition configuration. Run simulation first. Previous runs remain on disk."}</div>) : active ? (
+        {saved&&ref&&<div style={{display:validationVisible?"contents":"none"}}><ValidationPreview key={saved+":"+input?.sha256+":"+ref.sha256+":"+degradation} degradation={degradation} inputLabel={sourceLabel(input)} subject={saved} reference={ref} busy={busy} dirty={dirty} task={task} onRegistration={setRegistration} onProgress={setValidationProgress}/></div>}
+        {validationVisible ? null : acquisitionVisible && degradation ? (degradedScan ? (degraded?.pair ? <DegradationPairPreview key={degradedScan.path} pair={degraded.pair} inputLabel={sourceLabel(input)} simulationLabel={t1Smoke ? "T1w degradation smoke test" : "Simulated T2w degradation"}/> : <Preview scan={degradedScan} positions={positions.current} opacity={0}/>) : <div className="mrzero-placeholder">{busy || "Run T2w degradation to preview the result."}</div>) : acquisitionVisible ? (viewLevel==="all"?<ComparisonPreview key={acqKey} levels={simulationLevels} results={results} activeLevel={busy==="Running MRZero simulation"?activeLevel:undefined}/>:acqResult?(acqResult.image?<AcquisitionPreview key={acqResult.run} result={acqResult}/>:<div className="mrzero-placeholder">MRZero completed: {acqResult.adc_samples} complex ADC samples. No automatic reconstruction for this trajectory. Saved: {acqResult.output_folder}</div>):<div className="mrzero-placeholder">{busy||"No MRZero result for this level and acquisition configuration. Run simulation first. Previous runs remain on disk."}</div>) : active ? (
           <>
             <small>
               {filename(active.path)} · {modelVisible ? "Model grid" : "Native grid"} · No registration{" "}
@@ -1150,8 +1159,39 @@ function ReviewTile({label,data,other,opacity=.5,w,h,slice,ratio,clim}:{label:st
   return <div className="ds-comparison-tile"><strong>{label}</strong><div className="ds-stage"><canvas ref={canvas} width={w} height={h} style={{width:"min(100cqw, "+100*ratio+"cqh)",aspectRatio:String(ratio),height:"auto",maxHeight:"none",objectFit:"contain"}} aria-label={label}/></div><small>R ← A ↑ · P ↓ → L</small></div>;
 }
 
+type DegradationPreviewFiles = { input: string; simulation: string; shape: [number, number, number]; spacing: number[] };
+type DegradationPair = Pick<DegradationPreviewFiles, "shape" | "spacing"> & {
+  sourcePixels: Uint8Array; simulationPixels: Uint8Array;
+};
+
+function sourceLabel(scan?: Scan) {
+  return [scan?.field && scan.field + " T", "Input", scan?.contrast].filter(Boolean).join(" ");
+}
+
+function DegradationPairPreview({pair,inputLabel,simulationLabel}:{
+  pair: DegradationPair; inputLabel: string; simulationLabel: string;
+}) {
+  const [w,h,d] = pair.shape;
+  const ratio = w * pair.spacing[0] / (h * pair.spacing[1]);
+  const [slice,setSlice] = useState(Math.floor(d/2));
+  const [expanded,setExpanded] = useState(false);
+  const content = <section className={"ds ds-review" + (expanded ? " ds-review-expanded" : "")}
+    role={expanded ? "dialog" : undefined} aria-label="Input and simulation" aria-modal={expanded || undefined}>
+    <div className="ds-review-toolbar">
+      <small>Matched slices on the simulation grid · independent display windows</small>
+      <button type="button" onClick={() => setExpanded(value => !value)}>{expanded ? "Exit expanded comparison" : "Expand comparison"}</button>
+    </div>
+    <div className="ds-comparison ds-review-grid ds-review-pair">
+      <ReviewTile label={inputLabel} data={pair.sourcePixels} w={w} h={h} slice={slice} ratio={ratio}/>
+      <ReviewTile label={simulationLabel} data={pair.simulationPixels} w={w} h={h} slice={slice} ratio={ratio}/>
+    </div>
+    <label>Comparison slice {slice+1} of {d}<input type="range" min={1} max={d} value={slice+1} onChange={event=>setSlice(Number(event.target.value)-1)}/></label>
+  </section>;
+  return expanded ? createPortal(content, document.body) : content;
+}
+
 type PreparedImage = {id:string;label:string;wm_median:number;preview:string;normalized:string};
-type PreparedComparison = {method?: string;folder:string;run:string;shape:[number,number,number];spacing:number[];valid_grid_percent:number;brain_voxels:number;wm_voxels:number;display_peak:number;contrast_confirmed_by_user:string;images:PreparedImage[]};
+type PreparedComparison = {registration?:string;method?: string;folder:string;run:string;shape:[number,number,number];spacing:number[];valid_grid_percent:number;brain_voxels:number;wm_voxels:number;display_peak:number;contrast_confirmed_by_user:string;images:PreparedImage[]};
 type ComparisonData = {record:PreparedComparison;pixels:Record<string,Float32Array>;peaks:Record<string,number>};
 type MetricReport={folder:string;comparison_folder?:string;residual_display_peak:number;results:MetricRun[]};
 function ResidualTile({data,w,h,slice,ratio,peak,signed}:{data:Float32Array;w:number;h:number;slice:number;ratio:number;peak:number;signed:boolean}){
@@ -1179,13 +1219,29 @@ const validationTasks=new Map([
   ["Exporting baseline archive","Exporting archive…"],
 ]);
 
-function PreparedComparisonPreview({comparison,subject,busy,task,onProgress}:{comparison:ComparisonData;subject:string;busy:string;task:(label:string,action:()=>Promise<void>)=>Promise<void>;onProgress:(progress:ValidationProgress)=>void}){
+function PreparedComparisonPreview({comparison,subject,busy,task,onProgress,inputLabel}:{inputLabel:string;comparison:ComparisonData;subject:string;busy:string;task:(label:string,action:()=>Promise<void>)=>Promise<void>;onProgress:(progress:ValidationProgress)=>void}){
   const {record,pixels}=comparison;
   const [w,h,d]=record.shape;
   const ratio=w*record.spacing[0]/(h*record.spacing[1]);
   const [slice,setSlice]=useState(Math.floor(d/2));
   const [selected,setSelected]=useState(record.images[1].id);
-  const [layout,setLayout]=useState<"pair"|"single"|"batch">("pair");
+  const [layout,setLayout]=useState<"pair"|"triple"|"single"|"batch">("pair");
+  const [sourcePixels, setSourcePixels] = useState<Uint8Array>();
+  const [sourceError, setSourceError] = useState("");
+  async function changeLayout(next: typeof layout) {
+    if (next !== "triple" || sourcePixels) { setLayout(next); return; }
+    await task("Loading input comparison", async () => {
+      setSourceError("");
+      try {
+        const review = await invoke<ReviewRecord>("reference_validation", {subject, runs:null, review:record.registration});
+        const pixels = await readFile(review.files.fixed);
+        if (review.shape.some((size, axis) => size !== record.shape[axis]) || pixels.length !== w*h*d)
+          throw Error("Input preview dimensions differ from the comparison.");
+        setSourcePixels(pixels);
+        setLayout(next);
+      } catch (error) { setSourceError(String(error)); }
+    });
+  }
   const [solo,setSolo]=useState<"simulation"|"reference">("simulation");
   const [expanded,setExpanded]=useState(false);
   useEffect(()=>{
@@ -1261,7 +1317,7 @@ function PreparedComparisonPreview({comparison,subject,busy,task,onProgress}:{co
     <small>Comparison prepared · Reference contrast confirmed by user: {record.contrast_confirmed_by_user} · {w} × {h} × {d} · {record.spacing.map(v=>v.toFixed(2)).join(" × ")} mm · common grid coverage {record.valid_grid_percent.toFixed(1)}%</small>
     <div className="ds-review-toolbar">
       <label>Simulation acquisition<select aria-label="Comparison acquisition" value={selected} onChange={e=>setSelected(e.target.value)}>{record.images.slice(1).map(image=><option key={image.id} value={image.id}>{image.label} · {image.id}</option>)}</select></label>
-      <label>Comparison layout<select value={layout} onChange={e=>setLayout(e.target.value as typeof layout)}><option value="pair">2 × 1</option><option value="single">1 image</option><option value="batch">Batch grid</option></select></label>
+      <label>Comparison layout<select value={layout} disabled={!!busy} onChange={e=>void changeLayout(e.target.value as typeof layout)}><option value="pair">2 × 1</option>{record.registration&&<option value="triple">3 × 1 · Include input</option>}<option value="single">1 image</option><option value="batch">Batch grid</option></select></label>
       {layout==="single"&&<label>Image<select value={solo} onChange={e=>setSolo(e.target.value as typeof solo)}><option value="simulation">Simulation</option><option value="reference">Reference</option></select></label>}
       <button type="button" onClick={()=>setExpanded(v=>!v)}>{expanded?"Exit expanded comparison":"Expand comparison"}</button>
     </div>
@@ -1273,6 +1329,7 @@ function PreparedComparisonPreview({comparison,subject,busy,task,onProgress}:{co
       {metrics&&<label>Comparison view<select aria-label="Comparison view" value={residualMode} onChange={e=>setResidualMode(e.target.value as typeof residualMode)}><option value="images">Images</option><option value="signed">Signed residual</option><option value="absolute">Absolute residual</option></select></label>}
     </div>
     {metricError&&<p role="alert">{metricError}</p>}
+    {sourceError&&<p role="alert">{sourceError}</p>}
     {exportPath&&<p role="status">Baseline archive saved to {exportPath}</p>}
     {reportVisible&&metrics?<div className="ds-batch-report" role="region" aria-label="Batch metrics ranking">
       <div className="ds-review-toolbar"><label>Rank by<select aria-label="Rank by metric" value={rankingMetric} onChange={e=>setRankingMetric(e.target.value)}>{rankableMetrics(metrics.results).map(name=><option key={name}>{name}</option>)}</select></label>
@@ -1303,9 +1360,10 @@ function PreparedComparisonPreview({comparison,subject,busy,task,onProgress}:{co
     </details>
     {layout==="batch"&&<div className="ds-row"><small>Batch page {batchPage+1} of {Math.ceil((record.images.length-1)/4)} · reference repeats on every page</small><button type="button" disabled={batchPage===0} onClick={()=>setBatchPage(p=>p-1)}>Previous runs</button><button type="button" disabled={(batchPage+1)*4>=record.images.length-1} onClick={()=>setBatchPage(p=>p+1)}>Next runs</button></div>}
     <div className={"ds-comparison ds-review-grid ds-review-"+layout} onWheel={e=>setSlice(s=>Math.min(d-1,Math.max(0,s+Math.sign(e.deltaY))))}>
+      {layout==="triple"&&sourcePixels&&<ReviewTile label={inputLabel + " · independent window"} data={sourcePixels} w={w} h={h} slice={slice} ratio={ratio}/>}
       {layout==="batch"&&<><ReviewTile label="Measured reference · normalized" data={pixels.reference} clim={windowMode==="independent"?[0,comparison.peaks.reference]:shared} w={w} h={h} slice={slice} ratio={ratio}/>{record.images.slice(1+batchPage*4,5+batchPage*4).map(image=><div className="ds-batch-tile" key={image.id}>{residualMode!=="images"&&metrics&&residuals[image.id]?<ResidualTile data={residuals[image.id][residualMode]} signed={residualMode==="signed"} peak={metrics.residual_display_peak} w={w} h={h} slice={slice} ratio={ratio}/>:<ReviewTile label={"Simulated "+image.label} data={pixels[image.id]} clim={windowMode==="independent"?[0,comparison.peaks[image.id]]:shared} w={w} h={h} slice={slice} ratio={ratio}/>}<small title={image.id}>{image.id}</small></div>)}</>}
-      {layout!=="batch"&&(layout==="pair"||solo==="simulation")&&(residualMode!=="images"&&metrics&&residuals[run.id]?<ResidualTile data={residuals[run.id][residualMode]} signed={residualMode==="signed"} peak={metrics.residual_display_peak} w={w} h={h} slice={slice} ratio={ratio}/>:<ReviewTile label={"Simulated "+run.label} data={pixels[run.id]} clim={simClim} w={w} h={h} slice={slice} ratio={ratio}/>)}
-      {layout!=="batch"&&(layout==="pair"||solo==="reference")&&<ReviewTile label="Measured reference · normalized" data={pixels.reference} clim={refClim} w={w} h={h} slice={slice} ratio={ratio}/>}
+      {layout!=="batch"&&(layout!=="single"||solo==="simulation")&&(residualMode!=="images"&&metrics&&residuals[run.id]?<ResidualTile data={residuals[run.id][residualMode]} signed={residualMode==="signed"} peak={metrics.residual_display_peak} w={w} h={h} slice={slice} ratio={ratio}/>:<ReviewTile label={"Simulated "+run.label} data={pixels[run.id]} clim={simClim} w={w} h={h} slice={slice} ratio={ratio}/>)}
+      {layout!=="batch"&&(layout!=="single"||solo==="reference")&&<ReviewTile label="Measured reference · normalized" data={pixels.reference} clim={refClim} w={w} h={h} slice={slice} ratio={ratio}/>}
     </div>
     <label>Comparison slice {slice+1} of {d}<input aria-label="Prepared comparison slice" type="range" min={1} max={d} value={slice+1} onChange={e=>setSlice(+e.target.value-1)}/></label>
     <small className="ds-output-path">Saved comparison: {record.folder}</small>
@@ -1314,7 +1372,8 @@ function PreparedComparisonPreview({comparison,subject,busy,task,onProgress}:{co
   return expanded?createPortal(content,document.body):content;
 }
 
-function ValidationPreview({subject,reference,busy,dirty,task,onRegistration,onProgress,degradation}:{
+function ValidationPreview({subject,reference,busy,dirty,task,onRegistration,onProgress,degradation,inputLabel}:{
+  inputLabel:string;
   degradation:boolean;
   subject:string;reference?:Scan;busy:string;dirty:boolean;
   task:(label:string,action:()=>Promise<void>)=>Promise<void>;
@@ -1393,7 +1452,7 @@ function ValidationPreview({subject,reference,busy,dirty,task,onRegistration,onP
       <button type="button" disabled={disabled||!confirmed} onClick={prepareComparison}>Prepare quantitative comparison</button>
     </div>}
     {comparison&&review&&<div className="ds-row"><button type="button" aria-pressed={!showComparison} onClick={()=>setShowComparison(false)}>Registration review</button><button type="button" aria-pressed={showComparison} onClick={()=>setShowComparison(true)}>Prepared comparison</button></div>}
-    {comparison&&<div style={{display:showComparison?"contents":"none"}}><PreparedComparisonPreview key={comparison.record.run} comparison={comparison} subject={subject} busy={busy} task={task} onProgress={onProgress}/></div>}
+    {comparison&&<div style={{display:showComparison?"contents":"none"}}><PreparedComparisonPreview key={comparison.record.run} comparison={comparison} inputLabel={inputLabel} subject={subject} busy={busy} task={task} onProgress={onProgress}/></div>}
     {comparison&&showComparison?null:review?<><small>Registered reference · {review.record.registration.selected_runs.length} selected runs · Review alignment before validation metrics</small>
       <RegistrationReview key={review.record.folder} review={review}/>
       <small className="ds-output-path">Saved review: {review.record.folder}</small>
