@@ -21,6 +21,8 @@ pub async fn reference_validation(
     metrics: Option<String>,
     saved_metrics: Option<String>,
     export_report: Option<ValidationExport>,
+    degrade: Option<serde_json::Value>,
+    dicom_import: Option<serde_json::Value>,
 ) -> Result<serde_json::Value, String> {
     let (exe, mut args, cwd) = crate::runtime::resolve_supervisor(&app)?;
     if args.last().map(String::as_str) == Some("--dev") {
@@ -34,6 +36,13 @@ pub async fn reference_validation(
         .arg("--subject")
         .arg(subject)
         .kill_on_drop(true);
+    if let Some(options) = dicom_import {
+        command.arg("--dicom-import").arg(options.to_string());
+    }
+    let is_degradation = degrade.is_some();
+    if let Some(options) = degrade {
+        command.arg("--degrade").arg(options.to_string());
+    }
     if let Some(runs) = runs {
         command.arg("--runs").arg(
             serde_json::to_string(&runs).map_err(|e| format!("Invalid acquisition list: {e}"))?,
@@ -79,6 +88,13 @@ pub async fn reference_validation(
         .map_err(|e| format!("Could not start reference validation worker: {e}"))?;
     if !output.status.success() {
         return Err(String::from_utf8_lossy(&output.stderr).trim().to_owned());
+    }
+    if is_degradation {
+        for line in String::from_utf8_lossy(&output.stderr).lines() {
+            if line.starts_with("LFsim sampling: ") {
+                eprintln!("{line}");
+            }
+        }
     }
     serde_json::from_slice(&output.stdout).map_err(|e| format!("Invalid validation result: {e}"))
 }

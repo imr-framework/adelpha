@@ -47,6 +47,39 @@ def acquisition(root, doc, run):
     if folder.is_symlink() or not folder.is_dir():
         raise ValueError("Missing or linked acquisition folder.")
     p = read_json(folder / "provenance.json")
+    if p.get("schema") == "adelpha-t2w-degradation-v1":
+        affine = np.asarray(p["source_sampling_affine_mm"], dtype=float)
+        shape = tuple(p["shape"])
+        image = folder / "reconstructed.nii.gz"
+        if (
+            p.get("run") != run
+            or p["input_sha256"] != doc["input"]["sha256"]
+            or p["reference_sha256"] != (doc.get("reference") or {}).get("sha256")
+            or len(shape) != 3
+            or any(type(n) is not int or n < 2 for n in shape)
+            or np.prod(shape, dtype=float) > 2097152
+            or affine.shape != (4, 4)
+            or not np.isfinite(affine).all()
+            or not np.allclose(affine[3], [0, 0, 0, 1])
+            or abs(np.linalg.det(affine[:3, :3])) < 1e-10
+            or not image.is_file()
+            or image.is_symlink()
+        ):
+            raise ValueError("Invalid T2w degradation acquisition for this subject.")
+        return {
+            "run": run,
+            "folder": str(folder),
+            "level": p["level"],
+            "method": "t2w-degradation",
+            "shape": list(shape),
+            "matrix": shape[0],
+            "slices": shape[2],
+            "affine": affine.tolist(),
+            "field_mT": 1000 * p["request"]["b0_t"],
+            "te_ms": None,
+            "tr_ms": None,
+            "tissue_run": None,
+        }
     req = p["request"]
     sm = req["subject_model"]
     if (
@@ -84,6 +117,17 @@ def acquisition(root, doc, run):
         "tissue_run": p["tissue_run"],
         "affine": affine.tolist(),
     }
+
+
+def run_shape(run):
+    return tuple(run.get("shape", (run["matrix"], run["matrix"], run["slices"])))
+
+
+def reconstruction_affine(run):
+    affine = np.asarray(run["affine"]).copy()
+    if run.get("method") != "t2w-degradation":
+        affine[:3, 3] = -affine[:3, :3] @ (np.array(run_shape(run)) // 2)
+    return affine
 
 
 def discover(path):
@@ -221,21 +265,19 @@ def register(path, runs):
     selected = [acquisition(path.parent, doc, run) for run in runs]
     anchor = selected[0]
     for run in selected:
-        if (run["matrix"], run["slices"]) != (
-            anchor["matrix"],
-            anchor["slices"],
-        ) or not np.allclose(run["affine"], anchor["affine"], atol=1e-5, rtol=0):
+        if run.get("method") != anchor.get("method"):
+            raise ValueError("Select runs with the same simulation method.")
+        if run_shape(run) != run_shape(anchor) or not np.allclose(
+            run["affine"], anchor["affine"], atol=1e-5, rtol=0
+        ):
             raise ValueError(
                 "Select runs on the same acquisition grid. Different grids require separate comparisons."
             )
 
     for run in selected:
         img = nib.load(Path(run["folder"]) / "reconstructed.nii.gz")
-        expected_shape = (run["matrix"], run["matrix"], run["slices"])
-        expected_local = np.asarray(run["affine"]).copy()
-        expected_local[:3, 3] = -expected_local[:3, :3] @ (
-            np.array(expected_shape) // 2
-        )
+        expected_shape = run_shape(run)
+        expected_local = reconstruction_affine(run)
         if (
             img.shape != expected_shape
             or not np.allclose(img.affine, expected_local, atol=1e-4, rtol=0)
@@ -271,7 +313,7 @@ def register(path, runs):
         moving.affine,
     )
     grid = np.asarray(anchor["affine"])
-    shape = (anchor["matrix"], anchor["matrix"], anchor["slices"])
+    shape = run_shape(anchor)
     # Resample reference in source-anatomy physical coordinates; the saved
     # simulation uses scanner-local origin, NOT the subject-world origin.
     resampled = resample_from_to(moving, (shape, mapping @ grid), order=1).get_fdata(
@@ -339,11 +381,7 @@ def review_registration(path, registration):
     grid = np.asarray(record["grid_affine_mm"], dtype=float)
     mapping = np.asarray(record["fixed_to_reference_ras_mm"], dtype=float)
     if (
-        any(
-            shape != (r["matrix"], r["matrix"], r["slices"])
-            or not np.allclose(grid, r["affine"])
-            for r in runs
-        )
+        any(shape != run_shape(r) or not np.allclose(grid, r["affine"]) for r in runs)
         or mapping.shape != (4, 4)
         or not np.isfinite(mapping).all()
         or not np.allclose(mapping[3], [0, 0, 0, 1])
@@ -404,7 +442,7 @@ def review_registration(path, registration):
         "registration": record,
         "folder": str(folder),
         "shape": list(shape),
-        "spacing": np.diag(grid)[:3].tolist(),
+        "spacing": np.linalg.norm(grid[:3, :3], axis=0).tolist(),
         "rotation_xyz_deg": Rotation.from_matrix(mapping[:3, :3])
         .as_euler("xyz", degrees=True)
         .tolist(),
@@ -442,6 +480,8 @@ def main(argv=None):
     parser.add_argument("--subject", required=True)
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--runs")
+    group.add_argument("--degrade")
+    group.add_argument("--dicom-import")
     group.add_argument("--review")
     group.add_argument("--prepare")
     group.add_argument("--comparison")
@@ -453,7 +493,15 @@ def main(argv=None):
     parser.add_argument("--contrast")
     args = parser.parse_args(argv)
     try:
-        if args.export:
+        if args.dicom_import:
+            from .dicom_import import run
+
+            result = run(json.loads(args.dicom_import))
+        elif args.degrade:
+            from .t2w_degradation import run
+
+            result = run(args.subject, json.loads(args.degrade))
+        elif args.export:
             from .validation_export import export
 
             result = export(
@@ -489,7 +537,7 @@ def main(argv=None):
                 )
             )
         print(json.dumps(result))
-    except (OSError, ValueError, KeyError, TypeError, RuntimeError) as exc:
+    except (OSError, ValueError, KeyError, TypeError, RuntimeError, ImportError) as exc:
         print(str(exc), file=sys.stderr)
         return 1
     return 0

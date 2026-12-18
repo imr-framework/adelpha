@@ -12,6 +12,7 @@ dependencies = [
     "httpx>=0.28.1",
     "pydantic>=2.2",
     "pydicom>=1.2.2",
+    "dicom2nifti==2.6.2",
     "uvicorn[standard]>=0.32.0",
     "websockets>=12.0",
     "matplotlib>=3.8",

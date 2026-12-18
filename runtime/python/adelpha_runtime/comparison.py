@@ -11,7 +11,14 @@ from pathlib import Path
 import numpy as np
 from scipy import ndimage
 
-from .reference_validation import acquisition, digest, read_json, subject_doc
+from .reference_validation import (
+    acquisition,
+    digest,
+    read_json,
+    reconstruction_affine,
+    run_shape,
+    subject_doc,
+)
 
 CONTRASTS = {"T1w", "T2w", "T2w SPACE", "FLAIR"}
 
@@ -73,7 +80,7 @@ def _registration(subject, registration):
         grid.shape != (4, 4)
         or not np.isfinite(grid).all()
         or any(
-            shape != (r["matrix"], r["matrix"], r["slices"])
+            shape != run_shape(r)
             or not np.allclose(grid, r["affine"], atol=1e-5, rtol=0)
             for r in runs
         )
@@ -129,56 +136,64 @@ def prepare(subject, registration, contrast):
         return img
 
     fixed, moving = load(doc["input"]), load(doc["reference"])
-    provenances = [read_json(Path(r["folder"]) / "provenance.json") for r in runs]
-    segs = {p["request"]["subject_model"]["seg_run"] for p in provenances}
-    if len(segs) != 1:
-        raise ValueError(
-            "Selected acquisitions must share the same anatomical segmentation."
-        )
-    seg_id = segs.pop()
-    if not re.fullmatch(r"synthseg-[0-9a-f]{32}", seg_id):
-        raise ValueError("Invalid segmentation ID.")
-    seg_folder = path.parent / seg_id
-    if seg_folder.is_symlink():
-        raise ValueError("Linked segmentation not supported.")
-    seg_record = read_json(seg_folder / "provenance.json")
-    labels_path = seg_folder / "tissues_native.nii.gz"
-    if (
-        seg_record.get("version") != "synthseg-native-v1"
-        or seg_record.get("run") != seg_id
-        or seg_record["input_sha256"] != doc["input"]["sha256"]
-        or labels_path.is_symlink()
-        or digest(labels_path) != seg_record["sha256"][labels_path.name]
-    ):
-        raise ValueError("Segmentation provenance or checksum mismatch.")
-    label_img = checked_image(labels_path)
-    native_labels = np.asarray(label_img.dataobj)
-    if (
-        native_labels.shape != fixed.shape
-        or not np.allclose(label_img.affine, fixed.affine)
-        or not np.isfinite(native_labels).all()
-        or not np.isin(native_labels, np.arange(10)).all()
-    ):
-        raise ValueError("Invalid native tissue labels.")
 
     def sample(img, target, order):
         return resample_from_to(
             img, (shape, target), order=order, mode="constant", cval=0
         ).get_fdata(dtype=np.float32)
 
-    labels = sample(label_img, grid, 0).astype(np.uint8)
-    # Pad with background so erosion does not treat array edges as tissue.
-    spacing = np.linalg.norm(label_img.affine[:3, :3], axis=0)
-    native_wm = native_labels == 1
-    core = (
-        ndimage.distance_transform_edt(np.pad(native_wm, 1), sampling=spacing)[
-            1:-1, 1:-1, 1:-1
-        ]
-        > 2.0
-    )
-    wm_core = (
-        sample(nib.Nifti1Image(core.astype(np.uint8), label_img.affine), grid, 0) > 0.5
-    )
+    degradation = all(r.get("method") == "t2w-degradation" for r in runs)
+    seg_id = labels_path = None
+    if degradation:
+        labels = np.zeros(shape, dtype=np.uint8)
+        wm_core = np.zeros(shape, dtype=bool)
+    else:
+        provenances = [read_json(Path(r["folder"]) / "provenance.json") for r in runs]
+        segs = {p["request"]["subject_model"]["seg_run"] for p in provenances}
+        if len(segs) != 1:
+            raise ValueError(
+                "Selected acquisitions must share the same anatomical segmentation."
+            )
+        seg_id = segs.pop()
+        if not re.fullmatch(r"synthseg-[0-9a-f]{32}", seg_id):
+            raise ValueError("Invalid segmentation ID.")
+        seg_folder = path.parent / seg_id
+        if seg_folder.is_symlink():
+            raise ValueError("Linked segmentation not supported.")
+        seg_record = read_json(seg_folder / "provenance.json")
+        labels_path = seg_folder / "tissues_native.nii.gz"
+        if (
+            seg_record.get("version") != "synthseg-native-v1"
+            or seg_record.get("run") != seg_id
+            or seg_record["input_sha256"] != doc["input"]["sha256"]
+            or labels_path.is_symlink()
+            or digest(labels_path) != seg_record["sha256"][labels_path.name]
+        ):
+            raise ValueError("Segmentation provenance or checksum mismatch.")
+        label_img = checked_image(labels_path)
+        native_labels = np.asarray(label_img.dataobj)
+        if (
+            native_labels.shape != fixed.shape
+            or not np.allclose(label_img.affine, fixed.affine)
+            or not np.isfinite(native_labels).all()
+            or not np.isin(native_labels, np.arange(10)).all()
+        ):
+            raise ValueError("Invalid native tissue labels.")
+
+        labels = sample(label_img, grid, 0).astype(np.uint8)
+        # Pad with background so erosion does not treat array edges as tissue.
+        spacing = np.linalg.norm(label_img.affine[:3, :3], axis=0)
+        native_wm = native_labels == 1
+        core = (
+            ndimage.distance_transform_edt(np.pad(native_wm, 1), sampling=spacing)[
+                1:-1, 1:-1, 1:-1
+            ]
+            > 2.0
+        )
+        wm_core = (
+            sample(nib.Nifti1Image(core.astype(np.uint8), label_img.affine), grid, 0)
+            > 0.5
+        )
     native_ref = moving.get_fdata(dtype=np.float32)
     finite = np.isfinite(native_ref)
     reference = sample(
@@ -202,8 +217,7 @@ def prepare(subject, registration, contrast):
     acquisition_hashes = {}
     for run in runs:
         image = checked_image(Path(run["folder"]) / "reconstructed.nii.gz")
-        local = grid.copy()
-        local[:3, 3] = -local[:3, :3] @ (np.array(shape) // 2)
+        local = reconstruction_affine(run)
         if image.shape != shape or not np.allclose(
             image.affine, local, atol=1e-4, rtol=0
         ):
@@ -213,9 +227,34 @@ def prepare(subject, registration, contrast):
             name: digest(Path(run["folder"]) / name)
             for name in ("reconstructed.nii.gz", "provenance.json")
         }
-    valid, brain, wm, medians, normalized = normalization(
-        reference, simulations, labels, wm_core, valid
-    )
+    if degradation:
+        sampled_input = sample(fixed, grid, 1)
+        positive = sampled_input[valid & (sampled_input > 0)]
+        if not positive.size:
+            raise ValueError(
+                "No positive source foreground in the common field of view."
+            )
+        foreground = sampled_input > 0.10 * np.percentile(positive, 95)
+        valid &= np.logical_and.reduce(
+            [np.isfinite(a) for a in [reference, *simulations]]
+        )
+        brain = valid & foreground
+        if np.count_nonzero(brain) < 20:
+            raise ValueError("Insufficient common source foreground.")
+        wm = wm_core
+        medians = [float(np.median(a[brain])) for a in [reference, *simulations]]
+        if any(not np.isfinite(m) or m <= 0 for m in medians):
+            raise ValueError(
+                "Foreground normalization requires positive medians. Review alignment and coverage."
+            )
+        normalized = [
+            np.where(valid, a / m, 0).astype(np.float32)
+            for a, m in zip([reference, *simulations], medians, strict=True)
+        ]
+    else:
+        valid, brain, wm, medians, normalized = normalization(
+            reference, simulations, labels, wm_core, valid
+        )
     # Same display window for every image; metrics must use the float volumes.
     peak = float(np.percentile(normalized[0][brain], 99.5))
     if not np.isfinite(peak) or peak <= 0:
@@ -233,10 +272,10 @@ def prepare(subject, registration, contrast):
         "selected_runs": record["selected_runs"],
         "source_acquisition_sha256": acquisition_hashes,
         "segmentation": seg_id,
-        "segmentation_sha256": digest(labels_path),
+        "segmentation_sha256": digest(labels_path) if labels_path else None,
         "contrast_confirmed_by_user": contrast,
         "shape": list(shape),
-        "spacing": np.diag(grid)[:3].tolist(),
+        "spacing": np.linalg.norm(grid[:3, :3], axis=0).tolist(),
         "grid_affine_mm": grid.tolist(),
         "normalization": "per-image median in identical common native-eroded cerebral WM ROI",
         "erosion_mm": 2.0,
@@ -250,6 +289,14 @@ def prepare(subject, registration, contrast):
         "sha256": {},
         "limitations": "source-derived tissue ROIs, not independent anatomical masks; no PSF matching, no denoising, no bias correction; native acquisitions preserved",
     }
+    if degradation:
+        result.update(
+            method="t2w-degradation",
+            normalization="per-image median in common source foreground",
+            erosion_mm=0,
+            interpolation="reference and source foreground input linear; simulations unchanged grid",
+            limitations="Source foreground threshold: 10% of the sampled positive source 95th percentile. Includes nonbrain signal when present. Reference apparent SNR was used for calibration. Tissue metrics unavailable.",
+        )
     with tempfile.TemporaryDirectory(dir=source.parent, prefix=".comparison-") as tmp:
         work = Path(tmp)
 

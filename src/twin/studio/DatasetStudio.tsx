@@ -214,7 +214,16 @@ export function useDataset(scanner?: {label: string; fieldT: number; hardware:Sc
   const [failedTask,setFailedTask]=useState("");
 
 
+  const [degradation, setDegradation] = useProjectState("acquisition.t2wDegradation", false);
+  const [noiseDir, setNoiseDir] = useState("");
+  const [targetFieldMt, setTargetFieldMt] = useState("47");
+  const [assumedSnr, setAssumedSnr] = useState("");
+  const [psfScale, setPsfScale] = useState("1");
+  const [targetSpacing, setTargetSpacing] = useState(["1.72", "1.72", "5.00"]);
+  const [degraded, setDegraded] = useState<{ key: string; scan: Scan; pair?: DegradationPair }>();
+  const degradationKey = JSON.stringify([saved, input?.sha256, ref?.sha256, targetSpacing, noiseDir, targetFieldMt, assumedSnr, psfScale]);
   const dirty = Boolean(input && (!base || !saved || !matches()));
+  const degradedScan = degraded?.key === degradationKey && !dirty ? degraded.scan : undefined;
   function matches() {
     const previous = JSON.parse(base);
     return (
@@ -393,6 +402,33 @@ export function useDataset(scanner?: {label: string; fieldT: number; hardware:Sc
     if (reference) action();
     else guard(action);
   }
+  type DicomSeries = { uid: string; number: string; description: string; frames: number; instances: number };
+  const [dicom, setDicom] = useState<{ folder: string; series: DicomSeries[] }>();
+  const [dicomUid, setDicomUid] = useState("");
+  async function inspectDicom() {
+    const folder = await open({ directory: true, multiple: false });
+    if (typeof folder !== "string") return;
+    setDicom(undefined);
+    setDicomUid("");
+    const result = await invoke<{ series: DicomSeries[] }>("reference_validation", {
+      subject: "", runs: null, dicomImport: { action: "list", folder },
+    });
+    setDicom({ folder, series: result.series });
+  }
+  async function convertDicom() {
+    if (!dicom || !dicomUid) return;
+    const destination = await open({ directory: true, multiple: false });
+    if (typeof destination !== "string") return;
+    const result = await invoke<{ path: string }>("reference_validation", {
+      subject: "", runs: null,
+      dicomImport: { action: "convert", folder: dicom.folder, uid: dicomUid,
+        destination },
+    });
+    await choose(false, result.path);
+    setFiles([]);
+    setDegradation(true);
+    setDicom(undefined);
+  }
   function picker(reference: boolean) {
     const scan = reference ? ref : input,
       label = reference ? "Reference (optional)" : "Anatomical input";
@@ -409,6 +445,8 @@ export function useDataset(scanner?: {label: string; fieldT: number; hardware:Sc
           <button type="button" onClick={() => selectImage(reference)}>
             Browse…
           </button>
+          {!reference && <button type="button" disabled={!!busy}
+            onClick={() => void task("Inspecting DICOM folder", inspectDicom)}>Browse DICOM folder…</button>}
           {scan && reference && (
             <button
               type="button"
@@ -422,6 +460,20 @@ export function useDataset(scanner?: {label: string; fieldT: number; hardware:Sc
             </button>
           )}
         </div>
+        {!reference && dicom && <div className="ds-row">
+          {dicom.series.length ? <>
+            <label>MR series
+              <select value={dicomUid} onChange={event => setDicomUid(event.target.value)}>
+                <option value="">Select the structural T2w series…</option>
+                {dicom.series.map(series => <option key={series.uid} value={series.uid}>
+                  {series.number && `#${series.number} · `}{series.description || "Unnamed series"} · {series.frames} frames
+                </option>)}
+              </select>
+            </label>
+            <button type="button" disabled={!!busy || !dicomUid}
+              onClick={() => guard(() => void task("Converting DICOM series", convertDicom))}>Convert selected series…</button>
+          </> : <small>No MR series found. Choose a folder containing DICOM files with MR series headers.</small>}
+        </div>}
         {files.length > 0 && (
           <select
             aria-label={label + " file"}
@@ -502,7 +554,7 @@ export function useDataset(scanner?: {label: string; fieldT: number; hardware:Sc
 
   const [inputMode,setInputMode]=useState<"anatomy"|"maps">("anatomy");
   useEffect(()=>setInputMode("anatomy"),[input?.sha256,saved]);
-  const modelVisible = viewerTab === "input" && inputMode==="maps";
+  const modelVisible = !degradation && viewerTab === "input" && inputMode==="maps";
   const model = useTissueModel(input, saved, seg.runId, dirty, busy, task, modelVisible, () => {setInputMode("anatomy");setViewerTab("input");}, scanner);
   const [sequenceSource,setSequenceSource]=useState<"builtin"|"custom">("builtin");
   const [customSeq,setCustomSeq]=useState<{name:string;encoded:string;id:string}>();
@@ -624,6 +676,71 @@ export function useDataset(scanner?: {label: string; fieldT: number; hardware:Sc
     </section>}
   </section>;
   const acquisitionAction=<>{acquisitionProblem&&<p className="mr0-error" role="alert">{acquisitionProblem}</p>}{voxels>131072&&voxels<=1048576&&<small>Large volume ({voxels.toLocaleString()} voxels): simulation may be slow or exhaust worker memory.</small>}{simulationLog&&<details open><summary>Simulation error log</summary><pre style={{whiteSpace:"pre-wrap",maxHeight:180,overflow:"auto",userSelect:"text"}}>{simulationLog}</pre><button type="button" onClick={()=>void exportSimulationLog()}>Save error log…</button></details>}<button type="button" className="mr0-run" disabled={!canAcquire||Boolean(acquisitionProblem)||(sequenceSource==="custom"&&(!customSeq||!geometryConfirmed))} onClick={()=>void runAcquisition()}>{busy==="Running MRZero simulation"?"Simulating acquisition…":runLevel==="all"?"Run all simulation levels":"Run simulation"}</button></>;
+  const isT2w = (value?: string) => value === "T2w" || value === "T2w SPACE";
+  const positive = (value: string) => Number.isFinite(Number(value)) && Number(value) > 0;
+  const noiseEnabled = Boolean(ref || assumedSnr.trim());
+  const t1Smoke = !ref && input?.contrast === "T1w";
+  const degradationReady = Boolean(saved && !dirty && !busy &&
+    (isT2w(input?.contrast) || t1Smoke) &&
+    (ref ? isT2w(ref.contrast) : positive(targetFieldMt) && (!noiseEnabled || positive(assumedSnr))) &&
+    targetSpacing.every(positive) && psfScale.trim() && Number.isFinite(Number(psfScale)) && Number(psfScale) >= 0);
+  const methodSelector = <label>Simulation method
+    <select value={degradation ? "degradation" : "mrzero"} disabled={!!busy} onChange={event => {
+      setDegradation(event.target.value === "degradation");
+      setInputMode("anatomy");
+      setRegistration(undefined);
+      setValidationProgress("pending");
+    }}>
+      <option value="mrzero">Tissue properties + MRzero</option>
+      <option value="degradation">T2w degradation (LFsim)</option>
+    </select>
+  </label>;
+  const degradationPanel = <section className="seg-box">
+    <div className="ds-row">
+      {targetSpacing.map((value, axis) => <label key={axis}>{"XYZ"[axis]} spacing (mm)
+        <input type="number" min="0.01" step="any" value={value} disabled={!!busy}
+          onChange={event => setTargetSpacing(previous => previous.map((item, index) => index === axis ? event.target.value : item))}/>
+      </label>)}
+    </div>
+    <label>Gaussian PSF multiplier
+      <input type="number" min="0" step="0.1" value={psfScale} disabled={!!busy}
+        onChange={event => setPsfScale(event.target.value)}/>
+    </label>
+    <small>1 uses the baseline blur. 0 turns off the Gaussian before resampling.</small>
+    {!ref && <div className="ds-row">
+      <label>Target field (mT)<input type="number" min="0.01" step="any" value={targetFieldMt}
+        disabled={!!busy} onChange={event => setTargetFieldMt(event.target.value)}/></label>
+      <label>Assumed apparent SNR (optional)<input type="number" min="0.01" step="any" value={assumedSnr}
+        disabled={!!busy} placeholder="Resolution only" onChange={event => setAssumedSnr(event.target.value)}/></label>
+    </div>}
+    {noiseEnabled && <><label>Kea noise folder (optional)
+      <input value={noiseDir} disabled={!!busy} onChange={event => setNoiseDir(event.target.value)} placeholder="Complex Gaussian AWGN"/>
+    </label>
+    <button type="button" disabled={!!busy} onClick={() => void task("Choosing noise folder", async () => {
+      const path = await open({ directory: true, multiple: false });
+      if (typeof path === "string") setNoiseDir(path);
+    })}>Browse noise folder…</button></>}
+    <small>{ref ? "Apparent SNR is calibrated from the measured T2w reference." : "Leave assumed SNR blank for resolution-only degradation. Target field records the intended protocol."}</small>
+    {t1Smoke && <small>T1w smoke test. The output retains the source contrast.</small>}
+  </section>;
+  const degradationAction = <button type="button" className="mr0-run" disabled={!degradationReady}
+    onClick={() => void task("Running T2w degradation", async () => {
+      const result = await invoke<{path: string; preview?: DegradationPreviewFiles}>("reference_validation", {
+        subject: saved, runs: null, degrade: { resolution: targetSpacing.map(Number), noiseDir: noiseEnabled ? noiseDir.trim() || null : null,
+          psfScale: Number(psfScale), targetFieldMt: Number(targetFieldMt), assumedSnr: assumedSnr.trim() ? Number(assumedSnr) : null },
+      });
+      const scan = await load(result.path);
+      let pair: DegradationPair | undefined;
+      if (result.preview) {
+        const { input: sourcePath, simulation, shape, spacing } = result.preview;
+        const [sourcePixels, simulationPixels] = await Promise.all([readFile(sourcePath), readFile(simulation)]);
+        if ([sourcePixels, simulationPixels].some(bytes => bytes.length !== shape.reduce((a, b) => a * b, 1)))
+          throw Error("Invalid degradation preview dimensions.");
+        pair = { shape, spacing, sourcePixels, simulationPixels };
+      }
+      setDegraded({ key: degradationKey, scan, pair });
+      setViewerTab("simulation");
+    })}>{busy === "Running T2w degradation" ? "Degrading image…" : t1Smoke ? "Run T1w smoke test" : "Run T2w degradation"}</button>;
   const active = acquisitionVisible||validationVisible?undefined:showRef ? ref : modelVisible ? model.preview : input;
   // Completion is tied to real artifacts and the current acquisition configuration.
   // Viewing a different level or tab does not undo a completed stage.
@@ -635,12 +752,15 @@ export function useDataset(scanner?: {label: string; fieldT: number; hardware:Sc
   const steps:{name:string;state:StepState;detail:string}[]=[
     {name:"Load & inspect",state:loadTasks.includes(busy)?"running":error&&loadTasks.includes(failedTask)?"attention":input?"complete":"pending",
       detail:loadTasks.includes(busy)?busy:error&&loadTasks.includes(failedTask)?"Check dataset":input?(dirty?"Loaded · unsaved":"Loaded"):"Waiting"},
-    {name:"Segment anatomy",state:["Checking FreeSurfer","Checking","Running"].includes(seg.status)?"running":["Setup required","Check result"].includes(seg.status)?"attention":seg.runId?"complete":"pending",
+    ...(!degradation ? ([{name:"Segment anatomy",state:["Checking FreeSurfer","Checking","Running"].includes(seg.status)?"running":["Setup required","Check result"].includes(seg.status)?"attention":seg.runId?"complete":"pending",
       detail:seg.status},
     {name:"Tissue properties",state:busy==="Preparing quantitative phantom"?"running":model.problem?"attention":model.ready&&fieldMatch&&!dirty?"complete":model.ready?"attention":"pending",
       detail:busy==="Preparing quantitative phantom"?"Preparing…":model.problem?"Check phantom":model.ready?(dirty?"Save metadata":fieldMatch?"Phantom ready":"Field mismatch"):"Pending"},
     {name:"Simulate acquisition",state:busy==="Running MRZero simulation"||busy==="Inspecting Pulseq"?"running":error&&["Running MRZero simulation","Inspecting Pulseq"].includes(failedTask)?"attention":completedLevels.length&&!dirty&&fieldMatch?"complete":"pending",
       detail:busy==="Running MRZero simulation"?`Running ${activeLevel??runLevel}…${runLevel==="all"?` (${completedLevels.length}/4 done)`:""}`:busy==="Inspecting Pulseq"?"Inspecting Pulseq":error&&["Running MRZero simulation","Inspecting Pulseq"].includes(failedTask)?"Check simulation":completedLevels.length&&!dirty&&fieldMatch?`${completedLevels.join(", ")} complete`:"Pending"},
+    ] as {name:string;state:StepState;detail:string}[]) : [{name:t1Smoke?"Degrade T1w (smoke test)":"Degrade T2w",
+      state:(busy==="Running T2w degradation"?"running":error&&failedTask==="Running T2w degradation"?"attention":degradedScan?"complete":"pending") as StepState,
+      detail:busy==="Running T2w degradation"?"Running…":degradedScan?"Acquisition saved":!saved||dirty?"Save subject":"Check input contrast and settings"}]),
     {name:"Validate reference",
       state:validationTask?"running":dirty&&ref?"attention":validationComplete?"complete":registration||validationProgress==="comparison"?"attention":"unavailable",
       detail:validationTask??(dirty&&ref?"Save metadata":validationProgress==="archived"?"Baseline archive saved":validationProgress==="metrics"?"Metrics ready":validationProgress==="comparison"?"Comparison ready · metrics pending":registration?"Review alignment":ref?"Registration pending":"No reference")},
@@ -660,7 +780,7 @@ export function useDataset(scanner?: {label: string; fieldT: number; hardware:Sc
   );
   return {
     custom,
-    acquisitionAction,
+    acquisitionAction: degradation ? degradationAction : acquisitionAction,
     editing,
     busy,
     guard,
@@ -699,9 +819,8 @@ export function useDataset(scanner?: {label: string; fieldT: number; hardware:Sc
         <strong>{id}</strong>
         {input && <div>Input · {describe(input)}</div>}
         <div>Reference · {ref ? describe(ref) : "None"}</div>
-        {seg.panel}
-        {model.panel}
-        {acquisitionPanel}
+        {methodSelector}
+        {degradation ? degradationPanel : <>{seg.panel}{model.panel}{acquisitionPanel}</>}
         <div className="ds-row">
           <button type="button" disabled={!!busy} onClick={() => edit(true)}>
             Manage dataset
@@ -776,19 +895,19 @@ export function useDataset(scanner?: {label: string; fieldT: number; hardware:Sc
 
         </div>
         {progress}
-        {viewerTab==="input"&&model.ready&&<label>Input display<select value={inputMode} onChange={e=>setInputMode(e.target.value as "anatomy"|"maps")}><option value="anatomy">Anatomy / segmentation</option><option value="maps">Baseline quantitative maps</option></select></label>}
+        {!degradation&&viewerTab==="input"&&model.ready&&<label>Input display<select value={inputMode} onChange={e=>setInputMode(e.target.value as "anatomy"|"maps")}><option value="anatomy">Anatomy / segmentation</option><option value="maps">Baseline quantitative maps</option></select></label>}
         {viewerTab==="input"&&input&&<ScanMetadata scan={input} label="Input"/>}
         {showRef&&ref&&<ScanMetadata scan={ref} label="Reference"/>}
         {modelVisible && model.selector}
-        {acquisitionVisible&&<label>Simulation result<select value={viewLevel} onChange={e=>setViewLevel(e.target.value as SubjectSimulationLevel|"all")}><option value="all">All levels · comparison</option>{simulationLevels.map(l=><option key={l} value={l}>{l} · {levelLabels[l]}{results[l]?" (complete)":" (not run)"}</option>)}<option disabled value="L4">L4 · Multi-component (pending)</option></select></label>}
-        {saved&&ref&&<div style={{display:validationVisible?"contents":"none"}}><ValidationPreview key={saved+":"+input?.sha256+":"+ref.sha256} subject={saved} reference={ref} busy={busy} dirty={dirty} task={task} onRegistration={setRegistration} onProgress={setValidationProgress}/></div>}
-        {validationVisible ? null : acquisitionVisible ? (viewLevel==="all"?<ComparisonPreview key={acqKey} levels={simulationLevels} results={results} activeLevel={busy==="Running MRZero simulation"?activeLevel:undefined}/>:acqResult?(acqResult.image?<AcquisitionPreview key={acqResult.run} result={acqResult}/>:<div className="mrzero-placeholder">MRZero completed: {acqResult.adc_samples} complex ADC samples. No automatic reconstruction for this trajectory. Saved: {acqResult.output_folder}</div>):<div className="mrzero-placeholder">{busy||"No MRZero result for this level and acquisition configuration. Run simulation first. Previous runs remain on disk."}</div>) : active ? (
+        {!degradation&&acquisitionVisible&&<label>Simulation result<select value={viewLevel} onChange={e=>setViewLevel(e.target.value as SubjectSimulationLevel|"all")}><option value="all">All levels · comparison</option>{simulationLevels.map(l=><option key={l} value={l}>{l} · {levelLabels[l]}{results[l]?" (complete)":" (not run)"}</option>)}<option disabled value="L4">L4 · Multi-component (pending)</option></select></label>}
+        {saved&&ref&&<div style={{display:validationVisible?"contents":"none"}}><ValidationPreview key={saved+":"+input?.sha256+":"+ref.sha256+":"+degradation} degradation={degradation} inputLabel={sourceLabel(input)} subject={saved} reference={ref} busy={busy} dirty={dirty} task={task} onRegistration={setRegistration} onProgress={setValidationProgress}/></div>}
+        {validationVisible ? null : acquisitionVisible && degradation ? (degradedScan ? (degraded?.pair ? <DegradationPairPreview key={degradedScan.path} pair={degraded.pair} inputLabel={sourceLabel(input)} simulationLabel={t1Smoke ? "T1w degradation smoke test" : "Simulated T2w degradation"}/> : <Preview scan={degradedScan} positions={positions.current} opacity={0}/>) : <div className="mrzero-placeholder">{busy || "Run T2w degradation to preview the result."}</div>) : acquisitionVisible ? (viewLevel==="all"?<ComparisonPreview key={acqKey} levels={simulationLevels} results={results} activeLevel={busy==="Running MRZero simulation"?activeLevel:undefined}/>:acqResult?(acqResult.image?<AcquisitionPreview key={acqResult.run} result={acqResult}/>:<div className="mrzero-placeholder">MRZero completed: {acqResult.adc_samples} complex ADC samples. No automatic reconstruction for this trajectory. Saved: {acqResult.output_folder}</div>):<div className="mrzero-placeholder">{busy||"No MRZero result for this level and acquisition configuration. Run simulation first. Previous runs remain on disk."}</div>) : active ? (
           <>
             <small>
               {filename(active.path)} · {modelVisible ? "Model grid" : "Native grid"} · No registration{" "}
               {showRef
                 ? "· Reference only"
-                : !modelVisible && seg.mask && seg.opacity > 0
+                : !degradation && !modelVisible && seg.mask && seg.opacity > 0
                   ? "· Tissue overlay"
                   : ""}
             </small>
@@ -796,7 +915,7 @@ export function useDataset(scanner?: {label: string; fieldT: number; hardware:Sc
               key={active.sha256}
               scan={active}
               positions={positions.current}
-              mask={showRef || modelVisible ? undefined : seg.mask}
+              mask={degradation || showRef || modelVisible ? undefined : seg.mask}
               opacity={seg.opacity}
             />
           </>
@@ -856,8 +975,8 @@ export function useDataset(scanner?: {label: string; fieldT: number; hardware:Sc
             </>
           )}
         </fieldset>
-        {seg.panel}
-        {model.panel}
+        {methodSelector}
+        {degradation ? degradationPanel : <>{seg.panel}{model.panel}</>}
       </div>
     ),
     actions: (
@@ -979,7 +1098,7 @@ function ScanMetadata({scan,label}:{scan:Scan;label:string}){
 }
 
 
-type SavedAcquisition = {run:string;level:string;folder:string;matrix:number;slices:number;field_mT:number;te_ms:number|null;tr_ms:number|null;tissue_run:string;affine:number[][]};
+type SavedAcquisition = {shape?:number[];method?:string;run:string;level:string;folder:string;matrix:number;slices:number;field_mT:number;te_ms:number|null;tr_ms:number|null;tissue_run:string|null;affine:number[][]};
 type AcquisitionHistory = {runs:SavedAcquisition[];skipped:{run:string;reason:string}[]};
 type RegistrationResult = {run:string;folder:string;reference_path:string;selected_runs:string[];status:string;stages?:{spacing_mm:number;cost_before:number;cost_after:number}[]};
 type ReviewRecord = {registration:RegistrationResult;folder:string;shape:[number,number,number];spacing:number[];rotation_xyz_deg:number[];center_displacement_mm:number[];reference_fov_before_percent:number;reference_fov_after_percent:number;files:Record<"fixed"|"before"|"after",string>};
@@ -1046,8 +1165,39 @@ function ReviewTile({label,data,other,opacity=.5,w,h,slice,ratio,clim}:{label:st
   return <div className="ds-comparison-tile"><strong>{label}</strong><div className="ds-stage"><canvas ref={canvas} width={w} height={h} style={{width:"min(100cqw, "+100*ratio+"cqh)",aspectRatio:String(ratio),height:"auto",maxHeight:"none",objectFit:"contain"}} aria-label={label}/></div><small>R ← A ↑ · P ↓ → L</small></div>;
 }
 
+type DegradationPreviewFiles = { input: string; simulation: string; shape: [number, number, number]; spacing: number[] };
+type DegradationPair = Pick<DegradationPreviewFiles, "shape" | "spacing"> & {
+  sourcePixels: Uint8Array; simulationPixels: Uint8Array;
+};
+
+function sourceLabel(scan?: Scan) {
+  return [scan?.field && scan.field + " T", "Input", scan?.contrast].filter(Boolean).join(" ");
+}
+
+function DegradationPairPreview({pair,inputLabel,simulationLabel}:{
+  pair: DegradationPair; inputLabel: string; simulationLabel: string;
+}) {
+  const [w,h,d] = pair.shape;
+  const ratio = w * pair.spacing[0] / (h * pair.spacing[1]);
+  const [slice,setSlice] = useState(Math.floor(d/2));
+  const [expanded,setExpanded] = useState(false);
+  const content = <section className={"ds ds-review" + (expanded ? " ds-review-expanded" : "")}
+    role={expanded ? "dialog" : undefined} aria-label="Input and simulation" aria-modal={expanded || undefined}>
+    <div className="ds-review-toolbar">
+      <small>Matched slices on the simulation grid · independent display windows</small>
+      <button type="button" onClick={() => setExpanded(value => !value)}>{expanded ? "Exit expanded comparison" : "Expand comparison"}</button>
+    </div>
+    <div className="ds-comparison ds-review-grid ds-review-pair">
+      <ReviewTile label={inputLabel} data={pair.sourcePixels} w={w} h={h} slice={slice} ratio={ratio}/>
+      <ReviewTile label={simulationLabel} data={pair.simulationPixels} w={w} h={h} slice={slice} ratio={ratio}/>
+    </div>
+    <label>Comparison slice {slice+1} of {d}<input type="range" min={1} max={d} value={slice+1} onChange={event=>setSlice(Number(event.target.value)-1)}/></label>
+  </section>;
+  return expanded ? createPortal(content, document.body) : content;
+}
+
 type PreparedImage = {id:string;label:string;wm_median:number;preview:string;normalized:string};
-type PreparedComparison = {folder:string;run:string;shape:[number,number,number];spacing:number[];valid_grid_percent:number;brain_voxels:number;wm_voxels:number;display_peak:number;contrast_confirmed_by_user:string;images:PreparedImage[]};
+type PreparedComparison = {registration?:string;method?: string;folder:string;run:string;shape:[number,number,number];spacing:number[];valid_grid_percent:number;brain_voxels:number;wm_voxels:number;display_peak:number;contrast_confirmed_by_user:string;images:PreparedImage[]};
 type ComparisonData = {record:PreparedComparison;pixels:Record<string,Float32Array>;peaks:Record<string,number>};
 type MetricReport={folder:string;comparison_folder?:string;residual_display_peak:number;results:MetricRun[]};
 function ResidualTile({data,w,h,slice,ratio,peak,signed}:{data:Float32Array;w:number;h:number;slice:number;ratio:number;peak:number;signed:boolean}){
@@ -1075,13 +1225,29 @@ const validationTasks=new Map([
   ["Exporting baseline archive","Exporting archive…"],
 ]);
 
-function PreparedComparisonPreview({comparison,subject,busy,task,onProgress}:{comparison:ComparisonData;subject:string;busy:string;task:(label:string,action:()=>Promise<void>)=>Promise<void>;onProgress:(progress:ValidationProgress)=>void}){
+function PreparedComparisonPreview({comparison,subject,busy,task,onProgress,inputLabel}:{inputLabel:string;comparison:ComparisonData;subject:string;busy:string;task:(label:string,action:()=>Promise<void>)=>Promise<void>;onProgress:(progress:ValidationProgress)=>void}){
   const {record,pixels}=comparison;
   const [w,h,d]=record.shape;
   const ratio=w*record.spacing[0]/(h*record.spacing[1]);
   const [slice,setSlice]=useState(Math.floor(d/2));
   const [selected,setSelected]=useState(record.images[1].id);
-  const [layout,setLayout]=useState<"pair"|"single"|"batch">("pair");
+  const [layout,setLayout]=useState<"pair"|"triple"|"single"|"batch">("pair");
+  const [sourcePixels, setSourcePixels] = useState<Uint8Array>();
+  const [sourceError, setSourceError] = useState("");
+  async function changeLayout(next: typeof layout) {
+    if (next !== "triple" || sourcePixels) { setLayout(next); return; }
+    await task("Loading input comparison", async () => {
+      setSourceError("");
+      try {
+        const review = await invoke<ReviewRecord>("reference_validation", {subject, runs:null, review:record.registration});
+        const pixels = await readFile(review.files.fixed);
+        if (review.shape.some((size, axis) => size !== record.shape[axis]) || pixels.length !== w*h*d)
+          throw Error("Input preview dimensions differ from the comparison.");
+        setSourcePixels(pixels);
+        setLayout(next);
+      } catch (error) { setSourceError(String(error)); }
+    });
+  }
   const [solo,setSolo]=useState<"simulation"|"reference">("simulation");
   const [expanded,setExpanded]=useState(false);
   useEffect(()=>{
@@ -1157,7 +1323,7 @@ function PreparedComparisonPreview({comparison,subject,busy,task,onProgress}:{co
     <small>Comparison prepared · Reference contrast confirmed by user: {record.contrast_confirmed_by_user} · {w} × {h} × {d} · {record.spacing.map(v=>v.toFixed(2)).join(" × ")} mm · common grid coverage {record.valid_grid_percent.toFixed(1)}%</small>
     <div className="ds-review-toolbar">
       <label>Simulation acquisition<select aria-label="Comparison acquisition" value={selected} onChange={e=>setSelected(e.target.value)}>{record.images.slice(1).map(image=><option key={image.id} value={image.id}>{image.label} · {image.id}</option>)}</select></label>
-      <label>Comparison layout<select value={layout} onChange={e=>setLayout(e.target.value as typeof layout)}><option value="pair">2 × 1</option><option value="single">1 image</option><option value="batch">Batch grid</option></select></label>
+      <label>Comparison layout<select value={layout} disabled={!!busy} onChange={e=>void changeLayout(e.target.value as typeof layout)}><option value="pair">2 × 1</option>{record.registration&&<option value="triple">3 × 1 · Include input</option>}<option value="single">1 image</option><option value="batch">Batch grid</option></select></label>
       {layout==="single"&&<label>Image<select value={solo} onChange={e=>setSolo(e.target.value as typeof solo)}><option value="simulation">Simulation</option><option value="reference">Reference</option></select></label>}
       <button type="button" onClick={()=>setExpanded(v=>!v)}>{expanded?"Exit expanded comparison":"Expand comparison"}</button>
     </div>
@@ -1169,6 +1335,7 @@ function PreparedComparisonPreview({comparison,subject,busy,task,onProgress}:{co
       {metrics&&<label>Comparison view<select aria-label="Comparison view" value={residualMode} onChange={e=>setResidualMode(e.target.value as typeof residualMode)}><option value="images">Images</option><option value="signed">Signed residual</option><option value="absolute">Absolute residual</option></select></label>}
     </div>
     {metricError&&<p role="alert">{metricError}</p>}
+    {sourceError&&<p role="alert">{sourceError}</p>}
     {exportPath&&<p role="status">Baseline archive saved to {exportPath}</p>}
     {reportVisible&&metrics?<div className="ds-batch-report" role="region" aria-label="Batch metrics ranking">
       <div className="ds-review-toolbar"><label>Rank by<select aria-label="Rank by metric" value={rankingMetric} onChange={e=>setRankingMetric(e.target.value)}>{rankableMetrics(metrics.results).map(name=><option key={name}>{name}</option>)}</select></label>
@@ -1192,16 +1359,17 @@ function PreparedComparisonPreview({comparison,subject,busy,task,onProgress}:{co
       {windowMode==="manual"&&<><label>CLim minimum<input aria-label="CLim minimum" type="number" step="any" value={manualLow} onChange={e=>setManualLow(e.target.value)}/></label><label>CLim maximum<input aria-label="CLim maximum" type="number" step="any" value={manualHigh} onChange={e=>setManualHigh(e.target.value)}/></label></>}
       <small>{windowMode==="independent"?"Independent display scales; do not compare brightness quantitatively.":windowMode==="manual"&&!validManual?"Invalid CLim; showing shared auto.":("Shared CLim "+shared[0].toPrecision(3)+" – "+shared[1].toPrecision(3))} · display only</small>
     </div>
-    <details className="ds-metadata"><summary>Normalization and common tissue ROI</summary>
-      <p>Same eroded cerebral WM ROI for every volume: {record.wm_voxels} voxels. Brain evaluation mask: {record.brain_voxels} voxels. Each volume is divided by its own positive WM median; no histogram matching or resolution matching.</p>
+    <details className="ds-metadata"><summary>Normalization and evaluation region</summary>
+      {record.method === "t2w-degradation" ? <p>Common source foreground: {record.brain_voxels} voxels. Each image is divided by its own foreground median. Tissue metrics are unavailable.</p> : <p>Same eroded cerebral WM ROI for every volume: {record.wm_voxels} voxels. Brain evaluation mask: {record.brain_voxels} voxels. Each volume is divided by its own positive WM median; no histogram matching or resolution matching.</p>}
       <p>Simulation CLim: {simClim.map(x=>x.toPrecision(4)).join(" – ")}; reference CLim: {refClim.map(x=>x.toPrecision(4)).join(" – ")}. Metrics use saved floating-point volumes and masks, not display settings.</p>
-      {record.images.map(image=><p key={image.id}>{image.label} · {image.id}: raw WM median {image.wm_median.toPrecision(5)}</p>)}
+      {record.images.map(image=><p key={image.id}>{image.label} · {image.id}: raw {record.method === "t2w-degradation" ? "foreground" : "WM"} median {image.wm_median.toPrecision(5)}</p>)}
     </details>
     {layout==="batch"&&<div className="ds-row"><small>Batch page {batchPage+1} of {Math.ceil((record.images.length-1)/4)} · reference repeats on every page</small><button type="button" disabled={batchPage===0} onClick={()=>setBatchPage(p=>p-1)}>Previous runs</button><button type="button" disabled={(batchPage+1)*4>=record.images.length-1} onClick={()=>setBatchPage(p=>p+1)}>Next runs</button></div>}
     <div className={"ds-comparison ds-review-grid ds-review-"+layout} onWheel={e=>setSlice(s=>Math.min(d-1,Math.max(0,s+Math.sign(e.deltaY))))}>
+      {layout==="triple"&&sourcePixels&&<ReviewTile label={inputLabel + " · independent window"} data={sourcePixels} w={w} h={h} slice={slice} ratio={ratio}/>}
       {layout==="batch"&&<><ReviewTile label="Measured reference · normalized" data={pixels.reference} clim={windowMode==="independent"?[0,comparison.peaks.reference]:shared} w={w} h={h} slice={slice} ratio={ratio}/>{record.images.slice(1+batchPage*4,5+batchPage*4).map(image=><div className="ds-batch-tile" key={image.id}>{residualMode!=="images"&&metrics&&residuals[image.id]?<ResidualTile data={residuals[image.id][residualMode]} signed={residualMode==="signed"} peak={metrics.residual_display_peak} w={w} h={h} slice={slice} ratio={ratio}/>:<ReviewTile label={"Simulated "+image.label} data={pixels[image.id]} clim={windowMode==="independent"?[0,comparison.peaks[image.id]]:shared} w={w} h={h} slice={slice} ratio={ratio}/>}<small title={image.id}>{image.id}</small></div>)}</>}
-      {layout!=="batch"&&(layout==="pair"||solo==="simulation")&&(residualMode!=="images"&&metrics&&residuals[run.id]?<ResidualTile data={residuals[run.id][residualMode]} signed={residualMode==="signed"} peak={metrics.residual_display_peak} w={w} h={h} slice={slice} ratio={ratio}/>:<ReviewTile label={"Simulated "+run.label} data={pixels[run.id]} clim={simClim} w={w} h={h} slice={slice} ratio={ratio}/>)}
-      {layout!=="batch"&&(layout==="pair"||solo==="reference")&&<ReviewTile label="Measured reference · normalized" data={pixels.reference} clim={refClim} w={w} h={h} slice={slice} ratio={ratio}/>}
+      {layout!=="batch"&&(layout!=="single"||solo==="simulation")&&(residualMode!=="images"&&metrics&&residuals[run.id]?<ResidualTile data={residuals[run.id][residualMode]} signed={residualMode==="signed"} peak={metrics.residual_display_peak} w={w} h={h} slice={slice} ratio={ratio}/>:<ReviewTile label={"Simulated "+run.label} data={pixels[run.id]} clim={simClim} w={w} h={h} slice={slice} ratio={ratio}/>)}
+      {layout!=="batch"&&(layout!=="single"||solo==="reference")&&<ReviewTile label="Measured reference · normalized" data={pixels.reference} clim={refClim} w={w} h={h} slice={slice} ratio={ratio}/>}
     </div>
     <label>Comparison slice {slice+1} of {d}<input aria-label="Prepared comparison slice" type="range" min={1} max={d} value={slice+1} onChange={e=>setSlice(+e.target.value-1)}/></label>
     <small className="ds-output-path">Saved comparison: {record.folder}</small>
@@ -1210,7 +1378,9 @@ function PreparedComparisonPreview({comparison,subject,busy,task,onProgress}:{co
   return expanded?createPortal(content,document.body):content;
 }
 
-function ValidationPreview({subject,reference,busy,dirty,task,onRegistration,onProgress}:{
+function ValidationPreview({subject,reference,busy,dirty,task,onRegistration,onProgress,degradation,inputLabel}:{
+  inputLabel:string;
+  degradation:boolean;
   subject:string;reference?:Scan;busy:string;dirty:boolean;
   task:(label:string,action:()=>Promise<void>)=>Promise<void>;
   onRegistration:(result:RegistrationResult|undefined)=>void;
@@ -1229,7 +1399,7 @@ function ValidationPreview({subject,reference,busy,dirty,task,onRegistration,onP
   const clear=()=>{setRegistration(undefined);setRegistered(undefined);setReview(undefined);setComparison(undefined);setConfirmed(false);setShowComparison(false);onRegistration(undefined);onProgress("pending");};
   const refresh=()=>void task("Finding saved acquisitions",async()=>{
     const result=await invoke<AcquisitionHistory>("reference_validation",{subject,runs:null});
-    setHistory(result);setSelected([]);clear();
+    setHistory({ ...result, runs: result.runs.filter(run => (run.method === "t2w-degradation") === degradation) });setSelected([]);clear();
   });
   async function loadReview(path:string){
     const record=await invoke<ReviewRecord>("reference_validation",{subject,runs:null,review:path});
@@ -1275,10 +1445,10 @@ function ValidationPreview({subject,reference,busy,dirty,task,onRegistration,onP
       <button type="button" disabled={disabled} onClick={openComparison}>Open saved comparison…</button>
     </div>
     {history&&<details open={!review}><summary>Saved acquisitions · {selected.length} selected</summary><div className="ds-validation-runs">
-      {history.runs.length===0&&<p>No compatible reconstructed acquisitions found.</p>}
+      {history.runs.length===0&&<p>No saved acquisitions for the selected simulation method.</p>}
       {history.runs.map(run=><label key={run.run}>
         <input type="checkbox" checked={selected.includes(run.run)} disabled={disabled} onChange={e=>{setSelected(prev=>e.target.checked?[...prev,run.run]:prev.filter(id=>id!==run.run));clear();}}/>
-        {run.level} · {run.field_mT} mT · {run.matrix} × {run.matrix} × {run.slices} · TR {run.tr_ms??"?"} ms · TE {run.te_ms??"?"} ms
+        {run.level} · {run.field_mT} mT · {(run.shape ?? [run.matrix, run.matrix, run.slices]).join(" × ")}{!run.method && ` · TR ${run.tr_ms??"?"} ms · TE ${run.te_ms??"?"} ms`}
         <small className="ds-output-path">{run.folder}</small>
       </label>)}
       {history.skipped.length>0&&<details><summary>{history.skipped.length} skipped acquisitions</summary>{history.skipped.map(run=><p key={run.run}>{run.run}: {run.reason}</p>)}</details>}
@@ -1288,7 +1458,7 @@ function ValidationPreview({subject,reference,busy,dirty,task,onRegistration,onP
       <button type="button" disabled={disabled||!confirmed} onClick={prepareComparison}>Prepare quantitative comparison</button>
     </div>}
     {comparison&&review&&<div className="ds-row"><button type="button" aria-pressed={!showComparison} onClick={()=>setShowComparison(false)}>Registration review</button><button type="button" aria-pressed={showComparison} onClick={()=>setShowComparison(true)}>Prepared comparison</button></div>}
-    {comparison&&<div style={{display:showComparison?"contents":"none"}}><PreparedComparisonPreview key={comparison.record.run} comparison={comparison} subject={subject} busy={busy} task={task} onProgress={onProgress}/></div>}
+    {comparison&&<div style={{display:showComparison?"contents":"none"}}><PreparedComparisonPreview key={comparison.record.run} comparison={comparison} inputLabel={inputLabel} subject={subject} busy={busy} task={task} onProgress={onProgress}/></div>}
     {comparison&&showComparison?null:review?<><small>Registered reference · {review.record.registration.selected_runs.length} selected runs · Review alignment before validation metrics</small>
       <RegistrationReview key={review.record.folder} review={review}/>
       <small className="ds-output-path">Saved review: {review.record.folder}</small>
