@@ -39,6 +39,7 @@ pub async fn reference_validation(
     if let Some(options) = dicom_import {
         command.arg("--dicom-import").arg(options.to_string());
     }
+    let is_degradation = degrade.is_some();
     if let Some(options) = degrade {
         command.arg("--degrade").arg(options.to_string());
     }
@@ -87,6 +88,13 @@ pub async fn reference_validation(
         .map_err(|e| format!("Could not start reference validation worker: {e}"))?;
     if !output.status.success() {
         return Err(String::from_utf8_lossy(&output.stderr).trim().to_owned());
+    }
+    if is_degradation {
+        for line in String::from_utf8_lossy(&output.stderr).lines() {
+            if line.starts_with("LFsim sampling: ") {
+                eprintln!("{line}");
+            }
+        }
     }
     serde_json::from_slice(&output.stdout).map_err(|e| format!("Invalid validation result: {e}"))
 }

@@ -218,9 +218,10 @@ export function useDataset(scanner?: {label: string; fieldT: number; hardware:Sc
   const [noiseDir, setNoiseDir] = useState("");
   const [targetFieldMt, setTargetFieldMt] = useState("47");
   const [assumedSnr, setAssumedSnr] = useState("");
+  const [psfScale, setPsfScale] = useState("1");
   const [targetSpacing, setTargetSpacing] = useState(["1.72", "1.72", "5.00"]);
   const [degraded, setDegraded] = useState<{ key: string; scan: Scan; pair?: DegradationPair }>();
-  const degradationKey = JSON.stringify([saved, input?.sha256, ref?.sha256, targetSpacing, noiseDir, targetFieldMt, assumedSnr]);
+  const degradationKey = JSON.stringify([saved, input?.sha256, ref?.sha256, targetSpacing, noiseDir, targetFieldMt, assumedSnr, psfScale]);
   const dirty = Boolean(input && (!base || !saved || !matches()));
   const degradedScan = degraded?.key === degradationKey && !dirty ? degraded.scan : undefined;
   function matches() {
@@ -682,7 +683,7 @@ export function useDataset(scanner?: {label: string; fieldT: number; hardware:Sc
   const degradationReady = Boolean(saved && !dirty && !busy &&
     (isT2w(input?.contrast) || t1Smoke) &&
     (ref ? isT2w(ref.contrast) : positive(targetFieldMt) && (!noiseEnabled || positive(assumedSnr))) &&
-    targetSpacing.every(positive));
+    targetSpacing.every(positive) && psfScale.trim() && Number.isFinite(Number(psfScale)) && Number(psfScale) >= 0);
   const methodSelector = <label>Simulation method
     <select value={degradation ? "degradation" : "mrzero"} disabled={!!busy} onChange={event => {
       setDegradation(event.target.value === "degradation");
@@ -701,6 +702,11 @@ export function useDataset(scanner?: {label: string; fieldT: number; hardware:Sc
           onChange={event => setTargetSpacing(previous => previous.map((item, index) => index === axis ? event.target.value : item))}/>
       </label>)}
     </div>
+    <label>Gaussian PSF multiplier
+      <input type="number" min="0" step="0.1" value={psfScale} disabled={!!busy}
+        onChange={event => setPsfScale(event.target.value)}/>
+    </label>
+    <small>1 uses the baseline blur. 0 turns off the Gaussian before resampling.</small>
     {!ref && <div className="ds-row">
       <label>Target field (mT)<input type="number" min="0.01" step="any" value={targetFieldMt}
         disabled={!!busy} onChange={event => setTargetFieldMt(event.target.value)}/></label>
@@ -721,7 +727,7 @@ export function useDataset(scanner?: {label: string; fieldT: number; hardware:Sc
     onClick={() => void task("Running T2w degradation", async () => {
       const result = await invoke<{path: string; preview?: DegradationPreviewFiles}>("reference_validation", {
         subject: saved, runs: null, degrade: { resolution: targetSpacing.map(Number), noiseDir: noiseEnabled ? noiseDir.trim() || null : null,
-          targetFieldMt: Number(targetFieldMt), assumedSnr: assumedSnr.trim() ? Number(assumedSnr) : null },
+          psfScale: Number(psfScale), targetFieldMt: Number(targetFieldMt), assumedSnr: assumedSnr.trim() ? Number(assumedSnr) : null },
       });
       const scan = await load(result.path);
       let pair: DegradationPair | undefined;

@@ -31,6 +31,7 @@ def run(subject, options):
             load_volume,
             noise_power,
             reference_sigma,
+            report_sampling,
             signal_proxy,
         )
     finally:
@@ -74,7 +75,13 @@ def run(subject, options):
         raise ValueError(
             "Choose a grid with at least two voxels per axis and at most 2,097,152 voxels."
         )
-    clean, affine, _ = degrade(source, data, spacing, resolution)
+    psf_scale = float(options.get("psfScale", 1.0))
+    clean, affine, sigma_mm = degrade(
+        source, data, spacing, resolution, psf_scale=psf_scale
+    )
+    sampling = report_sampling(
+        data.shape, spacing, clean.shape, resolution, sigma_mm, psf_scale
+    )
     reference_snr = count = assumed_snr = None
     if reference_entry:
         _, reference, _ = load_volume(Path(reference_entry["path"]))
@@ -121,6 +128,7 @@ def run(subject, options):
         "source_contrast": source_contrast,
         "input_sha256": doc["input"]["sha256"],
         "reference_sha256": reference_entry["sha256"] if reference_entry else None,
+        "sampling": sampling,
         "source_sampling_affine_mm": affine.tolist(),
         "shape": list(clean.shape),
         "request": {
@@ -148,9 +156,9 @@ def run(subject, options):
         (work / "provenance.json").write_text(
             json.dumps(provenance, indent=2), encoding="utf-8"
         )
-        sampled = resample_from_to(
-            source, (clean.shape, affine), order=1
-        ).get_fdata(dtype=np.float32)
+        sampled = resample_from_to(source, (clean.shape, affine), order=1).get_fdata(
+            dtype=np.float32
+        )
         for name, values in (("input", sampled), ("simulation", simulated)):
             peak = max(float(np.percentile(values, 99.5)), 1e-6)
             pixels = np.rint(255 * np.clip(values / peak, 0, 1)).astype(np.uint8)
