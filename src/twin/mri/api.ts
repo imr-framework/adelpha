@@ -169,6 +169,8 @@ export type CoilShape = "cylinder" | "planar" | "biplanar" | "circular";
 export type CoilSimulation = {
   generator_version?: number;
   connected_path_count?: number;
+  contour_count?: number;
+  export_ready?: boolean;
   ok: true;
   shape: CoilShape;
   axis: "x" | "y" | "z";
@@ -189,6 +191,8 @@ export type CoilSimulation = {
   layout: CoilLayout;
   layout_png: string;
   surface_png: string;
+  /** pyCoilGen `plot_various_error_metrics` figure. Absent on runs from older builds. */
+  metrics_png?: string;
   loop_count: number;
   elapsed_s: number;
 };

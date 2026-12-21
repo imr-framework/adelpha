@@ -21,7 +21,7 @@ function normalize(a: number[]) {
 function pack(triangles: number[][][]) {
   const bytes = new ArrayBuffer(84 + triangles.length * 50);
   const view = new DataView(bytes);
-  const header = "Adelpha gradient winding loops";
+  const header = "Adelpha gradient winding";
   for (let index = 0; index < header.length; index += 1) view.setUint8(index, header.charCodeAt(index));
   view.setUint32(80, triangles.length, true);
   let offset = 84;
@@ -42,35 +42,64 @@ function meshTriangles(points: number[][], radius: number, closed: boolean) {
   if (!mesh) return [];
   const triangles: number[][][] = [];
   const { positions, indices } = mesh;
+  const vertex = (id: number) => [positions[id * 3], positions[id * 3 + 1], positions[id * 3 + 2]];
   for (let index = 0; index < indices.length; index += 3) {
-    const vertex = (id: number) => [
-      positions[id * 3],
-      positions[id * 3 + 1],
-      positions[id * 3 + 2],
-    ];
     triangles.push([vertex(indices[index]), vertex(indices[index + 1]), vertex(indices[index + 2])]);
+  }
+  if (!closed) {
+    const sides = 10;
+    const rings = points.length;
+    if (rings >= 2 && positions.length >= rings * sides * 3) {
+      const cap = (ring: number, reverse: boolean) => {
+        const center = [0, 1, 2].map(
+          (axis) =>
+            Array.from({ length: sides }, (_, side) => positions[(ring * sides + side) * 3 + axis]).reduce(
+              (sum, value) => sum + value,
+              0,
+            ) / sides,
+        );
+        for (let side = 0; side < sides; side += 1) {
+          const a = vertex(ring * sides + side);
+          const b = vertex(ring * sides + ((side + 1) % sides));
+          triangles.push(reverse ? [center, b, a] : [center, a, b]);
+        }
+      };
+      cap(0, true);
+      cap(rings - 1, false);
+    }
   }
   return triangles;
 }
 
-/** Closed conductor loops as a millimetre tube solid. */
-export function windingStl(layout: CoilLayout) {
+/** Continuous winding as millimetre tube triangles, one group per path. */
+export function windingWireTriangles(layout: CoilLayout) {
   const radius = Math.max(layout.wire_radius, 1e-4) * 1000;
-  const triangles: number[][][] = [];
+  const groups: number[][][][] = [];
   for (const wire of layout.wires) {
     if (!fabricableLoop(wire.points)) continue;
-    triangles.push(
-      ...meshTriangles(
-        wire.points.map((point) => point.map((axis) => axis * 1000)),
-        radius,
-        wire.closed,
-      ),
+    const triangles = meshTriangles(
+      wire.points.map((point) => point.map((axis) => axis * 1000)),
+      radius,
+      wire.closed,
     );
+    if (triangles.length) groups.push(triangles);
   }
-  if (!triangles.length) throw new Error("Could not build an STL solid from the winding loops.");
-  return pack(triangles);
+  if (!groups.length) throw new Error("Could not build a CAD solid from the continuous winding.");
+  return groups;
+}
+
+export function windingTriangles(layout: CoilLayout) {
+  return windingWireTriangles(layout).flat();
+}
+
+export function windingStl(layout: CoilLayout) {
+  return pack(windingTriangles(layout));
 }
 
 export function windingStlName(shape: string, axis: string) {
   return `${shape}-${axis}-gradient.stl`;
+}
+
+export function windingStepName(shape: string, axis: string) {
+  return `${shape}-${axis}-gradient.step`;
 }

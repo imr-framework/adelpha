@@ -170,7 +170,14 @@ def _square(x0, y0, size=0.08):
     ])
 
 
-def test_wires_use_closed_contour_groups_not_the_connected_path():
+def _helix(count=24, radius=0.06, pitch=0.01):
+    import numpy as np
+
+    theta = np.linspace(0.0, 4.0 * np.pi, count)
+    return np.vstack([radius * np.cos(theta), radius * np.sin(theta), pitch * np.arange(count)])
+
+
+def test_wires_use_the_connected_path_not_closed_contour_groups():
     from types import SimpleNamespace
 
     import numpy as np
@@ -178,25 +185,31 @@ def test_wires_use_closed_contour_groups_not_the_connected_path():
     coil = _module()
     left = SimpleNamespace(v=_square(-0.1, -0.04))
     right = SimpleNamespace(v=_square(0.02, -0.04))
+    path = _helix()
     part = SimpleNamespace(
         _adelpha_closed_groups=[SimpleNamespace(loops=[left]), SimpleNamespace(loops=[right])],
         groups=[SimpleNamespace(loops=[SimpleNamespace(v=np.array([[9.0, 8.0], [9.0, 8.0], [9.0, 8.0]]))])],
-        wire_path=SimpleNamespace(v=np.array([[7.0, 6.0], [7.0, 6.0], [7.0, 6.0]])),
+        wire_path=SimpleNamespace(v=path),
     )
     wires = coil._wires(part, min_length=0.01)
-    assert [wire["group"] for wire in wires] == [0, 1]
-    assert all(wire["closed"] for wire in wires)
-    assert all(len(wire["points"]) >= 48 for wire in wires)
+    assert len(wires) == 1
+    assert wires[0]["closed"] is False
+    assert len(wires[0]["points"]) == path.shape[1]
+    assert wires[0]["points"][0] == [round(float(path[0, 0]), 6), round(float(path[1, 0]), 6), round(float(path[2, 0]), 6)]
 
 
-def test_wires_colour_by_stream_function_polarity():
+def test_incomplete_interconnection_is_rejected():
     from types import SimpleNamespace
 
     coil = _module()
-    positive = SimpleNamespace(v=_square(0.02, -0.04), potential=4.2)
-    negative = SimpleNamespace(v=_square(-0.1, -0.04), potential=-3.1)
-    part = SimpleNamespace(_adelpha_closed_groups=[SimpleNamespace(loops=[positive, negative])])
-    assert [wire["group"] for wire in coil._wires(part, min_length=0.01)] == [0, 1]
+    left = SimpleNamespace(v=_square(-0.1, -0.04, size=0.2))
+    right = SimpleNamespace(v=_square(0.2, -0.04, size=0.2))
+    part = SimpleNamespace(
+        _adelpha_closed_groups=[SimpleNamespace(loops=[left, right])],
+        wire_path=SimpleNamespace(v=_helix(count=12, radius=0.02, pitch=0.002)),
+    )
+    with pytest.raises(RuntimeError, match="disconnected"):
+        coil._wires(part, min_length=0.01)
 
 
 def test_winding_stl_is_a_binary_solid():
@@ -208,10 +221,18 @@ def test_winding_stl_is_a_binary_solid():
         [0.0, 0.05, 0.0],
     ]
     stl = coil._winding_stl([{"group": 0, "closed": True, "points": square}], 0.002)
-    assert stl[:80].startswith(b"Adelpha gradient winding loops")
+    assert stl[:80].startswith(b"Adelpha gradient winding")
     count = int.from_bytes(stl[80:84], "little")
     assert count > 10
     assert len(stl) == 84 + count * 50
+
+
+def test_open_continuous_path_exports_a_capped_stl():
+    coil = _module()
+    path = [[0.0, 0.0, 0.0], [0.04, 0.0, 0.0], [0.08, 0.01, 0.0], [0.12, 0.01, 0.01]]
+    stl = coil._winding_stl([{"group": 0, "closed": False, "points": path}], 0.002)
+    count = int.from_bytes(stl[80:84], "little")
+    assert count > 20
 
 
 def test_open_planar_contour_is_closed_into_one_loop():

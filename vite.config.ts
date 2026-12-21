@@ -32,6 +32,7 @@ type DevBackend = {
 
 const DEV_BACKENDS: DevBackend[] = [
   { prefix: "/api/magnet", port: 8005, name: "Magnet / Elmer API", hint: "Start the Adelpha magnet service with runtime/python/.venv/bin/python -m uvicorn adelpha_runtime.studio:create_dev_magnet_app --factory --app-dir runtime/python --port 8005" },
+  { prefix: "/api/coil", port: 8006, name: "Gradient coil API", hint: "Start the gradient-coil service with runtime/python/.venv/bin/python -m uvicorn adelpha_runtime.studio:create_dev_coil_app --factory --app-dir runtime/python --port 8006" },
   { prefix: "/api/dtam", port: 8080, name: "Twin API", hint: "cd sidecar/dtam && make twin-api" },
   { prefix: "/api/agents", port: 8001, name: "Agents API", hint: "cd sidecar/dtam && make agents-api" },
   { prefix: "/api/mri", port: 8002, name: "Imaging Console API", hint: "cd sidecar/console && python -m services.api" },
@@ -169,6 +170,27 @@ function ensureTwinApi(): Plugin {
   };
 }
 
+function ensureCoilApi(): Plugin {
+  return {
+    name: "ensure-coil-api",
+    apply: "serve",
+    configureServer(server) {
+      server.httpServer?.once("listening", async () => {
+        if (await probePort(8006)) return;
+        const python = resolve(root, "runtime/python/.venv/bin/python");
+        const windowsPython = resolve(root, "runtime/python/.venv/Scripts/python.exe");
+        const command = existsSync(python) ? python : existsSync(windowsPython) ? windowsPython : "python3";
+        const child = spawn(command, ["-m", "uvicorn", "adelpha_runtime.studio:create_dev_coil_app", "--factory", "--app-dir", "runtime/python", "--host", "127.0.0.1", "--port", "8006"], {
+          cwd: root, env: process.env, stdio: ["ignore", "pipe", "pipe"],
+        });
+        child.stderr?.on("data", (data: Buffer) => server.config.logger.info(`[coil-api] ${String(data).trim()}`));
+        child.on("error", error => server.config.logger.warn(`Could not start gradient coil API: ${error.message}`));
+        server.httpServer?.once("close", () => child.kill());
+      });
+    },
+  };
+}
+
 function ensureMagnetApi(): Plugin {
   return {
     name: "ensure-magnet-api",
@@ -191,7 +213,7 @@ function ensureMagnetApi(): Plugin {
   };
 }
 export default defineConfig({
-  plugins: [react(), mediapipeWasm(), backendProxyGuard(), ensureTwinApi(), ensureMagnetApi()],
+  plugins: [react(), mediapipeWasm(), backendProxyGuard(), ensureTwinApi(), ensureMagnetApi(), ensureCoilApi()],
   define: {
     __ADELPHA_VERSION__: JSON.stringify(pkg.version),
   },
@@ -235,6 +257,11 @@ export default defineConfig({
         target: "http://127.0.0.1:8005",
         changeOrigin: true,
         rewrite: (path) => path.replace(/^\/api\/magnet/, ""),
+      },
+      "/api/coil": {
+        target: "http://127.0.0.1:8006",
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/api\/coil/, ""),
       },
       // Twin HTTP API (make twin-api → :8080)
       "/api/dtam": {

@@ -30,7 +30,7 @@ export function packFaces(faces: number[][]) {
   return data;
 }
 
-/** Preserve each closed contour as one path. */
+/** Preserve each winding path as one continuous polyline. */
 export function splitWirePoints(points: number[][], closed: boolean): { points: number[][]; closed: boolean }[] {
   if (points.length < 2 || points.some((p) => p.length !== 3 || p.some((v) => !Number.isFinite(v)))) return [];
   return [{ points, closed }];

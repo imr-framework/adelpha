@@ -242,7 +242,7 @@ def _contour_groups(part):
 
 
 def _layout(solution) -> dict:
-    """Mesh, stream-function colors, and grouped wires from pyCoilGen's 3D figure."""
+    """Mesh, stream-function colors, and the continuous interconnected winding."""
     import numpy as np
     from matplotlib import colormaps
 
@@ -271,9 +271,13 @@ def _layout(solution) -> dict:
         colors.extend(np.round(painted, 3).tolist())
         for face in part_faces:
             faces.append([int(face[0]) + offset, int(face[1]) + offset, int(face[2]) + offset])
-        wires.extend(_wires(part, min_length=max(_wire_scale(part_vertices.tolist()) * 0.08, 0.004)))
+        wires.extend(_wires(part, min_length=max(_wire_scale(part_vertices.tolist()) * 0.08, 0.004), group=len(wires)))
     if not vertices or not faces:
         raise RuntimeError("pyCoilGen did not return a coil surface.")
+    if not wires:
+        raise RuntimeError(
+            "pyCoilGen did not produce a continuous interconnected winding. Adjust the contour count or former dimensions and retry."
+        )
     return {
         "vertices": vertices,
         "faces": faces,
@@ -450,29 +454,93 @@ def _polarity_groups(groups, require_uv: bool = False) -> list:
     return [SimpleNamespace(loops=loops) for loops in buckets if loops]
 
 
-def _wires(part, min_length: float = 0.004) -> list[dict]:
-    wires: list[dict] = []
-    for group_index, group in enumerate(_polarity_groups(_contour_groups(part))):
+def _polyline_length(points, closed: bool) -> float:
+    import numpy as np
+
+    ring = np.asarray(points, dtype=float)
+    if closed and len(ring) >= 2:
+        ring = np.vstack([ring, ring[0]])
+    if len(ring) < 2:
+        return 0.0
+    return float(np.linalg.norm(np.diff(ring, axis=0), axis=1).sum())
+
+
+def _contour_length(part) -> float:
+    total = 0.0
+    for group in _contour_groups(part):
         for loop in getattr(group, "loops", None) or []:
-            points = _conductor_points(loop, min_length)
+            points = _closed_array(loop)
             if points is None:
                 continue
-            wires.append({"group": int(group_index), "closed": True, "points": points})
-    if wires:
-        return wires
-    raise RuntimeError(
-        "pyCoilGen did not produce finite closed conductor loops. Adjust the contour count or former dimensions and retry."
-    )
+            total += _polyline_length(points, True)
+    return total
 
 
-def _tube_triangles(points, radius: float, sides: int = 10):
+def _continuous_track(part, min_length: float):
+    """Return the interconnected wire path as an open or closed polyline."""
+    import numpy as np
+
+    raw = np.asarray(getattr(getattr(part, "wire_path", None), "v", None), dtype=float)
+    if raw.ndim != 2 or raw.shape[0] != 3 or raw.shape[1] < 8 or not np.isfinite(raw).all():
+        return None
+    kept = [raw[:, 0]]
+    for index in range(1, raw.shape[1]):
+        point = raw[:, index]
+        if float(np.linalg.norm(point - kept[-1])) > 1e-7:
+            kept.append(point)
+    points = np.asarray(kept, dtype=float)
+    if len(points) < 8:
+        return None
+    gap = float(np.linalg.norm(points[0] - points[-1]))
+    closed = gap <= 0.002
+    if closed and gap < 1e-9:
+        points = points[:-1]
+    if len(points) < (8 if not closed else 6):
+        return None
+    extent = float(np.max(np.ptp(points, axis=0)))
+    length = _polyline_length(points, closed)
+    if not math.isfinite(extent) or extent < max(min_length * 0.45, 0.01):
+        return None
+    if not math.isfinite(length) or length < max(min_length, 1e-4):
+        return None
+    return points, closed
+
+
+def _wires(part, min_length: float = 0.004, group: int = 0) -> list[dict]:
+    track = _continuous_track(part, min_length)
+    if track is None:
+        raise RuntimeError(
+            "pyCoilGen did not produce a continuous interconnected winding. Adjust the contour count or former dimensions and retry."
+        )
+    points, closed = track
+    contour = _contour_length(part)
+    path = _polyline_length(points, closed)
+    if contour > 0.0 and path < 0.55 * contour:
+        raise RuntimeError(
+            "pyCoilGen left the contours disconnected. The continuous winding is incomplete; adjust the contour count or former dimensions and retry."
+        )
+    import numpy as np
+
+    return [{"group": int(group), "closed": bool(closed), "points": np.round(points, 6).tolist()}]
+
+
+def _tube_triangles(points, radius: float, sides: int = 10, closed: bool = True):
     import numpy as np
 
     ring = np.asarray(points, dtype=float)
     count = len(ring)
+    if count < (3 if closed else 2):
+        return []
     tangents = np.zeros_like(ring)
     for index in range(count):
-        tangent = ring[(index + 1) % count] - ring[(index - 1) % count]
+        if closed:
+            tangent = ring[(index + 1) % count] - ring[(index - 1) % count]
+        elif index == 0:
+            tangent = ring[1] - ring[0]
+        elif index == count - 1:
+            tangent = ring[-1] - ring[-2]
+        else:
+            tangent = ring[index + 1] - ring[index - 1]
         length = np.linalg.norm(tangent)
         tangents[index] = tangent / length if length > 1e-15 else np.array([1.0, 0.0, 0.0])
     helper = np.array([0.0, 0.0, 1.0]) if abs(tangents[0][2]) < 0.9 else np.array([1.0, 0.0, 0.0])
@@ -491,22 +559,35 @@ def _tube_triangles(points, radius: float, sides: int = 10):
         normal = normal / np.linalg.norm(normal)
         shells.append(ring[index] + radius * (np.cos(angles)[:, None] * normal + np.sin(angles)[:, None] * binormal))
     triangles = []
-    for index, shell in enumerate(shells):
+
+    def add_face(a, b, c):
+        crossed = np.cross(b - a, c - a)
+        length = np.linalg.norm(crossed)
+        face = crossed / length if length > 1e-18 else np.array([0.0, 0.0, 1.0])
+        triangles.append((face, a, b, c))
+
+    last = len(shells) if closed else len(shells) - 1
+    for index in range(last):
+        shell = shells[index]
         nxt = shells[(index + 1) % len(shells)]
         for side in range(sides):
             other = (side + 1) % sides
-            for a, b, c in ((shell[side], shell[other], nxt[side]), (shell[other], nxt[other], nxt[side])):
-                crossed = np.cross(b - a, c - a)
-                length = np.linalg.norm(crossed)
-                face = crossed / length if length > 1e-18 else np.array([0.0, 0.0, 1.0])
-                triangles.append((face, a, b, c))
+            add_face(shell[side], shell[other], nxt[side])
+            add_face(shell[other], nxt[other], nxt[side])
+    if not closed and shells:
+        start = np.mean(shells[0], axis=0)
+        end = np.mean(shells[-1], axis=0)
+        for side in range(sides):
+            other = (side + 1) % sides
+            add_face(start, shells[0][other], shells[0][side])
+            add_face(end, shells[-1][side], shells[-1][other])
     return triangles
 
 
 def _binary_stl(triangles) -> bytes:
     import struct
 
-    payload = bytearray(b"Adelpha gradient winding loops".ljust(80, b"\0"))
+    payload = bytearray(b"Adelpha gradient winding".ljust(80, b"\0"))
     payload.extend(struct.pack("<I", len(triangles)))
     for normal, a, b, c in triangles:
         payload.extend(struct.pack("<12fH", *normal, *a, *b, *c, 0))
@@ -520,9 +601,9 @@ def _winding_stl(wires: list[dict], radius: float) -> bytes:
         points = [[axis * 1000.0 for axis in point] for point in wire["points"]]
         if len(points) < 4:
             continue
-        triangles.extend(_tube_triangles(points, millimetres))
+        triangles.extend(_tube_triangles(points, millimetres, closed=bool(wire.get("closed", True))))
     if not triangles:
-        raise RuntimeError("Could not build an STL solid from the winding loops.")
+        raise RuntimeError("Could not build an STL solid from the continuous winding.")
     return _binary_stl(triangles)
 
 
@@ -552,7 +633,7 @@ CONTOUR_COLOURS = ["#6ea8ff", "#e07070"]
 
 
 def _for_contour_plots(solution):
-    """Restore closed opposite-current groups so PNG figures match the 3D view."""
+    """Restore closed opposite-current groups so PNG figures show the stream-function contours."""
     from copy import copy
 
     plotted = copy(solution)
@@ -564,8 +645,9 @@ def _for_contour_plots(solution):
     return plotted
 
 
-def _figure_png(plot, solution, title: str) -> str:
+def _figure_png(plot, solution, title: str, *, group_colours=None, relax_flat: bool = False, dpi: int = 120) -> str:
     import base64
+    import logging
     from io import BytesIO
 
     import matplotlib.pyplot as plt
@@ -573,12 +655,17 @@ def _figure_png(plot, solution, title: str) -> str:
     figures = Path.cwd() / "figures"
     figures.mkdir(exist_ok=True)
     try:
-        plot([solution], 0, title, save_dir=str(figures), dpi=160, group_colours=CONTOUR_COLOURS)
-        _relax_flat_axes()
+        kwargs = {"save_dir": str(figures), "dpi": dpi}
+        if group_colours is not None:
+            kwargs["group_colours"] = group_colours
+        plot([solution], 0, title, **kwargs)
+        if relax_flat:
+            _relax_flat_axes()
         buffer = BytesIO()
-        plt.gcf().savefig(buffer, format="png", dpi=160, bbox_inches="tight", facecolor="white")
+        plt.gcf().savefig(buffer, format="png", dpi=dpi, bbox_inches="tight", facecolor="white")
         return base64.b64encode(buffer.getvalue()).decode("ascii")
-    except Exception:
+    except Exception as exc:
+        logging.getLogger("adelpha.coil").warning("Could not draw %s: %s", title, exc)
         return ""
     finally:
         plt.close("all")
@@ -610,10 +697,10 @@ def _mean_error(solution) -> float | None:
     values = getattr(errors, "field_error_vals", None)
     if values is None:
         return None
-    # Studio shows closed stream-function contours, not the interconnected path.
-    value = getattr(values, "mean_rel_error_unconnected_contours_vs_target", None)
+    # Studio shows the interconnected manufacturable winding.
+    value = getattr(values, "mean_rel_error_layout_vs_target", None)
     if value is None:
-        value = getattr(values, "mean_rel_error_layout_vs_target", None)
+        value = getattr(values, "mean_rel_error_unconnected_contours_vs_target", None)
     return _finite_metric(value)
 
 
@@ -750,7 +837,7 @@ def _biplanar_profile(request: dict) -> dict:
     """Headless contour synthesis adapted from the local pyCoilGen examples.
 
     The planar example's fabrication/spiral extraction is deliberately not
-    invoked: Studio displays optimized contours, not manufacturing toolpaths.
+    invoked: Studio exports a tube of the interconnected wire path.
     One refinement of a 10 x 10 grid retains the existing 20 x 20 density.
     """
     longitudinal = request["axis"] == "z"
@@ -777,6 +864,7 @@ def simulate(request: dict) -> dict:
 
     from pyCoilGen.plotting.plot_2D_contours_with_sf import plot_2D_contours_with_sf
     from pyCoilGen.plotting.plot_3D_contours_with_sf import plot_3D_contours_with_sf
+    from pyCoilGen.plotting.plot_various_error_metrics import plot_various_error_metrics
     from pyCoilGen.pyCoilGen_release import pyCoilGen
 
     logging.basicConfig(level=logging.ERROR)
@@ -790,14 +878,22 @@ def simulate(request: dict) -> dict:
     layout = _layout(solution)
     plotted = _for_contour_plots(solution)
     title = NAMES[request["axis"]]
-    layout_png = _figure_png(plot_3D_contours_with_sf, plotted, title)
-    surface = _figure_png(plot_2D_contours_with_sf, plotted, title)
+    # Quick-start figures: 3D contours, 2D surface parameterization, and the error summary.
+    layout_png = _figure_png(
+        plot_3D_contours_with_sf, plotted, title, group_colours=CONTOUR_COLOURS, relax_flat=True,
+    )
+    surface = _figure_png(
+        plot_2D_contours_with_sf, plotted, f"{title} 2D", group_colours=CONTOUR_COLOURS,
+    )
+    metrics_png = _figure_png(plot_various_error_metrics, solution, title, dpi=80)
     mean_error = _mean_error(solution)
     achieved = _mean_gradient_mt_m(solution)
     payload = {
         "ok": True,
-        "generator_version": 5,
+        "generator_version": 6,
         "connected_path_count": len(layout["wires"]),
+        "contour_count": _loop_count(solution),
+        "export_ready": True,
         "shape": request["shape"],
         "axis": request["axis"],
         "title": title,
@@ -811,11 +907,12 @@ def simulate(request: dict) -> dict:
         "gradient_mt_m": request["gradient_mt_m"],
         "achieved_mt_m": achieved,
         "mean_field_error": mean_error,
-        "error_definition": "Mean absolute Bz error / peak target Bz (percent), closed conductor loops at contour current" if mean_error is not None else None,
+        "error_definition": "Mean absolute Bz error / peak target Bz (percent), continuous interconnected winding" if mean_error is not None else None,
         "target_region_radius_mm": round(_target_radius(request) * 1000.0, 1),
         "layout": layout,
         "layout_png": layout_png,
         "surface_png": surface,
+        "metrics_png": metrics_png,
         "loop_count": len(layout["wires"]),
         "elapsed_s": round(time.perf_counter() - started, 3),
     }
