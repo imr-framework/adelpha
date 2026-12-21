@@ -33,18 +33,24 @@ plates. Studio retains its width, height, gap, contour-count, gradient-strength,
 and bounded target-radius controls. Lengths convert from mm to metres and
 gradient strength from mT/m to T/m at the worker boundary.
 
-The existing release pipeline produces optimized contours and their field
-diagnostics. Studio snapshots the closed topological groups before
-interconnection, then fairs those polylines into closed conductor loops
-coloured by current polarity. The imaging sphere is centred on the former. After a completed run, Save STL
-builds a millimetre tube solid from the displayed loops. Interconnection still runs for
-the connected-path field, but it is not the displayed or exported winding.
+After a completed run the desk shows the three quick-start figures from
+pyCoilGen: the 3D stream function and contours, the 2D surface
+parameterization, and `plot_various_error_metrics`. The interactive winding
+view stays the primary 3D scene.
+
+The existing release pipeline produces optimized contours, interconnects them
+into one continuous wire path per former, and evaluates the connected-path
+field. Studio snapshots the closed topological groups before interconnection
+so the 3D contour and surface figures still show the stream-function loops.
+The interactive 3D view and CAD export use the interconnected `wire_path`.
+The imaging sphere is centred on the former. After a completed run, Export STL
+and Export STEP build a millimetre tube solid of that continuous winding.
 Planar and circular plates use one mesh refinement, target-region resolution 10,
 and `min_loop_significance` 5.
 
 It does not run the planar example's spacing-constrained spiral
-extraction, Magpylib evaluation, inductance calculation, or fabrication export.
-That planar entry point also requires PyVista and opens interactive previews.
-Its radial target-weight assignment is not copied: the installed optimizer
-does not consume those weights. The result remains a spatial winding preview,
-not a time-domain gradient waveform or a fabrication-ready conductor path.
+extraction, Magpylib evaluation, inductance calculation, or PyVista interactive
+preview. That planar entry point also requires PyVista and opens interactive
+previews. Its radial target-weight assignment is not copied: the installed
+optimizer does not consume those weights. The exported solid is a printable
+tube of the interconnected path, not a time-domain gradient waveform.

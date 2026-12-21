@@ -33,7 +33,7 @@ describe("GradientCoilStudio", () => {
   it("runs a Y gradient and shows pyCoilGen's layout", async () => {
     simulateCoil.mockResolvedValue({
       ok: true,
-      generator_version: 5,
+      generator_version: 6,
       shape: "cylinder",
       axis: "y",
       title: "Y gradient",
@@ -63,6 +63,7 @@ describe("GradientCoilStudio", () => {
       },
       layout_png: "layout-figure",
       surface_png: "surface",
+      metrics_png: "metrics-figure",
       loop_count: 1,
       elapsed_s: 0.4,
     });
@@ -77,9 +78,13 @@ describe("GradientCoilStudio", () => {
     );
     expect(await screen.findByRole("region", { name: "Y gradient layout" })).toBeInTheDocument();
     expect(screen.getByText(/Drag to rotate/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "3D contours" }));
+    expect(screen.getByRole("img", { name: "Y gradient 3D contours" })).toHaveAttribute("src", "data:image/png;base64,layout-figure");
+    expect(screen.getByText(/Stream function on the former/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Surface layout" }));
     expect(screen.getByRole("img", { name: "Y gradient surface" })).toHaveAttribute("src", "data:image/png;base64,surface");
     await userEvent.click(screen.getByRole("button", { name: "Field quality" }));
+    expect(screen.getByRole("img", { name: "Y gradient error metrics" })).toHaveAttribute("src", "data:image/png;base64,metrics-figure");
     expect(screen.getByText("Mean relative error, layout versus target")).toBeInTheDocument();
     expect(screen.getByText(/Spherical target · radius 61.6 mm/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "3D windings" }));
@@ -94,7 +99,7 @@ describe("GradientCoilStudio", () => {
   it("switches the former to a planar plate", async () => {
     simulateCoil.mockResolvedValue({
       ok: true,
-      generator_version: 5,
+      generator_version: 6,
       shape: "planar",
       axis: "y",
       title: "Y gradient",
@@ -159,7 +164,7 @@ describe("GradientCoilStudio", () => {
   it("marks the completed result stale after the draft changes", async () => {
     simulateCoil.mockResolvedValue({
       ok: true,
-      generator_version: 5,
+      generator_version: 6,
       axis: "y",
       title: "Y gradient",
       summary: "cylinder",
@@ -194,7 +199,7 @@ describe("GradientCoilStudio", () => {
   it("collapses the run results overlay to a compact strip", async () => {
     simulateCoil.mockResolvedValue({
       ok: true,
-      generator_version: 5,
+      generator_version: 6,
       shape: "cylinder",
       axis: "y",
       title: "Y gradient",
@@ -225,16 +230,17 @@ describe("GradientCoilStudio", () => {
     expect(screen.getByText(/Review the reported 1.2% mean error/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Hide results" }));
     expect(screen.queryByText(/Review the reported 1.2% mean error/)).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Show results" })).toHaveTextContent("1 loops");
+    expect(screen.getByRole("button", { name: "Show results" })).toHaveTextContent("1 path");
     await userEvent.click(screen.getByRole("button", { name: "Show results" }));
     expect(screen.getByText(/Review the reported 1.2% mean error/)).toBeInTheDocument();
   });
 
-  it("saves the winding STL after a completed design", async () => {
+  it("exports STL or STEP after the continuous winding is ready", async () => {
     saveBlob.mockResolvedValue("/tmp/cylinder-y-gradient.stl");
     simulateCoil.mockResolvedValue({
       ok: true,
-      generator_version: 5,
+      generator_version: 6,
+      export_ready: true,
       shape: "cylinder",
       axis: "y",
       title: "Y gradient",
@@ -249,7 +255,7 @@ describe("GradientCoilStudio", () => {
         vertices: [[0, 0, 0], [0.1, 0, 0], [0, 0.1, 0]],
         faces: [[0, 1, 2]],
         colors: [[0, 0, 0], [0, 0, 0], [0, 0, 0]],
-        wires: [{ group: 0, closed: true, points: [[0, 0, 0], [0.1, 0, 0], [0.1, 0.1, 0], [0, 0.1, 0]] }],
+        wires: [{ group: 0, closed: false, points: [[0, 0, 0], [0.04, 0, 0], [0.08, 0.02, 0], [0.12, 0.02, 0.01]] }],
         wire_radius: 0.002,
         stream_min: -1,
         stream_max: 1,
@@ -260,10 +266,13 @@ describe("GradientCoilStudio", () => {
       elapsed_s: 0.4,
     });
     render(<GradientCoilStudio projectName="Gradient coil stack" />);
-    expect(screen.getByRole("button", { name: "Save STL" })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "Export STL" })).not.toBeInTheDocument();
+    expect(screen.getByText(/STL and STEP export appear when the continuous winding is ready/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Run design" }));
     await screen.findByRole("region", { name: "Y gradient layout" });
-    await userEvent.click(screen.getByRole("button", { name: "Save STL" }));
+    await userEvent.click(screen.getByRole("button", { name: "Export STL" }));
     expect(saveBlob).toHaveBeenCalledWith("cylinder-y-gradient.stl", expect.any(Blob));
+    await userEvent.click(screen.getByRole("button", { name: "Export STEP" }));
+    expect(saveBlob).toHaveBeenCalledWith("cylinder-y-gradient.step", expect.any(Blob));
   });
 });

@@ -3,7 +3,8 @@ import { ArrowRight, ChevronDown, ChevronRight, Download, Play, RotateCcw } from
 import { lazy, Suspense, useState } from "react";
 import { saveBlob } from "../../desktop/saveFile";
 import { simulateCoil, type CoilRequest, type CoilSimulation } from "../mri/api";
-import { windingStl, windingStlName } from "./coilStl";
+import { windingStep } from "./coilStep";
+import { windingStepName, windingStl, windingStlName } from "./coilStl";
 import {
   formatFixed,
   Metric,
@@ -30,7 +31,7 @@ const AXES = [
 
 type ShapeId = (typeof SHAPES)[number]["id"];
 type AxisId = (typeof AXES)[number]["id"];
-type CoilView = "3d" | "layout" | "quality";
+type CoilView = "3d" | "contours" | "layout" | "quality";
 
 type Draft = {
   radius_mm: number;
@@ -117,7 +118,7 @@ export function GradientCoilStudio({
   const [resetNonce, setResetNonce] = useState(0);
   const [resultsOpen, setResultsOpen] = useProjectState("gradient.resultsOpen", true);
   const [locallyRunning, setRunning] = useState(false);
-  const [savingStl, setSavingStl] = useState(false);
+  const [savingCad, setSavingCad] = useState<"stl" | "step" | "">("");
   const running = useProjectBusy() || locallyRunning;
   const [error, setError] = useProjectState("gradient.error", "");
 
@@ -133,11 +134,12 @@ export function GradientCoilStudio({
     gradient_mt_m: draft.gradient_mt_m,
   };
   const currentKey = requestKey(shape, axis, draft);
-  const legacy = Boolean(result && result.generator_version !== 5);
+  const legacy = Boolean(result && result.generator_version !== 6);
   const stale = legacy || Boolean(result && resultKey && resultKey !== currentKey);
   const coil = AXES.find((item) => item.id === (result?.axis ?? axis)) ?? AXES[1];
   const former = SHAPES.find((item) => item.id === (result?.shape ?? shape)) ?? SHAPES[0];
   const reportedError = result ? errorPercent(result.mean_field_error) : null;
+  const exportReady = Boolean(result?.layout?.wires?.length) && !stale && !legacy && !running;
 
   function patch(next: Partial<Draft>) {
     setDraft((current) => ({ ...current, ...next }));
@@ -164,20 +166,22 @@ export function GradientCoilStudio({
     }
   }
 
-  async function saveStl() {
-    if (!result?.layout?.wires?.length) return;
-    setSavingStl(true);
+  async function saveCad(format: "stl" | "step") {
+    if (!exportReady || !result?.layout?.wires?.length) return;
+    setSavingCad(format);
     setError("");
     try {
       const saved = await saveBlob(
-        windingStlName(result.shape, result.axis),
-        new Blob([windingStl(result.layout)], { type: "model/stl" }),
+        format === "step" ? windingStepName(result.shape, result.axis) : windingStlName(result.shape, result.axis),
+        format === "step"
+          ? new Blob([windingStep(result.layout)], { type: "model/step" })
+          : new Blob([windingStl(result.layout)], { type: "model/stl" }),
       );
       if (saved == null) return;
     } catch (err) {
-      setError(err instanceof Error ? err.message : "The winding STL could not be saved.");
+      setError(err instanceof Error ? err.message : `The winding ${format.toUpperCase()} could not be saved.`);
     } finally {
-      setSavingStl(false);
+      setSavingCad("");
     }
   }
 
@@ -194,6 +198,11 @@ export function GradientCoilStudio({
             {view === "quality" ? (
               <section className="ws-quality">
                 <h2>Understand the result.</h2>
+                {result?.metrics_png ? (
+                  <figure className="ws-plot">
+                    <img src={`data:image/png;base64,${result.metrics_png}`} alt={`${result.title} error metrics`} />
+                  </figure>
+                ) : null}
                 {result ? (
                   <>
                     <p>Values reported by the connected solver for this completed run.</p>
@@ -231,8 +240,16 @@ export function GradientCoilStudio({
                   <p>Run a design to compare the target and achieved field over the solver’s evaluation region.</p>
                 )}
               </section>
+            ) : view === "contours" ? (
+              result?.layout_png ? (
+                <figure className="ws-surface">
+                  <img src={`data:image/png;base64,${result.layout_png}`} alt={`${result.title} 3D contours`} />
+                </figure>
+              ) : (
+                <p className="ws-empty">{running ? "Simulating the winding…" : "3D contours appear after a completed run."}</p>
+              )
             ) : view === "layout" ? (
-              result ? (
+              result?.surface_png ? (
                 <figure className="ws-surface">
                   <img src={`data:image/png;base64,${result.surface_png}`} alt={`${result.title} surface`} />
                 </figure>
@@ -259,6 +276,7 @@ export function GradientCoilStudio({
               value={view}
               options={[
                 { id: "3d", label: "3D windings" },
+                { id: "contours", label: "3D contours" },
                 { id: "layout", label: "Surface layout" },
                 { id: "quality", label: "Field quality" },
               ]}
@@ -284,20 +302,36 @@ export function GradientCoilStudio({
           <div className={`ws-overlay-bottom${resultsOpen ? "" : " is-collapsed"}`}>
             {view === "3d" ? (
               <div className="ws-caption">
-                <span>{result ? "Drag to rotate · closed conductor loops" : "Former and windings appear after a completed run"}</span>
+                <span>{result ? "Drag to rotate · continuous interconnected winding" : "Former and windings appear after a completed run"}</span>
                 <span>
-                  Current groups <span style={{ color: "#6ea8ff" }}>━</span> <span style={{ color: "#e07070" }}>━</span> · former in translucent grey
+                  Continuous path <span style={{ color: "#6ea8ff" }}>━</span>
+                  {result?.shape === "biplanar" ? (
+                    <>
+                      {" "}
+                      · second plate <span style={{ color: "#e07070" }}>━</span>
+                    </>
+                  ) : null}{" "}
+                  · former in translucent grey
                 </span>
               </div>
             ) : null}
-            {view === "layout" && result ? (
+            {view === "contours" && result?.layout_png ? (
               <div className="ws-caption">
+                <span>Stream function on the former · contour groups</span>
                 <span>
-                  {result.shape === "cylinder"
-                    ? "Unwrapped support · solver surface parameterization"
-                    : "Face-on support · solver surface parameterization"}
+                  Current groups <span style={{ color: "#6ea8ff" }}>━</span> <span style={{ color: "#e07070" }}>━</span>
                 </span>
-                <span>Closed winding loops · millimetre STL after a completed run</span>
+              </div>
+            ) : null}
+            {view === "layout" && result?.surface_png ? (
+              <div className="ws-caption">
+                <span>Surface coordinates · stream function and contour groups</span>
+                <span>Stream-function contours · continuous winding after interconnection</span>
+              </div>
+            ) : null}
+            {view === "quality" && result?.metrics_png ? (
+              <div className="ws-caption">
+                <span>Target field, stream function, layout, and relative error</span>
               </div>
             ) : null}
             <button
@@ -311,7 +345,7 @@ export function GradientCoilStudio({
               {resultsOpen ? null : (
                 <span className="ws-overlay-compact">
                   <span>
-                    {result ? result.loop_count : "—"} loops
+                    {result ? result.loop_count : "—"} {result?.loop_count === 1 ? "path" : "paths"}
                     <span className="ws-overlay-sep" aria-hidden="true">
                       ·
                     </span>
@@ -341,7 +375,7 @@ export function GradientCoilStudio({
                   </div>
                 ) : null}
                 <div className="ws-metrics">
-                  <Metric label="Generated loops" value={result ? result.loop_count : "—"} />
+                  <Metric label="Continuous paths" value={result ? result.loop_count : "—"} />
                   <div className="ws-metric">
                     <div className="ws-metric-label">Efficiency</div>
                     <div className="ws-metric-value">{!legacy && result?.achieved_mt_m != null ? result.achieved_mt_m : "—"}</div>
@@ -357,7 +391,7 @@ export function GradientCoilStudio({
                 <div className="ws-metric-note">
                   {result
                     ? legacy
-                      ? "Legacy winding preview · rerun to generate closed conductor loops"
+                      ? "Legacy winding preview · rerun to generate the continuous winding"
                       : stale
                       ? "Previous result · does not evaluate the current draft"
                       : `${result.shape}, ${result.axis.toUpperCase()}, target ${result.gradient_mt_m} mT/m, ${result.levels} levels`
@@ -484,7 +518,13 @@ export function GradientCoilStudio({
               <div className="ws-muted ws-small" style={{ marginTop: 8 }}>
                 Engine · pyCoilGen
                 <br />
-                Contour levels and generated loop count are shown separately.
+                Contour levels discretize the stream function. The 3D view and CAD export use the interconnected continuous winding.
+                {result?.contour_count != null ? (
+                  <>
+                    <br />
+                    Contour loops before interconnection · {result.contour_count}
+                  </>
+                ) : null}
               </div>
             </details>
           </section>
@@ -501,14 +541,18 @@ export function GradientCoilStudio({
             <button type="button" className="ws-primary" onClick={() => void run()} disabled={running}>
               <Play aria-hidden="true" /> {running ? "Designing…" : "Run design"}
             </button>
-            <button
-              type="button"
-              className="ws-quiet"
-              onClick={() => void saveStl()}
-              disabled={running || savingStl || stale || !(result?.layout?.wires?.length)}
-            >
-              <Download aria-hidden="true" /> {savingStl ? "Saving…" : "Save STL"}
-            </button>
+            {exportReady ? (
+              <div className="ws-export-actions">
+                <button type="button" className="ws-quiet" onClick={() => void saveCad("stl")} disabled={Boolean(savingCad)}>
+                  <Download aria-hidden="true" /> {savingCad === "stl" ? "Saving…" : "Export STL"}
+                </button>
+                <button type="button" className="ws-quiet" onClick={() => void saveCad("step")} disabled={Boolean(savingCad)}>
+                  <Download aria-hidden="true" /> {savingCad === "step" ? "Saving…" : "Export STEP"}
+                </button>
+              </div>
+            ) : (
+              <div className="ws-muted ws-small">STL and STEP export appear when the continuous winding is ready.</div>
+            )}
             {stale && <div className="ws-stale" role="status">Setup changed · run to evaluate</div>}
           </div>
         </aside>

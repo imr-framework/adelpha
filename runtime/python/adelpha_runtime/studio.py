@@ -107,6 +107,12 @@ def create_dev_magnet_app() -> FastAPI:
     return create_magnet_app(resolve_paths())
 
 
+def create_dev_coil_app() -> FastAPI:
+    """Standalone service used by Vite's /api/coil proxy."""
+    from adelpha_runtime.paths import resolve_paths
+    return create_coil_app(resolve_paths())
+
+
 def create_coil_app(paths: RuntimePaths) -> FastAPI:
     sim = _load("adelpha_coil_sim", _feature_sim(paths, "coil"))
     return _studio_app("coil", [("/simulate", sim.run_coil)])
