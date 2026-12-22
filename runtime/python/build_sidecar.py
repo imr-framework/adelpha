@@ -92,6 +92,17 @@ def resolve_freeze_python() -> Path:
     return python
 
 
+def install_linux_cpu_torch(python: Path) -> None:
+    """Keep the Linux freeze on CPU wheels. Default PyPI torch pulls CUDA."""
+    if platform.system() != "Linux":
+        return
+    print("installing CPU torch for the Linux sidecar", flush=True)
+    pip_install(
+        python,
+        ["torch", "--index-url", "https://download.pytorch.org/whl/cpu"],
+    )
+
+
 def pip_install(python: Path, args: list[str]) -> None:
     if _has_pip(python):
         subprocess.check_call([str(python), "-m", "pip", "install", *args])
@@ -125,6 +136,7 @@ def main() -> int:
 
     if not args.skip_install:
         runtime_root = Path(__file__).parent
+        install_linux_cpu_torch(python)
         pip_install(python, ["-e", f"{runtime_root}[build]"])
         dtam_root = dtam_src.parent if dtam_src.name == "src" else dtam_src
         if (dtam_root / "pyproject.toml").is_file():
@@ -147,6 +159,7 @@ def main() -> int:
                 "gradient-coil runs need that package in the sidecar.",
                 file=sys.stderr,
             )
+        install_linux_cpu_torch(python)
 
     DIST.mkdir(parents=True, exist_ok=True)
     subprocess.check_call(
