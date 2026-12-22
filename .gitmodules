@@ -1,0 +1,4 @@
+[submodule "external/LFsim"]
+	path = external/LFsim
+	url = https://github.com/imr-framework/LFsim.git
+	branch = main

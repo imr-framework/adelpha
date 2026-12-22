@@ -252,3 +252,8 @@
 .ds-batch-tile { display:flex; flex-direction:column; min-width:0; min-height:0; }
 .ds-batch-tile > .ds-comparison-tile { flex:1; }
 .ds-batch-tile > small { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+
+.ds-review-grid.ds-review-triple {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: minmax(0, 1fr);
+}
