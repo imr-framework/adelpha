@@ -75,12 +75,23 @@ export const APPLICATIONS: readonly {
   },
 ];
 
+export type StudioTutorialAction =
+  | {
+      kind: "settings";
+      label: string;
+      modelTab: "general" | "components" | "files";
+    }
+  | { kind: "examples"; label: string }
+  | { kind: "projects"; label: string };
+
 export type StudioTutorial = {
   id: string;
   title: string;
   duration: string;
   summary: string;
   preview?: string;
+  steps: readonly string[];
+  action?: StudioTutorialAction;
 };
 
 export type StudioPlugin = {
@@ -100,40 +111,76 @@ export const TUTORIALS: readonly StudioTutorial[] = [
   {
     id: "halbach-dt",
     title: "Make a Halbach digital twin",
-    duration: "5 min",
-    summary: "Import a Halbach GLB in Settings → 3D Model, or choose a bundled 48 / 47 / 64 mT magnet for the twin viewport.",
+    duration: "3 min",
+    summary: "Choose a bundled Halbach magnet, or import a GLB, for the twin viewport.",
     preview: "/project_previews/make_halbach_dt.png",
+    steps: [
+      "Open Settings → 3D Model → General.",
+      "Select 48 mT, 47 mT, or 64 mT Halbach, or import a .glb on Files.",
+      "Switch to Digital Twin and confirm the viewport shows that magnet.",
+    ],
+    action: { kind: "settings", label: "Open 3D Model", modelTab: "general" },
   },
   {
     id: "delta-dt",
     title: "Set the Delta digital twin",
-    duration: "3 min",
-    summary: "Choose the bundled Delta v2 assembly in Settings → 3D Model so the twin and console show that magnet.",
+    duration: "2 min",
+    summary: "Select the bundled Delta v2 assembly for the twin and console.",
     preview: "/project_previews/set_delta_dt.png",
+    steps: [
+      "Open Settings → 3D Model → General.",
+      "Choose Delta v2.",
+      "Confirm Digital Twin and Imaging Console show that assembly.",
+    ],
+    action: { kind: "settings", label: "Open 3D Model", modelTab: "general" },
   },
   {
     id: "tour",
     title: "Navigate the studio",
     duration: "2 min",
     summary: "Orbit, pan, and frame an assembly without losing the part you care about.",
+    steps: [
+      "Open an assembly, such as Examples → Delta 0.2 T.",
+      "Drag to orbit, Shift-drag to pan, and scroll to zoom.",
+      "Use Front, Right, Top, Iso, or Fit (F). Press E to inspect a part.",
+    ],
+    action: { kind: "examples", label: "Open Examples" },
   },
   {
     id: "assemble",
     title: "Place a component",
-    duration: "4 min",
-    summary: "Add a part to the floor and keep the simulation set to only what you need.",
+    duration: "3 min",
+    summary: "Add only the parts you need to the simulation set.",
+    steps: [
+      "Open an assembly project.",
+      "Inspect a part, or open Settings → 3D Model → Components.",
+      "Choose Add to simulation. The viewport shows only included parts.",
+    ],
+    action: { kind: "settings", label: "Open Components", modelTab: "components" },
   },
   {
     id: "materials",
     title: "Assign materials",
-    duration: "3 min",
-    summary: "Give a surface a metal, composite, or coating and read it back from the inspector.",
+    duration: "2 min",
+    summary: "Assign an MRI class and grade, then read it back from the inspector.",
+    steps: [
+      "Inspect a part, or open Settings → 3D Model → Components.",
+      "Choose a class and grade, then Assign.",
+      "Confirm the inspector shows the assignment.",
+    ],
+    action: { kind: "settings", label: "Open Components", modelTab: "components" },
   },
   {
     id: "field",
     title: "Inspect a field study",
-    duration: "5 min",
-    summary: "Open a result, compare the bore, and see where the map leaves specification.",
+    duration: "4 min",
+    summary: "Run a bore field study and compare the map before and after shimming.",
+    steps: [
+      "Create a Hardware → Passive shimming project.",
+      "Load a field map, or run with the synthetic bore field.",
+      "Switch 3D and Slice, then compare ppm before and after.",
+    ],
+    action: { kind: "projects", label: "Go to Projects" },
   },
 ];
 
@@ -658,13 +705,8 @@ export function projectPreviewSrc(project: StudioProject): string {
 
 export function tutorialPreviewSrc(tutorial: StudioTutorial): string {
   if (tutorial.preview) return tutorial.preview;
-  if (tutorial.id === "field") return PROJECT_TYPE_PREVIEWS.acquisition;
   if (tutorial.id === "assemble") return PROJECT_TYPE_PREVIEWS.rf;
   return PROJECT_TYPE_PREVIEWS.magnet;
-}
-
-export function tutorialOpensModelSettings(tutorial: StudioTutorial): boolean {
-  return tutorial.id === "halbach-dt" || tutorial.id === "delta-dt";
 }
 
 export function previewKind(

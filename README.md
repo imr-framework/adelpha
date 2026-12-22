@@ -25,7 +25,7 @@
 </div>
 
 > [!NOTE]
-> Packaging and signing: [`docs/packaging/index.md`](docs/packaging/index.md). DTAM is MIT; the imaging console in the sidecar is GPL-3.
+> Packaging and signing: [`docs/packaging/index.md`](docs/packaging/index.md). DTAM is MIT; the imaging console in the sidecar is GPL-3. Desktop license: [`LICENSE.txt`](LICENSE.txt).
 
 ## Clone
 
@@ -80,7 +80,7 @@ make test-runtime
 
 ## User data
 
-Written next to other apps, never into the `.app`: MRI data under `<app-data>/mri4all`, logs in `<app-log>/supervisor.log`, optional Agents key in `<app-config>/google_api_key`. Imported CAD stays in this machine’s IndexedDB.
+Written next to other apps, never into the `.app`: MRI data under `<app-data>/mri4all`, logs in `<app-log>/supervisor.log`, optional Agents key in `<app-config>/google_api_key`. Imported CAD and Engineering Studio projects stay in this machine’s IndexedDB.
 
 ## Documentation
 
@@ -91,19 +91,26 @@ Published site: [imr-framework.github.io/adelpha](https://imr-framework.github.i
 | Getting started | [`docs/start/index.md`](docs/start/index.md) |
 | About and maintainers | [`docs/about/index.md`](docs/about/index.md) |
 | Architecture | [`docs/guide/architecture.md`](docs/guide/architecture.md) |
+| Workspaces and Engineering Studio | [`docs/guide/workspaces.md`](docs/guide/workspaces.md) |
+| FEM simulation | [`docs/guide/fem.md`](docs/guide/fem.md) |
 | Settings, CAD, camera, updates | [`docs/guide/settings.md`](docs/guide/settings.md) |
 | Imaging Console / Red Pitaya | [`docs/guide/imaging-console.md`](docs/guide/imaging-console.md) |
+| Python package | [`docs/guide/python.md`](docs/guide/python.md) |
 | MaRCoS integration | [`docs/about/marcos.md`](docs/about/marcos.md) |
 | MRI4ALL attribution | [`docs/about/mri4all.md`](docs/about/mri4all.md) |
 | Citation and licensing | [`docs/about/citation.md`](docs/about/citation.md) |
 | Intended use | [`docs/about/intended-use.md`](docs/about/intended-use.md) |
 | Desktop packaging | [`docs/packaging/index.md`](docs/packaging/index.md) |
 
-Maintainers: Adelpha contributors and the Accessible Magnetic Resonance Laboratory (AMRL). Cite via [`CITATION.cff`](CITATION.cff).
+Maintainers: Adelpha contributors and the Accessible Magnetic Resonance Laboratory (AMRL). Cite via [`CITATION.cff`](CITATION.cff). Version 0.5.7: [GitHub release](https://github.com/imr-framework/adelpha/releases/tag/v0.5.7). Support: `sairam.geethanath@jhu.edu`.
 
 ```bash
 uv sync --group docs && make docs-serve
 ```
+
+## License
+
+The desktop application and most of this repository are MIT-licensed. See [`LICENSE.txt`](LICENSE.txt). The imaging console in `sidecar/console/` is GNU GPL v3.
 
 ## Troubleshooting
 

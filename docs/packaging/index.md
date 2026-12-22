@@ -24,7 +24,9 @@ Python supervisor  (one executable)
     ├── twin     /api/dtam/*     (always)
     ├── console  /api/mri/*      (always)
     ├── coil     /api/coil/*     (always; Engineering Studio)
+    ├── rf       /api/rf/*       (always; Engineering Studio)
     ├── shim     /api/shim/*     (always; Engineering Studio)
+    ├── magnet   /api/magnet/*   (always; Halbach design and FEM)
     └── agents   /api/agents/*   (lazy; needs user API key)
 ```
 
@@ -58,9 +60,9 @@ is copied from `node_modules` into `public/mediapipe/wasm` at Vite start (gitign
 and shipped in `dist/`. macOS hardened runtime includes the **camera** and
 **network.client** entitlements. See [Signing](signing.md).
 
-Vite-only `npm run dev` still proxies `/api/*` to the classic fixed ports
-for browser work. Electron scripts remain for comparison until parity is
-signed off.
+Vite-only `npm run dev` proxies Twin, Agents, MRI, magnet, and coil to
+fixed ports for browser work. It does not proxy `/api/rf` or `/api/shim`.
+Electron scripts remain for comparison until parity is signed off.
 
 ## Decisions from the repository audit
 
@@ -71,7 +73,7 @@ signed off.
 | Imaging console | `python -m services.api` on :8002 | Mount at `/api/mri` |
 | Electron | Loopback static server + `/api/*` proxy + `node-pty` | Tauri webview + supervisor gateway + Rust PTY |
 | Numpy | DTAM wants numpy 2; MRI4ALL pins numpy 1.25 + numba | One sidecar uses numpy 2; console HTTP façade does not import numba at boot. pyCoilGen is frozen `--no-deps` onto that stack. |
-| Torch / PINN | Optional extra | Not in the default sidecar |
+| Torch / PINN | Torch is collected so MRZero can run. PINN / ONNX extras stay optional. | Default sidecar includes Torch for acquisition; PINN artifacts remain optional |
 | PyQt5 / `run_ui.py` | Legacy Qt UI | Not bundled |
 | FPGA / `marcos_extras` bitstreams | Red Pitaya deployment | Excluded from the desktop sidecar |
 | `marcos_server` C++ | Scanner/server runtime | Excluded |
@@ -89,6 +91,7 @@ signed off.
 | `console` | yes | always | `GET /api/mri/health` |
 | `magnet` | no | always | `GET /api/magnet/health` |
 | `coil` | no | always | `GET /api/coil/health` |
+| `rf` | no | always | `GET /api/rf/health` |
 | `shim` | no | always | `GET /api/shim/health` |
 | `agents` | no | lazy | `GET /api/agents/list-apps` |
 
@@ -123,10 +126,10 @@ copy `.mri4all` into the new data directory if you need those studies.
 
 ## What this machine can verify
 
-This checkout is **macOS**. The Python supervisor, unit tests, and a local
-Tauri debug run can be smoke-tested here. Windows NSIS and Linux deb/AppImage
-are configured and built in CI on native runners. Those artifacts are not
-claimed to work until that CI job has produced and smoke-tested them.
+CI builds macOS, Windows, and Linux installers on native runners. A local
+checkout can smoke-test the Python supervisor, unit tests, and a Tauri debug
+run on the host OS. Public v0.5.7 downloads currently ship macOS and Windows
+installers; Linux remains unpublished on the download page.
 
 Do not cross-compile the Python sidecar.
 
@@ -140,7 +143,7 @@ Do not cross-compile the Python sidecar.
 
 ## Licensing (read before distributing)
 
-- Adelpha GUI: MIT (`LICENSE`)
+- Adelpha GUI: MIT (`LICENSE.txt`)
 - Imaging console (`sidecar/console/`): GPL-3. Bundling it in the sidecar makes the
   **distributed Python runtime** a GPL-3 work. Ship corresponding source.
 - DTAM (`sidecar/dtam/LICENSE`): MIT

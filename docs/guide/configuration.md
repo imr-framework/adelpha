@@ -12,7 +12,7 @@ Day-to-day controls live in **[Settings](settings.md)**. This page is the develo
 
 The packaged app (and `make tauri-dev`) starts a Python supervisor on `127.0.0.1` with an **ephemeral port**. The window receives a base URL and a session token. You do not set Twin/MRI ports by hand.
 
-`npm run dev` still uses Vite proxies to `:8080`, `:8001`, and `:8002`.
+`npm run dev` still uses Vite proxies to Twin `:8080`, Agents `:8001`, MRI `:8002`, magnet `:8005`, and coil `:8006`. Vite does not proxy `/api/rf` or `/api/shim`.
 
 The Google API key belongs in **Settings → AI & Agents**, which writes `<app-config>/google_api_key`. Do not put keys in the installer.
 
@@ -35,7 +35,7 @@ Imported CAD no longer needs `VITE_MAGNET_CAD_URL`. Use **Settings → 3D Model 
 
 ### Proxies (`npm run dev`)
 
-`/api/dtam` → `:8080`, `/api/agents` → `:8001`, `/api/mri` → `:8002` (WebSocket included). Vite is pinned to **5173** so Tauri can find it. Avoid port 3000 on lab machines that already run Grafana.
+`/api/dtam` → `:8080`, `/api/agents` → `:8001`, `/api/mri` → `:8002` (WebSocket included), `/api/magnet` → `:8005`, `/api/coil` → `:8006`. Vite is pinned to **5173** so Tauri can find it. Avoid port 3000 on lab machines that already run Grafana.
 
 If you set an absolute `VITE_DTAM_API_URL` (no proxy), add the Vite origin to DTAM `DTAM_CORS_ORIGINS`.
 

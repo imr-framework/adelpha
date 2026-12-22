@@ -57,14 +57,14 @@ If a file is too heavy or damaged, Adelpha falls back to the bundled Halbach ins
 
 | Control | Meaning |
 | --- | --- |
-| **Scanner profile** | Simulated scanner, or the 48 mT Halbach profile |
+| **Scanner profile** | Simulated scanner, 48 mT Halbach, or a custom system from **Define new system** |
 | **Environment** | Development vs other bundled environments |
 | **Open config folder** | Reveals user DTAM YAML (preferred over the copy inside the app) |
-| **Restart** | Restarts the Python runtime after you save |
+| **Restart runtime** | Restarts the Python runtime for recovery |
 
-Twin and Imaging Console start automatically. Agents start after you save a Google API key.
+Scanner and environment changes update the Twin session without restarting Imaging Console or Agents. Twin and Imaging Console start automatically. Agents start after you save a Google API key.
 
-To stream sensors from a Raspberry Pi or Arduino bridge, select a hardware scanner profile here, then follow [Device link](devices.md). Simulation ignores those publications.
+To stream sensors from a Raspberry Pi or Arduino bridge, select a hardware scanner profile here, then follow [Device link](devices.md). Simulation ignores those publications. Restart after changing `devices.json`.
 
 ## Devices
 

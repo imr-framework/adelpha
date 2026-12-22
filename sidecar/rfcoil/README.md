@@ -1,7 +1,9 @@
 # RF coil design
 
 Engineering Studio wraps the VUIIS low-field solenoid optimizer in
-`RFcoilbuilder/`. PuLP with CBC stays in `RFcoilbuilder/.venv`.
+`RFcoilbuilder/`. PuLP with CBC stays in `RFcoilbuilder/.venv`. That
+environment is gitignored. Restart Adelpha after creating it so the
+supervisor mounts `/api/rf`.
 
 The worker places integer turns in uniformly spaced grooves to match a uniform
 on-axis B1 target. The ILP is the VUIIS formulation; SciPy HiGHS solves it when

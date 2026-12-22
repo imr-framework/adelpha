@@ -114,6 +114,7 @@ include = [
     "/sidecar/simulation/fem",
     "/sidecar/simulation/__init__.py",
     "/LICENSE",
+    "/LICENSE.txt",
 ]
 
 [tool.pytest.ini_options]

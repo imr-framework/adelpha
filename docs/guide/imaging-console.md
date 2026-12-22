@@ -24,7 +24,7 @@ Vite proxies `/api/mri` → `http://127.0.0.1:8002`.
 
 Restarting the API **clears the in-memory exam**. Register the patient again.
 
-Engineering Studio → Acquisition can send a sequence into this workspace. **Use parameters** on the MRZero inspector opens Imaging Console, inserts the simulated sequence (`se_2D` or `tse_3D`) with those TE, TR, FOV, and related fields, and selects it in the queue. If no exam is open, Adelpha starts a simulation exam so the sequence can be inserted. It does not run the scan.
+Engineering Studio → Acquisition can send a sequence into this workspace. **Use parameters** on the default MRZero phantom inspector opens Imaging Console, inserts the simulated sequence (`se_2D` or `tse_3D`) with those TE, TR, FOV, and related fields, and selects it in the queue. If no exam is open, Adelpha starts a simulation exam so the sequence can be inserted. It does not run the scan. Custom NIfTI datasets stay in Acquisition; Imaging Console Study Viewer reviews completed exam reconstructions.
 
 ## Layout
 
@@ -70,7 +70,7 @@ Acquisition and Reconstruction **Start / Stop** are Linux systemd services. On a
 | **System Status** | Model, serial, software version, acq/recon, **Ping** (with the MaRCoS detail), device test, reset, disk |
 | **Log Viewer** | Acquisition / Reconstruction / UI logs |
 | **Configuration** | General, DICOM Export, Maintenance |
-| **Study Viewer** | Exams, scans, DICOM send, export, clone, view-in |
+| **Study Viewer** | Exams, scans, DICOM send, export, clone, definition, window/level, view-in |
 | **Flex Viewer** | Extra result pane; can sit above Study Viewer |
 
 Name, serial, and picture follow **Settings → 3D Model**.

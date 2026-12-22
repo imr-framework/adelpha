@@ -105,9 +105,10 @@ export function ModelSettingsPanel({ draft, patch, launch, onClose }: PanelProps
     writeModelTab(tab);
   }, [tab]);
 
-  // A "Properties" jump from the viewport context menu lands on Components.
+  // Viewport Properties and tutorial jumps land on the requested 3D Model tab.
   useEffect(() => {
-    if (launch?.focusPartId || launch?.openModelLibrary) setTab("components");
+    if (launch?.modelTab) setTab(launch.modelTab);
+    else if (launch?.focusPartId || launch?.openModelLibrary) setTab("components");
   }, [launch]);
 
   const meta = MODEL_TABS.find((item) => item.id === tab) ?? MODEL_TABS[0];

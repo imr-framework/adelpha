@@ -40,7 +40,7 @@ class ConsoleSession:
         self.system = SystemInformation(
             name="Adelpha",
             model="Halbach",
-            software_version="0.1.0",
+            software_version="0.5.7",
         )
         self.queue: List[ScanQueueEntry] = []
 

@@ -171,8 +171,8 @@ separately with identical settings. Navigate completed levels using the
 Simulation result dropdown. Results are cached in the current session for the
 same subject, tissue run, scanner and sequence/geometry settings; changing
 settings hides incompatible results. Every successful run is independently
-saved on disk as before. Reopening the desktop requires rerunning or viewing
-saved NIfTI files externally; no run-history browser yet. Run all levels is
+saved on disk as before. Saved NIfTI files remain on disk. The Acquisition viewer can page completed
+comparison runs; a full per-run history browser is still limited. Run all levels is
 deferred. Input and Reference are never overwritten by reconstructed output.
 Custom raw-only outcomes remain explicitly labelled without invented images.
 

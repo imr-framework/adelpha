@@ -297,7 +297,10 @@ describe("StudioHome", () => {
     render(<StudioHome onOpenProject={vi.fn()} />);
     await user.click(screen.getByRole("button", { name: "Tutorials" }));
     await user.click(screen.getByRole("button", { name: /Navigate the studio/ }));
-    expect(screen.getByRole("button", { name: /Navigate the studio/ })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("heading", { name: "Navigate the studio" })).toBeInTheDocument();
+    expect(screen.getByText("Drag to orbit, Shift-drag to pan, and scroll to zoom.")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Open Examples" }));
+    expect(screen.getByRole("heading", { name: "Examples" })).toBeInTheDocument();
   });
 
   it("opens 3D Model settings from the digital twin tutorials", async () => {
@@ -307,9 +310,13 @@ describe("StudioHome", () => {
     expect(screen.getByRole("region", { name: "Tutorials" }).querySelector('img[src="/project_previews/make_halbach_dt.png"]')).toBeTruthy();
     expect(screen.getByRole("region", { name: "Tutorials" }).querySelector('img[src="/project_previews/set_delta_dt.png"]')).toBeTruthy();
     await user.click(screen.getByRole("button", { name: /Make a Halbach digital twin/ }));
-    expect(requestOpenSettings).toHaveBeenCalledWith({ section: "3d-model" });
+    expect(screen.getByRole("heading", { name: "Make a Halbach digital twin" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Open 3D Model" }));
+    expect(requestOpenSettings).toHaveBeenCalledWith({ section: "3d-model", modelTab: "general" });
+    await user.click(screen.getByRole("button", { name: "Back to tutorials" }));
     await user.click(screen.getByRole("button", { name: /Set the Delta digital twin/ }));
-    expect(requestOpenSettings).toHaveBeenCalledWith({ section: "3d-model" });
+    await user.click(screen.getByRole("button", { name: "Open 3D Model" }));
+    expect(requestOpenSettings).toHaveBeenCalledWith({ section: "3d-model", modelTab: "general" });
   });
 
   it("opens the studio workspace after an example is chosen", async () => {

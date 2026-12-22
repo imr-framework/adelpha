@@ -24,7 +24,7 @@ Python libraries and vendor trees live under `sidecar/` (public `adelpha` packag
 | --- | --- |
 | `digital-twin` | Viewport + resizable side panel + bottom console |
 | `imaging-console` | Full-width `ImagingConsole` |
-| `engineering-studio` | Project workspaces for assemblies, magnet fields, STEP-based FEM, coils, and shimming |
+| `engineering-studio` | Project workspaces for assemblies, Halbach arrays, STEP-based FEM, coils, shimming, and MRZero acquisition |
 
 Alt workspaces keep the Digital Twin WebGL canvas mounted (hidden and paused) so orbit and CAD view survive a switch. The telemetry panel is hidden.
 

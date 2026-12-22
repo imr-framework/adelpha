@@ -19,7 +19,7 @@ Adelpha is a desktop app. Most people only need the installer. Developers use th
     | --- | --- |
     | **3D Model** | Bundled scanner, or import GLB. [Settings](../guide/settings.md). |
     | **AI & Agents** | Google AI key if you want Agents. |
-    | **Digital Twin** | Simulated or 48 mT Halbach. Restart after a change. |
+    | **Digital Twin** | Simulated scanner, 48 mT Halbach, or a custom system. Scanner and environment apply without a full restart. |
     | **Devices** | Camera, and `devices.json` for a Pi or Arduino bridge. [Device link](../guide/devices.md). |
 
 5. Switch workspace with the top-bar pill, or **⌘K** / **Ctrl+K**.
@@ -41,10 +41,10 @@ Config, MRI data, and `supervisor.log` live outside the app. An optional Agents 
 
 | Tool | Purpose |
 | --- | --- |
-| Node.js 18+ | Vite UI and Tauri CLI |
+| Node.js 22+ | Vite UI and Tauri CLI |
 | Rust (stable) | Desktop shell |
 | Python 3.10–3.12 | Supervisor and sidecar freeze |
-| [uv](https://docs.astral.sh/uv/) | Optional docs |
+| [uv](https://docs.astral.sh/uv/) | `make install` and the docs site |
 
 DTAM is already in this repository at `sidecar/dtam/`. The public Python library is `sidecar/python/adelpha/` (`pip install adelpha`; `from adelpha import telemetry, feedback`). [Python package](../guide/python.md).
 
@@ -57,30 +57,33 @@ That starts Vite, the Tauri window, and `python -m adelpha_runtime`. You do not 
 
 ### Passive shimming
 
-Hardware → **Passive shimming** is an Adelpha service at `/api/shim`, not part of the imaging console. It runs [passive_shimming](https://github.com/imr-framework/passive_shimming/tree/dev_ws_2026) from `sidecar/shim/.venv`. That package needs NumPy 2. The venv is gitignored. The solver commit is pinned in `sidecar/shim/requirements.txt`. Gradient coils are the same idea at `/api/coil` with `sidecar/coil/.venv`. The Magnet workspace designs Halbach arrays through `/api/magnet/halbach`. [FEM](../guide/fem.md) imports its own STEP file and uses `/api/magnet/fem`; it requires Python with Gmsh and Elmer installed.
+Hardware → **Passive shimming** is an Adelpha service at `/api/shim`, not part of the imaging console. It runs [passive_shimming](https://github.com/imr-framework/passive_shimming/tree/dev_ws_2026) from `sidecar/shim/.venv`. That package needs NumPy 2. The venv is gitignored. The solver commit is pinned in `sidecar/shim/requirements.txt`. Gradient coils use `/api/coil` with `sidecar/coil/.venv`. RF coils use `/api/rf` with `sidecar/RFcoilbuilder/.venv`. The Magnet workspace designs Halbach arrays through `/api/magnet/halbach`. [FEM](../guide/fem.md) imports its own STEP file and uses `/api/magnet/fem`; it requires Python with Gmsh and Elmer installed.
 
 ```bash
 uv venv sidecar/shim/.venv --python 3.10
 uv pip install --python sidecar/shim/.venv/bin/python -r sidecar/shim/requirements.txt
 ```
 
-Restart Adelpha after the install. The desk loads a measured field map (`.npy`, x, y, z in mm and B in mT) and shows it before shimming; `sidecar/console/notebooks/passive_shimming/data/Exp_1044_2026831.npy` is one to start with. After a run, **Save trays** writes the top and bottom STLs and Magpylib collections to a folder you choose. Details are in `sidecar/shim/README.md`.
+Restart Adelpha after the install. The desk loads a measured field map (`.npy`, x, y, z in mm and B in mT) and shows it before shimming; `sidecar/console/notebooks/passive_shimming/data/Exp_1044_2026831.npy` is one to start with. After a run, **Export trays & report** writes the top and bottom STLs, Magpylib collections, and run report to a folder you choose. Details are in `sidecar/shim/README.md`.
 
 ### Browser-only (`npm run dev`)
 
-Vite on port **5173** proxies `/api/*` to the classic ports. Start the APIs yourself:
+Vite on port **5173** proxies Twin, Agents, MRI, magnet, and coil. Vite starts Twin, magnet, and coil when those ports are free. Start Agents and MRI yourself:
 
 | Service | Command | URL | Needed for |
 | --- | --- | --- | --- |
 | Twin API | from `sidecar/dtam/`: `make twin-api` | `http://127.0.0.1:8080` | Digital Twin telemetry |
 | Agents API | from `sidecar/dtam/`: `make agents-api` | `http://127.0.0.1:8001` | Agents chat |
 | MRI API | from `sidecar/console/`: `python -m services.api` | `http://127.0.0.1:8002` | Imaging Console |
+| Magnet / FEM | started by Vite on `:8005` | `http://127.0.0.1:8005` | Halbach design and FEM |
+| Gradient coils | started by Vite on `:8006` | `http://127.0.0.1:8006` | Gradient coil design |
 
 ```bash
-cd sidecar/dtam && make twin-api
 cd sidecar/dtam && make agents-api    # needs GOOGLE_API_KEY in sidecar/dtam/.env or the shell
 cd sidecar/console && python -m services.api
 ```
+
+Browser Vite does not proxy `/api/rf` or `/api/shim`. Use `make tauri-dev` for RF coils and passive shimming.
 
 The in-app terminal has **no real shell** in the browser. Use `make tauri-dev` for that.
 

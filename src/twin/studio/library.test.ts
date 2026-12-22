@@ -15,6 +15,7 @@ import {
   saveNewProject,
   seedProjects,
   sortProjects,
+  TUTORIALS,
   tutorialPreviewSrc,
   visibleProjects,
   type StudioProject,
@@ -146,33 +147,44 @@ describe("studio project library", () => {
     expect(projectPreviewSrc(project({ discipline: "RF" }))).toBe("/project_previews/rf_coil.png");
     expect(projectPreviewSrc(seedProjects()[0]!)).toBe("/project_previews/magnet.png");
     expect(projectPreviewSrc(seedProjects()[1]!)).toBe("/project_previews/gradient_coil.png");
-    expect(tutorialPreviewSrc({ id: "tour", title: "Navigate the studio", duration: "2 min", summary: "" })).toBe(
+    expect(tutorialPreviewSrc({ id: "tour", title: "Navigate the studio", duration: "2 min", summary: "", steps: [] })).toBe(
       "/project_previews/magnet.png",
     );
-    expect(tutorialPreviewSrc({ id: "assemble", title: "Place a component", duration: "4 min", summary: "" })).toBe(
+    expect(tutorialPreviewSrc({ id: "assemble", title: "Place a component", duration: "3 min", summary: "", steps: [] })).toBe(
       "/project_previews/rf_coil.png",
     );
-    expect(tutorialPreviewSrc({ id: "field", title: "Inspect a field study", duration: "5 min", summary: "" })).toBe(
-      "/project_previews/mrzero.png",
+    expect(tutorialPreviewSrc({ id: "field", title: "Inspect a field study", duration: "4 min", summary: "", steps: [] })).toBe(
+      "/project_previews/magnet.png",
     );
     expect(
       tutorialPreviewSrc({
         id: "halbach-dt",
         title: "Make a Halbach digital twin",
-        duration: "5 min",
+        duration: "3 min",
         summary: "",
         preview: "/project_previews/make_halbach_dt.png",
+        steps: [],
       }),
     ).toBe("/project_previews/make_halbach_dt.png");
     expect(
       tutorialPreviewSrc({
         id: "delta-dt",
         title: "Set the Delta digital twin",
-        duration: "3 min",
+        duration: "2 min",
         summary: "",
         preview: "/project_previews/set_delta_dt.png",
+        steps: [],
       }),
     ).toBe("/project_previews/set_delta_dt.png");
+  });
+
+  it("gives every tutorial a short set of steps", () => {
+    expect(TUTORIALS).toHaveLength(6);
+    for (const lesson of TUTORIALS) {
+      expect(lesson.steps.length).toBeGreaterThanOrEqual(3);
+      expect(lesson.steps.length).toBeLessThanOrEqual(4);
+      expect(lesson.action?.label).toBeTruthy();
+    }
   });
 
   it("formats opened and modified times from stored dates", () => {

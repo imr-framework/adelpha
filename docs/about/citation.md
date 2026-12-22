@@ -14,7 +14,7 @@ Machine-readable citation: [`CITATION.cff`](https://github.com/imr-framework/ade
 
 Example:
 
-> Adelpha contributors & Accessible Magnetic Resonance Laboratory. *Adelpha MRI* (Version X.Y.Z) [Computer software]. https://github.com/imr-framework/adelpha
+> Kinyera, L., Martin, J., & Geethanath, S. *Adelpha: An open-source desktop platform for low-field MRI engineering, data acquisition and scanner monitoring.* (Version X.Y.Z) [Computer software]. https://github.com/imr-framework/adelpha
 
 Replace **X.Y.Z** with the [release](https://github.com/imr-framework/adelpha/releases) you actually ran. Documentation: [https://imr-framework.github.io/adelpha/](https://imr-framework.github.io/adelpha/).
 
@@ -30,11 +30,11 @@ Also cite upstream when you used it:
 
 | Path | License | File |
 | --- | --- | --- |
-| Desktop UI, Tauri, most of the repo | MIT | [`LICENSE`](https://github.com/imr-framework/adelpha/blob/main/LICENSE) |
+| Desktop UI, Tauri, most of the repo | MIT | [`LICENSE.txt`](https://github.com/imr-framework/adelpha/blob/main/LICENSE.txt) |
 | `sidecar/dtam/` | MIT | `sidecar/dtam/LICENSE` |
 | `sidecar/console/` | GNU GPL v3 | `sidecar/console/LICENSE` |
 
-Copyright on the MIT `LICENSE` is **iMR Framework** (2026). GPL-3 applies to the MRI4ALL-derived console regardless of the outer MIT file.
+Copyright on the MIT `LICENSE.txt` is **iMR Framework** (2026). GPL-3 applies to the MRI4ALL-derived console regardless of the outer MIT file.
 
 !!! warning "Installers"
     A public Adelpha MRI installer that includes the imaging console is a **GPL-3 distribution of that Python runtime**. Corresponding source must be available. DTAM remaining MIT does not relicense the console. See [Packaging limitations](../packaging/limitations.md).

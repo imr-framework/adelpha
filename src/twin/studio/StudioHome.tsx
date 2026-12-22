@@ -1,4 +1,5 @@
 import {
+  ArrowLeft,
   BookOpen,
   Box,
   FileText,
@@ -33,13 +34,13 @@ import {
   setupViewFor,
   shortcutLabel,
   touchProject,
-  tutorialOpensModelSettings,
   tutorialPreviewSrc,
   visibleProjects,
   type StudioApplication,
   type StudioProject,
   type StudioProjectClass,
   type StudioSort,
+  type StudioTutorial,
 } from "./library";
 import { StudioAgent } from "./StudioAgent";
 import "./studioHome.css";
@@ -91,6 +92,7 @@ export function StudioHome({ onOpenProject }: StudioHomeProps) {
   const [application, setApplication] = useState<StudioApplication | null>(null);
   const [hardwareChoice, setHardwareChoice] = useState<NonNullable<StudioProject["lastView"]>>("magnet");
   const [startedTutorialId, setStartedTutorialId] = useState<string | null>(null);
+  const lessonTitleRef = useRef<HTMLHeadingElement>(null);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<"all" | StudioProjectClass>("all");
   const [sort, setSort] = useState<StudioSort>("modified");
@@ -105,6 +107,14 @@ export function StudioHome({ onOpenProject }: StudioHomeProps) {
 
   const userProjects = useMemo(() => projects.filter((project) => project.kind === "user"), [projects]);
   const shown = useMemo(() => visibleProjects(projects, query, filter, sort), [filter, projects, query, sort]);
+  const startedTutorial = useMemo(
+    () => TUTORIALS.find((lesson) => lesson.id === startedTutorialId) ?? null,
+    [startedTutorialId],
+  );
+
+  useEffect(() => {
+    if (nav === "tutorials" && startedTutorial) lessonTitleRef.current?.focus();
+  }, [nav, startedTutorial]);
 
   useEffect(() => {
     const onKey = (event: globalThis.KeyboardEvent) => {
@@ -198,7 +208,18 @@ export function StudioHome({ onOpenProject }: StudioHomeProps) {
   function goTo(id: NavId) {
     setNav(id);
     setOpenMenuId(null);
+    setStartedTutorialId(null);
     closeModes();
+  }
+
+  function runTutorialAction(lesson: StudioTutorial) {
+    const action = lesson.action;
+    if (!action) return;
+    if (action.kind === "settings") {
+      requestOpenSettings({ section: "3d-model", modelTab: action.modelTab });
+      return;
+    }
+    goTo(action.kind);
   }
 
   return (
@@ -245,6 +266,7 @@ export function StudioHome({ onOpenProject }: StudioHomeProps) {
 
       <div hidden={nav !== "agent"} className="studio-agent-host"><StudioAgent /></div>
       {nav !== "agent" && <div className={`studio-home-main${nav === "projects" ? " compact-library" : ""}${nav === "projects" && mode === "create" ? " is-creating" : ""}`}>
+        {nav === "tutorials" && startedTutorial ? null : (
         <header className="studio-home-head">
           {nav === "projects" ? <div className="compact-title"><h2 id="studio-projects-heading">Projects</h2><span>{ready ? `${shown.length} ${shown.length === 1 ? "project" : "projects"}` : "Loading…"}</span></div> : (
           <div className="studio-home-intro">
@@ -269,6 +291,7 @@ export function StudioHome({ onOpenProject }: StudioHomeProps) {
           </div>
           ) : null}
         </header>
+        )}
 
         {nav === "projects" && mode === "create" ? (
           <form className="studio-create" aria-label="New project" onSubmit={createProject} onKeyDown={(event) => { if (event.key === "Escape") { event.preventDefault(); closeModes(); } }}>
@@ -430,41 +453,97 @@ export function StudioHome({ onOpenProject }: StudioHomeProps) {
         ) : null}
 
         {nav === "tutorials" ? (
-          <section className="studio-learn-page" aria-label="Tutorials">
-            <p className="studio-learn-count">
-              {TUTORIALS.length} {TUTORIALS.length === 1 ? "tutorial" : "tutorials"}
-            </p>
-            <ul className="studio-learn-grid">
-              {TUTORIALS.map((lesson) => (
-                <li key={lesson.id}>
-                  <article className={`studio-learn-card${startedTutorialId === lesson.id ? " is-started" : ""}`}>
-                    <button
-                      type="button"
-                      className="studio-card-open"
-                      aria-pressed={startedTutorialId === lesson.id}
-                      onClick={() => {
-                        setStartedTutorialId(lesson.id);
-                        if (tutorialOpensModelSettings(lesson)) {
-                          requestOpenSettings({ section: "3d-model" });
-                        }
-                      }}
-                    >
-                      <span className="studio-preview studio-learn-preview" data-kind="tutorial">
-                        <img src={tutorialPreviewSrc(lesson)} alt="" />
-                      </span>
-                      <span className="studio-card-copy">
-                        <span className="studio-project-name">{lesson.title}</span>
-                        <span className="studio-project-meta studio-card-summary">{lesson.summary}</span>
-                        {lesson.duration ? <span className="studio-project-meta">{lesson.duration}</span> : null}
-                      </span>
-                    </button>
-                  </article>
-                </li>
-              ))}
-            </ul>
-          </section>
+          startedTutorial ? (
+            <TutorialLesson
+              lesson={startedTutorial}
+              titleRef={lessonTitleRef}
+              onBack={() => setStartedTutorialId(null)}
+              onAction={() => runTutorialAction(startedTutorial)}
+            />
+          ) : (
+            <section className="studio-learn-page" aria-label="Tutorials">
+              <p className="studio-learn-count">
+                {TUTORIALS.length} {TUTORIALS.length === 1 ? "tutorial" : "tutorials"}
+              </p>
+              <ul className="studio-learn-grid">
+                {TUTORIALS.map((lesson) => (
+                  <li key={lesson.id}>
+                    <article className="studio-learn-card">
+                      <button
+                        type="button"
+                        className="studio-card-open"
+                        onClick={() => setStartedTutorialId(lesson.id)}
+                      >
+                        <span className="studio-preview studio-learn-preview" data-kind="tutorial">
+                          <img src={tutorialPreviewSrc(lesson)} alt="" />
+                        </span>
+                        <span className="studio-card-copy">
+                          <span className="studio-project-name">{lesson.title}</span>
+                          <span className="studio-project-meta studio-card-summary">{lesson.summary}</span>
+                          {lesson.duration ? <span className="studio-project-meta">{lesson.duration}</span> : null}
+                        </span>
+                      </button>
+                    </article>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )
         ) : null}
       </div>}
+    </section>
+  );
+}
+
+function TutorialLesson({
+  lesson,
+  titleRef,
+  onBack,
+  onAction,
+}: {
+  lesson: StudioTutorial;
+  titleRef: { current: HTMLHeadingElement | null };
+  onBack: () => void;
+  onAction: () => void;
+}) {
+  useEffect(() => {
+    const onKey = (event: globalThis.KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      onBack();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onBack]);
+
+  return (
+    <section className="studio-lesson" aria-labelledby="studio-lesson-title">
+      <button type="button" className="studio-lesson-back" aria-label="Back to tutorials" onClick={onBack}>
+        <ArrowLeft size={15} strokeWidth={1.8} aria-hidden />
+        Tutorials
+      </button>
+      <div className="studio-lesson-body">
+        <div className="studio-preview studio-lesson-preview" data-kind="tutorial">
+          <img src={tutorialPreviewSrc(lesson)} alt="" />
+        </div>
+        <div className="studio-lesson-copy">
+          <p className="studio-lesson-meta">{lesson.duration}</p>
+          <h3 id="studio-lesson-title" ref={titleRef} tabIndex={-1}>
+            {lesson.title}
+          </h3>
+          <p className="studio-lesson-summary">{lesson.summary}</p>
+          <ol className="studio-lesson-steps">
+            {lesson.steps.map((step) => (
+              <li key={step}>{step}</li>
+            ))}
+          </ol>
+          {lesson.action ? (
+            <button type="button" className="studio-new-btn" onClick={onAction}>
+              {lesson.action.label}
+            </button>
+          ) : null}
+        </div>
+      </div>
     </section>
   );
 }

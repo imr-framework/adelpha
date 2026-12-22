@@ -17,7 +17,7 @@ Do not package the repository wholesale. The following stay out of
 | `release/` | Legacy Electron output |
 | `dist/` | Frontend build input, not a Python resource |
 | `__pycache__/`, `*.pyc` | Generated |
-| `.venv/`, `sidecar/dtam/.venv/`, `sidecar/coil/.venv/`, `sidecar/shim/.venv/` | Developer environments. Rebuild gradient coils from `sidecar/coil/README.md` and passive shimming from `sidecar/shim/requirements.txt`. |
+| `.venv/`, `sidecar/dtam/.venv/`, `sidecar/coil/.venv/`, `sidecar/shim/.venv/`, `sidecar/RFcoilbuilder/.venv/` | Developer environments. Rebuild gradient coils from `sidecar/coil/README.md`, RF coils from `sidecar/rfcoil/README.md`, and passive shimming from `sidecar/shim/requirements.txt`. |
 | `.env`, `.env.local`, `sidecar/dtam/.env` | Secrets. Never bundle. |
 | `site/`, `.zensical/` | Docs build output |
 | Test fixtures not required at runtime | `sidecar/dtam/tests`, `sidecar/console` test trees |

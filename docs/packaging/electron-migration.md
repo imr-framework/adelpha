@@ -15,7 +15,7 @@ production bundle does **not** ship Electron, `node-pty`, or electron-builder.
 | Electron | Tauri |
 | --- | --- |
 | `electron/main.cjs` loopback static server | Webview loads Vite `devUrl` or `frontendDist` |
-| Proxy `/api/dtam\|agents\|mri` to fixed ports | Supervisor gateway; frontend uses injected `base_url` |
+| Proxy `/api/dtam\|agents\|mri` to fixed ports | Supervisor gateway; frontend uses injected `base_url`. Browser Vite also proxies `/api/magnet` and `/api/coil`. |
 | `node-pty` + `preload.cjs` | Rust `portable-pty`; same `window.adelphaTerminal` shape |
 | `adelphaApp.quit` | `invoke('app_quit')` then sidecar shutdown |
 | Camera `NSCameraUsageDescription` | `bundle.macOS.infoPlist` |

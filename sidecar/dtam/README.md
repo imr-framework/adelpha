@@ -70,7 +70,7 @@ make docs-serve
 ```
 
 ## AI models
-For agent / Gemini calls, set a Google API key in the repo-root `.env` (see `src/dtam/agents/.env.example`):
+For agent / Gemini calls, set a Google API key in `sidecar/dtam/.env` (see `src/dtam/agents/.env.example`). The Adelpha desktop app stores the key in Settings instead:
 
 ```bash
 GOOGLE_API_KEY=your-key-here
@@ -91,5 +91,5 @@ make vendor-halbach
 ## Links
 
 - Docs: [`docs/`](docs/) · Site config: `zensical.toml`
-- Repository: https://github.com/LeoMcBills/dtam
+- Repository: this tree lives at `sidecar/dtam/` in [imr-framework/adelpha](https://github.com/imr-framework/adelpha)
 - License: MIT ([`LICENSE`](LICENSE)) · Third-party: [`THIRD_PARTY.md`](THIRD_PARTY.md)

@@ -8,7 +8,7 @@ icon: lucide/globe
 
 Authoritative DTAM HTTP docs: `sidecar/dtam/docs/platform/twin-api.md` in this repo. OpenAPI: `/docs` on the Twin service. Imaging Console routes: `/docs` on the MRI façade.
 
-The **desktop app** mounts all three under one supervisor (`/api/dtam`, `/api/agents`, `/api/mri`). The table below is for **browser / extra terminals**.
+The **desktop app** mounts Twin, Agents, MRI, and Engineering Studio services under one supervisor (`/api/dtam`, `/api/agents`, `/api/mri`, `/api/coil`, `/api/rf`, `/api/shim`, `/api/magnet`). The table below is for **browser / extra terminals**.
 
 ## Backends this GUI expects
 
@@ -17,6 +17,8 @@ The **desktop app** mounts all three under one supervisor (`/api/dtam`, `/api/ag
 | Twin HTTP API | from `sidecar/dtam/`: `make twin-api` | `http://127.0.0.1:8080` | `/api/dtam` → `:8080` | **Yes** (Digital Twin in the browser) |
 | Agents API (ADK) | from `sidecar/dtam/`: `make agents-api` | `http://127.0.0.1:8001` | `/api/agents` → `:8001` | No (Agents tab only) |
 | MRI console API | from `sidecar/console/`: `python -m services.api` | `http://127.0.0.1:8002` | `/api/mri` → `:8002` | **Yes** (Imaging Console in the browser) |
+| Magnet / FEM | Vite starts this on `:8005` | `http://127.0.0.1:8005` | `/api/magnet` → `:8005` | Halbach design and FEM in the browser |
+| Gradient coils | Vite starts this on `:8006` | `http://127.0.0.1:8006` | `/api/coil` → `:8006` | Gradient coil design in the browser |
 
 ```bash
 cd sidecar/dtam && make twin-api
@@ -31,6 +33,8 @@ GUI base URLs (env):
 | `VITE_DTAM_API_URL` | `/api/dtam` | Twin API (via proxy) |
 | `VITE_ADK_API_URL` | `/api/agents` | Agents API (via proxy) |
 | `VITE_MRI_API_URL` | `/api/mri` | MRI console API (via proxy) |
+
+Browser Vite does not proxy `/api/rf` or `/api/shim`. Use the desktop app for RF coils and passive shimming.
 
 ## Twin API endpoints used
 
@@ -114,7 +118,7 @@ The façade lives in `sidecar/console/services/api/app.py`. Groups used by the U
 
 | Area | Examples |
 | --- | --- |
-| Health / about | `GET /health`, `GET /about` (version is Adelpha **0.1.0**) |
+| Health / about | `GET /health`, `GET /about` (version is Adelpha **0.5.7**) |
 | Exam | start / end exam, current exam |
 | Scans | list, create, prepare, edit, stop, patch name, duplicate, delete |
 | Studies | list, preview, export, clone, DICOM send |

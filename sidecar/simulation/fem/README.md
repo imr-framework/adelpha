@@ -18,12 +18,15 @@ python -m simulation.fem --help
 
 Elmer must include its `MagnetoDynamics` and `ResultOutputSolve` modules. Executables
 must be on PATH or supplied as absolute paths in the solver configuration.
-On this development Mac, Elmer and Gmsh 4.15.2 are installed through Homebrew;
-the existing Gmsh Python API can be used without installing another copy:
+On macOS, a Homebrew Gmsh install can expose the existing Python API without a
+second copy:
 
 ```sh
 export PYTHONPATH="/opt/homebrew/opt/gmsh/lib${PYTHONPATH:+:$PYTHONPATH}"
 ```
+
+Desktop Adelpha also probes that Homebrew path, `/usr/local/opt/gmsh/lib`, and
+`ADELPHA_FEM_PYTHON`.
 
 Direct SIF generation is intentional: pyelmer is not needed for this workflow.
 Run commands from the repository root, using a Python interpreter with the API available.

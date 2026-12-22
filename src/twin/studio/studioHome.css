@@ -751,6 +751,98 @@
   gap: 14px;
 }
 
+.studio-lesson {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  max-width: 760px;
+}
+
+.studio-lesson-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  height: 32px;
+  padding: 0 8px 0 4px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--studio-muted);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 550;
+  cursor: pointer;
+}
+
+.studio-lesson-back:hover {
+  color: var(--studio-ink);
+  background: var(--theme-hover, rgba(255, 255, 255, 0.05));
+}
+
+.studio-lesson-back:focus-visible,
+.studio-lesson h3:focus-visible {
+  outline: 2px solid var(--studio-violet);
+  outline-offset: 2px;
+}
+
+.studio-lesson-body {
+  display: grid;
+  grid-template-columns: minmax(180px, 240px) minmax(0, 1fr);
+  gap: 22px;
+  align-items: start;
+}
+
+.studio-lesson-preview {
+  aspect-ratio: 3 / 2;
+  border-radius: 12px;
+  border: 1px solid var(--studio-line);
+}
+
+.studio-lesson-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+}
+
+.studio-lesson-meta {
+  margin: 0;
+  font-size: 12px;
+  color: var(--studio-faint);
+}
+
+.studio-lesson h3 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+  line-height: 1.25;
+}
+
+.studio-lesson-summary {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--studio-muted);
+}
+
+.studio-lesson-steps {
+  margin: 4px 0 6px;
+  padding: 0 0 0 1.2em;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: var(--studio-ink);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.studio-lesson .studio-new-btn {
+  margin-top: 4px;
+}
+
 .studio-learn-count {
   margin: 0;
   font-size: 12px;
@@ -984,7 +1076,8 @@
 
 @media (max-width: 720px) {
   .studio-choice-row,
-  .studio-learn-grid {
+  .studio-learn-grid,
+  .studio-lesson-body {
     grid-template-columns: 1fr;
   }
 }
