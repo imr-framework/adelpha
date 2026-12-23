@@ -101,13 +101,15 @@ const ADELPHA_KNOWN_SUMS = {
   "Adelpha_0.5.6_amd64.deb":
     "348f65a4d89d52a01e241bec48a08d534aa7f850cf1e8eba6fe555b28c9a7d0b",
   "Adelpha_0.5.7_aarch64.dmg":
-    "e85a3a5069b2611a4509613e2e81e38c83649cea78936a0f93bec70e652bfddc",
+    "445ab2748398b9bbc46658ca8e0ccbfdeac303e82c080dc5d7e36d2b306b9c40",
   "Adelpha_0.5.7_x86_64.dmg":
-    "ca44e898d876588c169a788542b80d72916929b567404feaffbd18ec95531a2f",
+    "55576664d883797e3d955e53aa0aa756c925a5754088525fdcb06d605042d931",
   "Adelpha_0.5.7_x64-setup.exe":
-    "25f2f0c2eb60eda5395fbad3b39f494fd16736e8dad4ea5d1822927fd4bf93b3",
+    "785faa8453e790181c5a89c3e56ab5317dab910198c0677e5c39021092729657",
+  "Adelpha_0.5.7_amd64.deb":
+    "e43833c854249f7e3ed4ebbb375513b3580b8f5368e497dd3bc5b3554848bfc4",
   "Adelpha-windows-x86_64-setup.exe":
-    "25f2f0c2eb60eda5395fbad3b39f494fd16736e8dad4ea5d1822927fd4bf93b3",
+    "785faa8453e790181c5a89c3e56ab5317dab910198c0677e5c39021092729657",
 };
 
 const ADELPHA_DL = "https://github.com/imr-framework/adelpha/releases/download";
@@ -115,22 +117,27 @@ const ADELPHA_DL = "https://github.com/imr-framework/adelpha/releases/download";
 /** Public catalog until GitHub latest is this version or newer. */
 const ADELPHA_BUNDLED_RELEASE = {
   version: "0.5.7",
-  published_at: "2026-10-19T22:55:48Z",
+  published_at: "2026-12-23T04:55:38Z",
   assets: [
     {
       name: "Adelpha_0.5.7_aarch64.dmg",
       browser_download_url: `${ADELPHA_DL}/v0.5.7/Adelpha_0.5.7_aarch64.dmg`,
-      size: 489808061,
+      size: 470504890,
     },
     {
       name: "Adelpha_0.5.7_x86_64.dmg",
       browser_download_url: `${ADELPHA_DL}/v0.5.7/Adelpha_0.5.7_x86_64.dmg`,
-      size: 525126476,
+      size: 519244730,
     },
     {
       name: "Adelpha_0.5.7_x64-setup.exe",
       browser_download_url: `${ADELPHA_DL}/v0.5.7/Adelpha_0.5.7_x64-setup.exe`,
-      size: 219838036,
+      size: 223199635,
+    },
+    {
+      name: "Adelpha_0.5.7_amd64.deb",
+      browser_download_url: `${ADELPHA_DL}/v0.5.7/Adelpha_0.5.7_amd64.deb`,
+      size: 467205254,
     },
   ],
 };

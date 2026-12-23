@@ -128,8 +128,8 @@ copy `.mri4all` into the new data directory if you need those studies.
 
 CI builds macOS, Windows, and Linux installers on native runners. A local
 checkout can smoke-test the Python supervisor, unit tests, and a Tauri debug
-run on the host OS. Public v0.5.7 downloads currently ship macOS and Windows
-installers; Linux remains unpublished on the download page.
+run on the host OS. Public v0.5.7 downloads ship macOS, Windows, and Ubuntu
+installers.
 
 Do not cross-compile the Python sidecar.
 
