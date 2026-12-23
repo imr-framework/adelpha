@@ -247,10 +247,11 @@ jobs:
           Commit: ${{ github.sha }}"
           notes="$(printf '%s\n' "$notes" | sed 's/^[[:space:]]*//')"
           if gh release view "${{ github.ref_name }}" >/dev/null 2>&1; then
-            gh release edit "${{ github.ref_name }}" --title "Adelpha ${{ github.ref_name }}" --notes "$notes"
+            gh release edit "${{ github.ref_name }}" --title "Adelpha ${{ github.ref_name }}" --notes "$notes" --draft=false
           else
-            gh release create "${{ github.ref_name }}" --title "Adelpha ${{ github.ref_name }}" --notes "$notes"
+            gh release create "${{ github.ref_name }}" --title "Adelpha ${{ github.ref_name }}" --notes "$notes" --draft=false
           fi
+          gh release view "${{ github.ref_name }}"
 
       - uses: actions/download-artifact@v4
         with:
@@ -297,11 +298,14 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
+          ls -la checksums updater-artifacts || true
           python3 - <<'PY'
           from pathlib import Path
           lines = []
-          for path in sorted(Path("checksums").glob("SHA256SUMS-*")):
-              lines.extend(path.read_text(encoding="utf-8").splitlines())
+          checksum_dir = Path("checksums")
+          if checksum_dir.is_dir():
+              for path in sorted(checksum_dir.glob("SHA256SUMS-*")):
+                  lines.extend(path.read_text(encoding="utf-8").splitlines())
           if not lines:
               raise SystemExit("no SHA256SUMS files were published")
           Path("SHA256SUMS").write_text("\n".join(lines) + "\n", encoding="utf-8")
@@ -309,32 +313,32 @@ jobs:
           PY
           gh release upload "${{ github.ref_name }}" SHA256SUMS --clobber
 
-          python3 packaging/updater/assemble_latest_json.py \
-            --dir updater-artifacts \
-            --tag "${{ github.ref_name }}" \
-            --repo "${{ github.repository }}" \
-            --version "${{ github.ref_name }}" \
-            --notes "Adelpha ${{ github.ref_name }}, 22 December 2026" \
-            --out latest.json
-          if [ -f latest.json ]; then
-            gh release upload "${{ github.ref_name }}" latest.json --clobber
+          if [ -d updater-artifacts ]; then
+            python3 packaging/updater/assemble_latest_json.py \
+              --dir updater-artifacts \
+              --tag "${{ github.ref_name }}" \
+              --repo "${{ github.repository }}" \
+              --version "${{ github.ref_name }}" \
+              --notes "Adelpha ${{ github.ref_name }}, 22 December 2026" \
+              --out latest.json
+            if [ -f latest.json ]; then
+              gh release upload "${{ github.ref_name }}" latest.json --clobber
+            fi
           fi
 
+          gh release edit "${{ github.ref_name }}" --draft=false --latest
+          gh release view "${{ github.ref_name }}" --json isDraft,tagName,assets,url
+
           python3 - <<'PY'
-          import json, os, urllib.request
-          repo = os.environ["GITHUB_REPOSITORY"]
+          import json, os, subprocess
           tag = os.environ["GITHUB_REF_NAME"]
-          token = os.environ["GH_TOKEN"]
-          req = urllib.request.Request(
-              f"https://api.github.com/repos/{repo}/releases/tags/{tag}",
-              headers={
-                  "Accept": "application/vnd.github+json",
-                  "Authorization": f"Bearer {token}",
-                  "User-Agent": "adelpha-release",
-              },
-          )
-          with urllib.request.urlopen(req) as response:
-              names = [asset["name"] for asset in json.load(response).get("assets", [])]
+          payload = json.loads(subprocess.check_output(
+              ["gh", "release", "view", tag, "--json", "isDraft,assets"],
+              text=True,
+          ))
+          if payload.get("isDraft"):
+              raise SystemExit("release is still a draft")
+          names = [asset["name"] for asset in payload.get("assets", [])]
           print("release assets:")
           for name in names:
               print(" ", name)
