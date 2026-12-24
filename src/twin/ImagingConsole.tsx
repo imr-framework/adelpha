@@ -37,6 +37,7 @@ import type {
   MriEvent,
   ParameterProperty,
   PatientInformation,
+  SavedProtocol,
   ScanQueueEntry,
   ScanTask,
   SeqTab,
@@ -60,6 +61,7 @@ import {
   viewerSeriesLabel,
   type ViewerTarget,
 } from "./ImagingDialogs";
+import { ProtocolBrowser } from "./ProtocolBrowser";
 import { ScientificPlot } from "./ScientificPlot";
 
 /** Shown in the topbar hamburger while Imaging Console is active. */
@@ -555,6 +557,8 @@ export function ImagingConsole() {
   const [simulation, setSimulation] = useState(false);
   const [exam, setExam] = useState<ExamResponse | null>(null);
   const examId = exam?.exam.id;
+  const examIdRef = useRef(examId);
+  examIdRef.current = examId;
   const [registerOpen, setRegisterOpen] = useState(false);
   const [protocolsOpen, setProtocolsOpen] = useState(false);
   const [dialog, setDialog] = useState<
@@ -594,6 +598,7 @@ export function ImagingConsole() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const selectedIdRef = useRef<string | null>(null);
   selectedIdRef.current = selectedId;
+  const scanRequest = useRef(0);
   const prevScanStates = useRef<Record<string, ScanQueueEntry["state"]>>({});
   const [draft, setDraft] = useState<Record<string, unknown>>({});
   const [selectedTask, setSelectedTask] = useState<ScanTask | null>(null);
@@ -606,6 +611,7 @@ export function ImagingConsole() {
   const [imageHint, setImageHint] = useState("");
 
   const selected = queue.find((s) => s.id === selectedId) ?? null;
+  const draftReady = selected !== null && selectedTask?.id === selected.id;
   const seqInfo = sequences.find((s) => s.id === selected?.sequence);
   const experimentActive = queue.some((s) => s.state === "acq" || s.state === "recon" || s.state === "scheduled_recon");
   const paramsLocked = Boolean(
@@ -1005,19 +1011,28 @@ export function ImagingConsole() {
     setCtxMenu({ ...ctxMenu, x, y });
   }, [ctxMenu]);
 
-  const openScan = async (id: string) => {
+  const openScan = async (id: string, markEditing = true) => {
+    const request = ++scanRequest.current;
+    selectedIdRef.current = id;
     setSelectedId(id);
+    setSelectedTask(null);
+    setDraft({});
     setProblems([]);
     try {
       const detail = await fetchScan(id);
-      setDraft({ ...(detail.task?.parameters ?? {}) });
-      setSelectedTask(detail.task);
-      if (detail.entry.state === "created" || detail.entry.state === "scheduled_acq") {
+      if (scanRequest.current !== request || selectedIdRef.current !== id) return;
+      if (!detail.task) throw new Error("Scan parameters could not be loaded. Select the scan to retry.");
+      if (markEditing && (detail.entry.state === "created" || detail.entry.state === "scheduled_acq")) {
         await editScan(id);
         await refreshQueue();
       }
+      if (scanRequest.current !== request || selectedIdRef.current !== id) return;
+      setDraft({ ...detail.task.parameters });
+      setSelectedTask(detail.task);
     } catch (err) {
-      setStatus(err instanceof Error ? err.message : "Failed to open scan");
+      if (scanRequest.current === request && selectedIdRef.current === id) {
+        setStatus(err instanceof Error ? err.message : "Failed to open scan");
+      }
     }
   };
 
@@ -1051,7 +1066,7 @@ export function ImagingConsole() {
     }
   };
 
-  const onAddSequence = async (seqId: string) => {
+  const onAddSequence = async (seqId: string, fromBrowser = false) => {
     setBusy(true);
     try {
       const entry = await createScan(seqId);
@@ -1060,14 +1075,29 @@ export function ImagingConsole() {
       await refreshQueue();
       await openScan(entry.id);
     } catch (err) {
+      if (fromBrowser) throw err;
       setStatus(err instanceof Error ? err.message : "Failed to insert sequence");
     } finally {
       setBusy(false);
     }
   };
 
+  const onInsertProtocol = async (entries: ScanQueueEntry[], protocol: SavedProtocol) => {
+    if (examIdRef.current !== examId) return;
+    setProtocolsOpen(false);
+    setBusy(true);
+    try {
+      setStatus(`Inserted ${protocol.name} into the exam queue`);
+      await refreshQueue();
+      const first = entries[0];
+      if (first && examIdRef.current === examId) await openScan(first.id, false);
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const onPlay = async () => {
-    if (!selectedId || paramsLocked) return;
+    if (!selectedId || !draftReady || paramsLocked) return;
     setBusy(true);
     setProblems([]);
     try {
@@ -1260,41 +1290,17 @@ export function ImagingConsole() {
       ) : null}
 
       {protocolsOpen ? (
-        <div className="ic-protocols" role="dialog" aria-label="Protocol browser">
-          <div className="ic-protocols-card">
-            <header>
-              <h3>Protocols</h3>
-              <button type="button" aria-label="Close" onClick={() => setProtocolsOpen(false)}>
-                <X size={16} />
-              </button>
-            </header>
-            <ul>
-              {sequences.filter((s) => !s.adjustment).map((s) => (
-                <li key={s.id}>
-                  <button type="button" onClick={() => void onAddSequence(s.id)} disabled={!exam || busy}>
-                    <strong>{s.name}</strong>
-                    <span>{s.description || s.id}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-            {sequences.some((s) => s.adjustment) ? (
-              <>
-                <h4 className="ic-dialog-sub">Adjustments</h4>
-                <ul>
-                  {sequences.filter((s) => s.adjustment).map((s) => (
-                    <li key={s.id}>
-                      <button type="button" onClick={() => void onAddSequence(s.id)} disabled={!exam || busy}>
-                        <strong>{s.name}</strong>
-                        <span>{s.description || s.id}</span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </>
-            ) : null}
-          </div>
-        </div>
+        <ProtocolBrowser
+          sequences={sequences}
+          examId={examId}
+          scan={selected && (paramsLocked || draftReady)
+            ? { id: selected.id, name: selected.protocol_name, parameters: paramsLocked ? undefined : draft }
+            : null}
+          busy={busy}
+          onClose={() => setProtocolsOpen(false)}
+          onAddSequence={(id) => onAddSequence(id, true)}
+          onInsert={onInsertProtocol}
+        />
       ) : null}
 
       {dialog === "about" ? <AboutDialog onClose={() => setDialog(null)} /> : null}
@@ -1600,7 +1606,7 @@ export function ImagingConsole() {
                   aria-label="Run sequence"
                   title={paramsLocked ? "This scan cannot be started" : "Run sequence"}
                   onClick={() => void onPlay()}
-                  disabled={!selectedId || busy || paramsLocked}
+                  disabled={!draftReady || busy || paramsLocked}
                 >
                   <Play size={15} strokeWidth={0} fill="currentColor" />
                 </button>
@@ -1660,7 +1666,7 @@ export function ImagingConsole() {
                             name={key}
                             prop={prop}
                             value={draft[key] ?? prop.default}
-                            disabled={paramsLocked}
+                            disabled={paramsLocked || !draftReady}
                             onChange={(k, v) => setDraft((prev) => ({ ...prev, [k]: v }))}
                           />
                         ))}
@@ -1674,7 +1680,7 @@ export function ImagingConsole() {
                             name={key}
                             prop={prop}
                             value={draft[key] ?? prop.default}
-                            disabled={paramsLocked}
+                            disabled={paramsLocked || !draftReady}
                             onChange={(k, v) => setDraft((prev) => ({ ...prev, [k]: v }))}
                           />
                         ))}

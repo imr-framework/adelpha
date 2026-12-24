@@ -47,6 +47,7 @@ from services.api.models import (
     ProtocolNameRequest,
     ScanCreateRequest,
     ScanDetail,
+    ScanProtocolRequest,
     ScanPsdRequest,
     ScanPsdResponse,
     ScanUpdateRequest,
@@ -303,9 +304,9 @@ def create_scan(body: ScanCreateRequest):
 
 
 @app.post("/scans/{scan_id}/protocol", response_model=Protocol)
-def save_scan_protocol(scan_id: str, body: ProtocolNameRequest) -> Protocol:
+def save_scan_protocol(scan_id: str, body: ScanProtocolRequest) -> Protocol:
     try:
-        return session.save_scan_as_protocol(scan_id, body.name)
+        return session.save_scan_as_protocol(scan_id, body.name, body.parameters)
     except FileNotFoundError as exc:
         raise HTTPException(404, "Scan not found") from exc
     except ValueError as exc:

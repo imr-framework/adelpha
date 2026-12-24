@@ -46,6 +46,10 @@ class ProtocolNameRequest(BaseModel):
     name: str = Field(min_length=1, pattern=r".*\S.*")
 
 
+class ScanProtocolRequest(ProtocolNameRequest):
+    parameters: dict[str, Any] | None = None
+
+
 class ProtocolCreateRequest(ProtocolNameRequest):
     scan_ids: List[str] = Field(min_length=1)
 

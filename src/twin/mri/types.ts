@@ -50,6 +50,16 @@ export type ScanQueueEntry = {
   description: string;
 };
 
+export type SavedProtocol = {
+  id: string;
+  name: string;
+  sequences: {
+    name: string;
+    sequence: string;
+    parameters: Record<string, unknown>;
+  }[];
+};
+
 export type ScanTask = {
   id: string;
   sequence: string;

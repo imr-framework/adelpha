@@ -1633,8 +1633,7 @@ html[data-console-theme="mri4all"] .imaging-console .ic-study-list button:hover 
   }
 }
 
-.ic-register,
-.ic-protocols {
+.ic-register {
   position: absolute;
   inset: 0;
   z-index: 90;
@@ -1724,7 +1723,7 @@ html[data-console-theme="mri4all"] .imaging-console .ic-study-list button:hover 
   cursor: pointer;
 }
 
-.ic-protocols-card ul {
+.ic-protocol-browser-body ul {
   list-style: none;
   margin: 0;
   padding: 0;
@@ -1733,7 +1732,7 @@ html[data-console-theme="mri4all"] .imaging-console .ic-study-list button:hover 
   gap: 4px;
 }
 
-.ic-protocols-card li button {
+.ic-protocol-browser-body li button {
   appearance: none;
   width: 100%;
   text-align: left;
@@ -1745,18 +1744,18 @@ html[data-console-theme="mri4all"] .imaging-console .ic-study-list button:hover 
   cursor: pointer;
 }
 
-.ic-protocols-card li button strong {
+.ic-protocol-browser-body li button strong {
   display: block;
   font-size: 13px;
 }
 
-.ic-protocols-card li button span {
+.ic-protocol-browser-body li button span {
   display: block;
   font-size: 11px;
   color: var(--theme-muted, #a1a1aa);
 }
 
-.ic-protocols-card li button:hover {
+.ic-protocol-browser-body li button:hover {
   background:
     linear-gradient(var(--theme-surface, rgba(16, 16, 18, 0.98)), var(--theme-surface, rgba(16, 16, 18, 0.98))) padding-box,
     linear-gradient(135deg, var(--theme-accent-soft, rgba(130, 96, 251, 0.55)), var(--theme-accent-soft, rgba(110, 182, 255, 0.28))) border-box;

@@ -9,8 +9,10 @@ sys.path.insert(0, str(console))
 
 from common import runtime
 from common.protocols import Protocol, ProtocolSequence, load_protocol, save_protocol
-from common.types import ExamInformation, ScanQueueEntry
+from common.types import ExamInformation, ScanQueueEntry, ScanTask
+from services.api import sequences_api
 from services.api.app import app
+from services.api.models import ValidateResponse
 from services.api.session import session
 
 
@@ -65,8 +67,8 @@ def test_create_protocol_from_ordered_scans(client, monkeypatch, brain_protocol)
 def test_save_single_scan_as_protocol_endpoint(client, monkeypatch, brain_protocol):
     calls = []
 
-    def save_scan(scan_id, name):
-        calls.append((scan_id, name))
+    def save_scan(scan_id, name, parameters):
+        calls.append((scan_id, name, parameters))
         return brain_protocol
 
     monkeypatch.setattr(session, "save_scan_as_protocol", save_scan)
@@ -76,7 +78,50 @@ def test_save_single_scan_as_protocol_endpoint(client, monkeypatch, brain_protoc
     )
 
     assert response.status_code == 200
-    assert calls == [("scan-001", "Brain Screening")]
+    assert calls == [("scan-001", "Brain Screening", None)]
+
+
+def test_save_scan_draft_validates_and_persists_without_changing_scan(
+    client, monkeypatch
+):
+    stored = {"TE": 10, "TR": 1000, "Orientation": "Axial", "FOV": 15}
+    draft = {**stored, "TE": 30, "Orientation": "Sagittal", "FOV": 18}
+    source = ScanTask(id="scan-001", sequence="se_2D", parameters=stored)
+    monkeypatch.setattr(session, "read_task", lambda _: source)
+    monkeypatch.setattr(sequences_api, "_from_registry", lambda: None)
+
+    def validate(sequence, parameters, scan_task):
+        assert sequence == "se_2D"
+        assert scan_task.parameters == parameters
+        if parameters["TE"] > parameters["TR"]:
+            return ValidateResponse(ok=False, problems=["TE cannot be longer than TR"])
+        return ValidateResponse(ok=True)
+
+    monkeypatch.setattr("services.api.session.validate_parameters", validate)
+    rejected = client.post(
+        "/scans/scan-001/protocol",
+        json={"name": "Invalid", "parameters": {**draft, "TE": 2000}},
+    )
+    assert rejected.status_code == 400
+    for invalid in ({"FOV": ""}, {"FOV": 0}, {"Orientation": "Unknown"}):
+        rejected = client.post(
+            "/scans/scan-001/protocol",
+            json={"name": "Invalid", "parameters": invalid},
+        )
+        assert rejected.status_code == 400
+    assert client.get("/protocols").json() == []
+
+    saved = client.post(
+        "/scans/scan-001/protocol",
+        json={
+            "name": "Brain",
+            "parameters": {"TE": 30, "Orientation": "Sagittal", "FOV": 18},
+        },
+    )
+    assert saved.status_code == 200
+    assert client.get("/protocols").json() == [saved.json()]
+    assert saved.json()["sequences"][0]["parameters"] == draft
+    assert source.parameters == stored
 
 
 @pytest.mark.parametrize(

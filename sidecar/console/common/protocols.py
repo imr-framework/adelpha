@@ -32,9 +32,13 @@ class Protocol(BaseModel):
         if "sequence" not in value:
             return value
         migrated = dict(value)
+        name = value.get("name")
+        if isinstance(name, str) and not name.strip():
+            name = value["sequence"]
+            migrated["name"] = name
         migrated["sequences"] = [
             {
-                "name": value.get("name") or value["sequence"],
+                "name": name or value["sequence"],
                 "sequence": value["sequence"],
                 "parameters": value.get("parameters") or {},
             }
@@ -73,12 +77,12 @@ def _write_protocols(protocols: List[Protocol]) -> None:
 
 
 def list_protocols() -> List[Protocol]:
-    path = _protocols_path()
-    if not path.exists():
-        return []
-
-    with open(path, "r") as protocol_file:
-        data = json.load(protocol_file)
+    with _protocols_lock:
+        path = _protocols_path()
+        if not path.exists():
+            return []
+        with open(path, "r") as protocol_file:
+            data = json.load(protocol_file)
     return [Protocol.model_validate(item) for item in data]
 
 

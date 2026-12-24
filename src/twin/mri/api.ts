@@ -5,6 +5,7 @@ import type {
   HealthResponse,
   MriEvent,
   PatientInformation,
+  SavedProtocol,
   ScanDetail,
   ScanQueueEntry,
   ScanTask,
@@ -616,6 +617,50 @@ export async function validateSequence(
 
 export async function fetchScans(): Promise<ScanQueueEntry[]> {
   return mriFetch("/scans");
+}
+
+export function fetchProtocols(signal?: AbortSignal): Promise<SavedProtocol[]> {
+  return mriFetch("/protocols", { signal });
+}
+
+export function saveScanProtocol(
+  scanId: string,
+  name: string,
+  parameters?: Record<string, unknown>,
+): Promise<SavedProtocol> {
+  return mriFetch(`/scans/${encodeURIComponent(scanId)}/protocol`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ name, parameters }),
+  });
+}
+
+export function renameProtocol(id: string, name: string): Promise<SavedProtocol> {
+  return mriFetch(`/protocols/${encodeURIComponent(id)}`, {
+    method: "PATCH",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ name }),
+  });
+}
+
+export function duplicateProtocol(id: string, name: string): Promise<SavedProtocol> {
+  return mriFetch(`/protocols/${encodeURIComponent(id)}/duplicate`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ name }),
+  });
+}
+
+export async function deleteProtocol(id: string): Promise<void> {
+  await mriFetch(`/protocols/${encodeURIComponent(id)}`, { method: "DELETE" });
+}
+
+export function insertProtocol(id: string, examId: string): Promise<ScanQueueEntry[]> {
+  return mriFetch(`/protocols/${encodeURIComponent(id)}/insert`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ exam_id: examId }),
+  });
 }
 
 export async function createScan(sequence: string, protocol_name = "", prepared = false): Promise<ScanQueueEntry> {

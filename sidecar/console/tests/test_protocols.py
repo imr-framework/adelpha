@@ -25,7 +25,7 @@ from common.protocols import (
     rename_protocol,
     save_protocol,
 )
-from common.types import ExamInformation, ScanTask
+from common.types import ExamInformation, PatientInformation, ScanTask
 from services.api import session as session_module
 from services.api.models import SequenceInfo, ValidateResponse
 from services.api.session import ConsoleSession
@@ -77,7 +77,13 @@ def test_save_load_and_list_ordered_protocols(temporary_base, brain_protocol):
     assert (temporary_base / "data" / "state" / "protocols.json").is_file()
 
 
-def test_load_protocol_migrates_single_sequence_json(temporary_base):
+@pytest.mark.parametrize(
+    ("legacy_name", "expected_name"),
+    [("Legacy T2", "Legacy T2"), (" \t ", "tse_2D")],
+)
+def test_load_protocol_migrates_single_sequence_json(
+    temporary_base, legacy_name, expected_name
+):
     path = temporary_base / "data" / "state" / "protocols.json"
     path.parent.mkdir(parents=True)
     path.write_text(
@@ -85,7 +91,7 @@ def test_load_protocol_migrates_single_sequence_json(temporary_base):
             [
                 {
                     "id": "legacy",
-                    "name": "Legacy T2",
+                    "name": legacy_name,
                     "sequence": "tse_2D",
                     "parameters": {"TE": 70, "TR": 2500},
                 }
@@ -96,13 +102,16 @@ def test_load_protocol_migrates_single_sequence_json(temporary_base):
     protocol = load_protocol("legacy")
 
     assert protocol is not None
+    assert protocol.id == "legacy"
+    assert protocol.name == expected_name
     assert protocol.sequences == [
         ProtocolSequence(
-            name="Legacy T2",
+            name=expected_name,
             sequence="tse_2D",
             parameters={"TE": 70, "TR": 2500},
         )
     ]
+    assert json.loads(path.read_text())[0]["sequence"] == "tse_2D"
 
 
 def test_save_protocol_rejects_duplicate_id(brain_protocol):
@@ -373,23 +382,71 @@ def test_failed_protocol_insertion_removes_created_scans(
         ],
     )
     save_protocol(protocol)
-    original_write = console_session.write_task
-    writes = 0
+    original_create = session_module.task.create_task
+    creates = 0
 
-    def fail_second_write(scan_id, scan_task):
-        nonlocal writes
-        writes += 1
-        if writes == 2:
-            return False
-        return original_write(scan_id, scan_task)
+    def fail_second_create(*args):
+        nonlocal creates
+        creates += 1
+        if creates == 2:
+            return ""
+        return original_create(*args)
 
-    monkeypatch.setattr(console_session, "write_task", fail_second_write)
+    monkeypatch.setattr(session_module.task, "create_task", fail_second_create)
 
-    with pytest.raises(RuntimeError, match="Failed to update inserted scan"):
+    with pytest.raises(RuntimeError, match="Failed to create scan task folder"):
         console_session.insert_protocol(protocol.id, "exam-001")
 
     assert console_session.queue == []
     assert list(queue_dir.iterdir()) == []
+
+
+def test_exam_switch_waits_for_protocol_insertion(
+    monkeypatch, temporary_base, console_session, brain_protocol
+):
+    queue_dir = configure_queue(monkeypatch, temporary_base)
+    console_session.exam = ExamInformation(id="exam-001")
+    save_protocol(brain_protocol)
+    validating = threading.Event()
+    resume = threading.Event()
+    switching = threading.Event()
+    clearing = threading.Event()
+
+    def validate(*_args):
+        validating.set()
+        assert resume.wait(5)
+        return ValidateResponse(ok=True)
+
+    def switch_exam():
+        switching.set()
+        console_session.start_exam(PatientInformation(), "", "HFS")
+
+    monkeypatch.setattr(session_module, "validate_parameters", validate)
+    monkeypatch.setattr(queue_module, "check_and_create_folders", lambda: True)
+    monkeypatch.setattr(queue_module, "clear_folders", clearing.set)
+
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        inserting = executor.submit(
+            console_session.insert_protocol, brain_protocol.id, "exam-001"
+        )
+        try:
+            assert validating.wait(5)
+            switching_exam = executor.submit(switch_exam)
+            assert switching.wait(5)
+            assert not clearing.wait(0.1)
+        finally:
+            resume.set()
+        entries = inserting.result(timeout=5)
+        switching_exam.result(timeout=5)
+
+    assert clearing.is_set()
+    assert console_session.exam.id != "exam-001"
+    assert console_session.queue == []
+    exam_ids = [
+        session_module.task.read_task(queue_dir / entry.folder_name).exam.id
+        for entry in entries
+    ]
+    assert exam_ids == ["exam-001", "exam-001"]
 
 
 def test_run_protocol_prepares_all_scans_for_existing_pipeline(
