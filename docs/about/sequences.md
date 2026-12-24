@@ -1,6 +1,6 @@
 ---
 title: Pulse-sequence and protocol management in Adelpha MRI
-description: How Adelpha MRI lists MRI4ALL sequences, validates parameters, queues scans through scan.json, and stores protocols for the open exam.
+description: How Adelpha MRI lists MRI4ALL sequences, validates parameters, queues scans through scan.json, and stores reusable scan protocols.
 icon: lucide/list
 ---
 
@@ -71,7 +71,13 @@ flowchart TD
   E --> F[In-process pipeline runs SequenceBase]
 ```
 
-Restarting the MRI API **clears the in-memory exam**. Protocols in the hamburger menu (**Exam → protocols**) are MRI4ALL protocol browser flows, rehosted in the React shell. Right-click on the sequence list to rename, duplicate, or delete entries for the open exam.
+Restarting the MRI API **clears the in-memory exam**. Right-click on the sequence list to rename, duplicate, or delete entries for the open exam.
+
+## Saved protocols
+
+The Protocol Browser separates saved protocols from the plugin catalog. A protocol stores a name and an ordered list of sequence snapshots, each with a plugin ID, scan name, and validated parameters. The React console saves one selected queue item at a time and can browse, manage, and insert existing protocols with multiple sequences. Insertion adds pending scans to an open exam. See [Saved scan protocols](../guide/imaging-console.md#saved-scan-protocols) for operator steps.
+
+The backend's `migrate_single_sequence` validator loads older protocol records that store `sequence` and `parameters` at the top level. It converts those fields into one item in the current `sequences` list, preserving the protocol ID, parameter values, and any nonblank name. For a legacy whitespace-only name, it uses the sequence plugin ID so the record remains usable. A read converts the record in memory. A later write to the library persists the current format.
 
 ## What stays on disk
 
@@ -79,6 +85,7 @@ Restarting the MRI API **clears the in-memory exam**. Protocols in the hamburger
 | --- | --- |
 | App data `mri4all/` | Packaged exam / raw / DICOM tree |
 | `scan.json` + `PREPARED` | Same contract as MRI4ALL |
+| `data/state/protocols.json` | Saved protocols in the MRI runtime data folder, available across restarts |
 | Sequence Python files | Not edited by the GUI |
 
 The TypeScript client talks only to `/api/mri` (desktop: supervisor gateway + session token). It never opens the Red Pitaya socket. Operator steps: [Imaging Console](../guide/imaging-console.md). Hardware: [MaRCoS](marcos.md).

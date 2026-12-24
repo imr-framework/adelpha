@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import tempfile
+from math import isfinite
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
@@ -181,6 +182,46 @@ def get_sequence_info(sequence_id: str) -> Optional[SequenceInfo]:
         if item.id == sequence_id:
             return item
     return None
+
+
+def validate_parameter_edits(
+    sequence_id: str, stored: dict[str, Any], edits: dict[str, Any]
+) -> list[str]:
+    info = get_sequence_info(sequence_id)
+    if info is None:
+        return [f"Unknown sequence {sequence_id}"]
+
+    problems = []
+    properties = info.parameter_schema.get("properties", {})
+    for key, value in edits.items():
+        original = stored.get(key)
+        if type(value) is type(original) and value == original:
+            continue
+        field = properties.get(key, {})
+        label = field.get("title", key)
+        choices = field.get("enum")
+        field_type = field.get("type")
+        if choices and value not in choices:
+            problems.append(f"{label} must be one of: {', '.join(choices)}")
+        elif field_type in {"integer", "number"}:
+            numeric = type(value) is int or (type(value) is float and isfinite(value))
+            if not numeric or (
+                field_type == "integer"
+                and isinstance(value, float)
+                and not value.is_integer()
+            ):
+                problems.append(f"{label} must be a finite {field_type}")
+                continue
+            minimum, maximum = field.get("minimum"), field.get("maximum")
+            if minimum is not None and value < minimum:
+                problems.append(f"{label} must be at least {minimum}")
+            if maximum is not None and value > maximum:
+                problems.append(f"{label} must be at most {maximum}")
+        elif field_type == "boolean" and not isinstance(value, bool):
+            problems.append(f"{label} must be true or false")
+        elif field_type == "string" and not isinstance(value, str):
+            problems.append(f"{label} must be text")
+    return problems
 
 
 def validate_parameters(sequence_id: str, parameters: Dict[str, Any], scan_task: Any) -> ValidateResponse:

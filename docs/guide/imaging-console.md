@@ -47,6 +47,21 @@ Engineering Studio → Acquisition can send a sequence into this workspace. **Us
 
 Patient Registration can be closed with the header **X** or **Cancel**.
 
+## Saved scan protocols
+
+A saved protocol is a reusable snapshot of scan settings, including the sequence plugin ID and its parameters. Sequence orientation and field of view are saved when the plugin exposes them as parameters. Patient registration and exam positioning are set for each exam.
+
+1. Select a scan in the exam queue and edit its parameters as needed.
+2. Open the hamburger menu and select **Protocol Browser**. In **Saved protocols**, choose **Save selected scan**, enter a name, and select **Save**. The MRI API validates the settings before saving. The selected scan and its acquisition state are unaffected.
+3. Select a saved protocol and choose **Insert into exam**. Adelpha adds its sequences to the open exam in order with the saved parameters. They wait in the queue until you explicitly start acquisition.
+4. Select a protocol to **Rename** it, **Duplicate** it under a new name, or **Delete** it after confirming. Scans already inserted into exams are independent copies.
+
+The **Sequence catalog** tab lists available plugins and inserts them with their default settings. You can browse and manage saved protocols with no exam open. Insertion requires an open exam and available sequence plugins that accept the saved settings.
+
+The console saves one selected scan per protocol. The backend can store ordered multi-sequence protocols. The browser displays and inserts all sequences in those existing protocols.
+
+Saved protocols live in `data/state/protocols.json` inside the MRI runtime’s data folder and remain available after the API restarts with the same data folder. Browser and desktop clients see the protocols belonging to the runtime they use. Keep a copy of that file if you need to move or back up your protocol library.
+
 ## Red Pitaya
 
 **Configuration → General**
